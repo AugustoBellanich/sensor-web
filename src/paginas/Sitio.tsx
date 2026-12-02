@@ -72,6 +72,7 @@ import {
   escalaSuelo,
   fraseSuelo,
 } from "@/datos/medidor";
+import { estadoDeMarcas, type EstadoValor } from "@/datos/calibracion";
 import { capasSuelo, unidadDelSitio } from "@/datos/perfil";
 import {
   descargarLecturas,
@@ -619,9 +620,16 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
             <span className="text-[28px] leading-tight font-semibold text-[#047857]">
               {Math.round(perfil.pct)} %
             </span>
-          ) : (
+          ) : unidad === "mv" ? (
             <span className="text-base font-semibold text-tinta">
               Sin calibración
+            </span>
+          ) : (
+            <span className="flex flex-col">
+              <span className="text-[13px] text-texto-3">Faltan PMP y CC del suelo</span>
+              {conCalibracion(info) ? (
+                <EnlaceCalibracion id={info.id} texto="Ir a la calibración" />
+              ) : null}
             </span>
           )}
           {sobreCC ? (
@@ -636,6 +644,9 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
           </span>
         </div>
       </div>
+      {unidad !== "mv" ? (
+        <span className="mt-2 block text-xs text-texto-3">Humedad del suelo</span>
+      ) : null}
       {capas.map((k, n) => (
         <div
           key={k.i}
@@ -656,7 +667,7 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
               className="text-[15px] font-semibold"
               style={{ color: colorValor(k.valor, k.refs) }}
             >
-              {num(k.valor, u.decimales)} {u.simbolo}
+              {num(k.valor, u.decimales)} {u.corto}
             </span>
             {k.refs && k.valor != null ? (
               <Medidor
@@ -667,7 +678,9 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
               />
             ) : (
               <span className="text-xs text-texto-3">
-                {unidad === "mv" ? `${num(k.mv, 0)} mV` : "Sin calibración"}
+                {unidad === "mv"
+                  ? `${num(k.mv, 0)} mV`
+                  : ESTADO_CORTO[estadoDeMarcas(ult.qc_flags, k.i) ?? "calibrado"]}
               </span>
             )}
           </div>
@@ -676,6 +689,17 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
     </Tarjeta>
   );
 }
+
+/** Estado del valor en pocas palabras, cuando la capa no tiene PMP y CC para el medidor. */
+const ESTADO_CORTO: Record<EstadoValor, string> = {
+  estandar: "Curva estándar",
+  calibrado: "Calibrado",
+  provisional: "Calibración provisional",
+  extrapolado: "Extrapolado",
+  extrapolado_lejos: "Extrapolado, muy incierto",
+  fuera_de_rango: "Fuera de rango",
+  sin_calibracion: "Sin curva",
+};
 
 /** Color del valor según su zona hídrica (el mismo de la app). */
 function colorValor(v: number | null, r: Referencias | null): string {
