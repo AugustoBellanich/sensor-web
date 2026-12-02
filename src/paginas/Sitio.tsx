@@ -628,7 +628,7 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
             <span className="flex flex-col">
               <span className="text-[13px] text-texto-3">Faltan PMP y CC del suelo</span>
               {conCalibracion(info) ? (
-                <EnlaceCalibracion id={info.id} texto="Ir a la calibración" />
+                <EnlaceCalibracion id={info.id} texto="Cargar umbrales" />
               ) : null}
             </span>
           )}
