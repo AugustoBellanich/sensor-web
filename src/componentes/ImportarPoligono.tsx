@@ -1,6 +1,7 @@
 // Cargar las esquinas de un perímetro o de un lote desde un archivo (KML, KMZ, GeoJSON) o escritas
 // a mano (grados decimales). Las esquinas van al editor de dibujo: se ven y se ajustan antes de
-// guardar. Si el archivo trae varios polígonos, se elige uno.
+// guardar. Si el archivo trae varios polígonos, se elige uno; para un lote nuevo, también se pueden crear
+// todos de una vez (alCargarVarios).
 import { FileUp, ListPlus } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -8,7 +9,15 @@ import { Aviso, Boton, Tarjeta } from "@/componentes/ui";
 import type { Punto } from "@/datos/geo";
 import { importarArchivo, leerCoordenadas, type PoligonoImportado } from "@/datos/importarPoligono";
 
-export function ImportarPoligono({ alCargar, deshabilitado = false }: { alCargar: (puntos: Punto[], origen: string) => void; deshabilitado?: boolean }) {
+export function ImportarPoligono({
+  alCargar,
+  alCargarVarios,
+  deshabilitado = false,
+}: {
+  alCargar: (puntos: Punto[], origen: string) => void;
+  alCargarVarios?: (poligonos: PoligonoImportado[], archivo: string) => void;
+  deshabilitado?: boolean;
+}) {
   const entrada = useRef<HTMLInputElement>(null);
   const [opciones, setOpciones] = useState<PoligonoImportado[]>([]);
   const [archivo, setArchivo] = useState("");
@@ -60,7 +69,23 @@ export function ImportarPoligono({ alCargar, deshabilitado = false }: { alCargar
       </div>
       {opciones.length ? (
         <div className="mt-3">
-          <p className="text-xs text-texto-3">{archivo} tiene {opciones.length} polígonos: elegí uno.</p>
+          {alCargarVarios ? (
+            <div className="mb-3">
+              <Boton
+                type="button"
+                onClick={() => {
+                  const todos = opciones;
+                  setOpciones([]);
+                  alCargarVarios(todos, archivo);
+                }}
+              >
+                Crear los {opciones.length} como lotes
+              </Boton>
+            </div>
+          ) : null}
+          <p className="text-xs text-texto-3">
+            {archivo} tiene {opciones.length} polígonos: {alCargarVarios ? "o elegí uno para dibujarlo." : "elegí uno."}
+          </p>
           <div className="mt-1.5 flex max-h-56 flex-col overflow-y-auto rounded-lg border border-linea">
             {opciones.map((p, i) => (
               <button

@@ -1,7 +1,8 @@
 // Un lote, como en la app: sus sitios con el agua útil de ahora, los riegos y lluvias cargados, y
 // a un costado la forma vigente, el cultivo, el riego del lote y la copa. Desde acá se cargan riegos y
 // lluvias, se cambia el sistema de riego y se anula un evento mal cargado; redibujar y editar el
-// cultivo siguen en la app.
+// cultivo, en sus pantallas. La historia del lote (de dónde viene, dividir, terminar) va a un costado;
+// un lote terminado se muestra con LoteTerminado.
 import { Ban, CloudRain, Droplets, Spline } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -41,6 +42,8 @@ import { cultivoDe, FilaSitio } from "@/paginas/Campo";
 import { IconoCultivo } from "@/componentes/IconoCultivo";
 import { grupoDeLote, useGruposCultivo } from "@/datos/gruposCultivo";
 import { BotonQuitar } from "@/componentes/Quitar";
+import { HistoriaLote } from "@/componentes/HistoriaLote";
+import { LoteTerminado } from "@/paginas/LoteTerminado";
 import { SueloLote } from "@/componentes/SueloLote";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
@@ -73,6 +76,7 @@ export function Lote() {
         medicionesCopa(id),
       ]);
       const lote = d.campo?.plots.find((l) => l.id === id) ?? null;
+      const terminado = lote ? null : (d.campo?.ended_plots.find((l) => l.id === id) ?? null);
       const sitios = (d.campo?.sites ?? []).filter((s) => s.plot_id === id);
       const conDatos = sitios.filter(
         (s) => s.device && (s.device.type === "B01" || s.device.type === "C01"),
@@ -83,6 +87,7 @@ export function Lote() {
       return {
         campo: d.campo,
         lote,
+        terminado,
         sitios,
         info,
         formas: f.formas,
@@ -105,6 +110,7 @@ export function Lote() {
 
   const k = c.datos?.campo ?? null;
   const l = c.datos?.lote ?? null;
+  const t = c.datos?.terminado ?? null;
   const sitios = c.datos?.sitios ?? [];
   const dato = useDatoAhora();
   const a = l?.activity ?? null;
@@ -119,7 +125,7 @@ export function Lote() {
         migas={[
           { texto: "Campos", a: "/campos" },
           { texto: k?.name ?? "Campo", a: `/campo/${campo}` },
-          { texto: l?.name ?? "Lote" },
+          { texto: l?.name ?? t?.name ?? "Lote" },
         ]}
       >
         {k?.can_edit && l ? (
@@ -144,7 +150,8 @@ export function Lote() {
       <Contenido>
         <Aviso mensaje={c.error ?? agua.error} />
         {c.cargando && !l ? <Cargando texto="Leyendo el lote…" /> : null}
-        {!c.cargando && !l && !c.error ? (
+        {k && t ? <LoteTerminado campo={k} lote={t} alCambiar={c.actualizar} /> : null}
+        {!c.cargando && !l && !t && !c.error ? (
           <Aviso
             tipo="aviso"
             mensaje="No tenés acceso a este lote o no existe."
@@ -425,6 +432,7 @@ export function Lote() {
                     </p>
                   )}
                 </Tarjeta>
+                {k ? <HistoriaLote campo={campo} lote={l} puedeEditar={k.can_edit} /> : null}
                 {k?.is_owner || esAdmin ? (
                   <BotonQuitar
                     tipo="lote"

@@ -1,7 +1,8 @@
 // Crear un campo o editar sus datos, como en la app (Nuevo campo, Editar campo y Ubicación): nombre,
 // descripción, provincia y departamento, la ubicación marcada en el mapa y, para admin y staff, la
-// marca "del proyecto" (D-37). Al editar, también el perímetro del campo (opcional): se ve acá y
-// se dibuja en /campo/:id/dibujar?perimetro=1. Los lotes se dibujan desde la ficha del campo.
+// marca "del proyecto" (D-37). Al editar, también el mes en que empieza la campaña (D-145) y el
+// perímetro del campo (opcional): se ve acá y se dibuja en /campo/:id/dibujar?perimetro=1. Los lotes
+// se dibujan desde la ficha del campo.
 import { FileText, MapPin, Save, Spline, Tractor } from "lucide-react";
 import { useCallback, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -26,6 +27,7 @@ import {
   textoHa,
   type DetalleCampo,
 } from "@/datos/campos";
+import { cambiarMesCampana, MESES } from "@/datos/lotes";
 import { AYUDA } from "@/datos/textos";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
@@ -93,6 +95,7 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
       : null,
   );
   const [delProyecto, setDelProyecto] = useState(campo?.is_project ?? false);
+  const [mes, setMes] = useState(campo?.season_start_month ?? 7);
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const referencias = campo
@@ -120,6 +123,13 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
       department: departamento.trim() || null,
       ...(punto ? { lat: punto.lat, lng: punto.lng } : {}),
     });
+    if (r.ok && mes !== campo.season_start_month) {
+      const m = await cambiarMesCampana(campo.id, mes);
+      if (!m.ok) {
+        setGuardando(false);
+        return setError(m.mensaje);
+      }
+    }
     if (r.ok && esAdmin && delProyecto !== campo.is_project) {
       const m = await marcarDelProyecto("establishment", campo.id, delProyecto);
       if (!m.ok) {
@@ -180,6 +190,32 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
             ) : null}
           </div>
         </Tarjeta>
+        {campo ? (
+          <Tarjeta titulo="Campaña">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="mes" className="text-xs font-bold tracking-wider text-texto uppercase">
+                La campaña empieza en
+              </label>
+              <select
+                id="mes"
+                value={mes}
+                onChange={(e) => setMes(Number(e.target.value))}
+                className="h-[38px] rounded-lg border border-linea bg-white px-2.5 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
+              >
+                {MESES.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m[0]!.toUpperCase() + m.slice(1)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-texto-3">
+                Solo agrupa el resumen del campo (riegos, lluvias y lotes de cada campaña). Julio por defecto, como la
+                campaña agrícola; un campo de frutales con riego puede preferir agosto u octubre. Se cambia cuando se
+                quiera: no cambia ningún dato.
+              </p>
+            </div>
+          </Tarjeta>
+        ) : null}
         {campo ? (
           <Tarjeta titulo="Perímetro del campo (opcional)">
             <p className="text-[13px] text-texto-2">

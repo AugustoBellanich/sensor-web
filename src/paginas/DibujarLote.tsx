@@ -1,23 +1,16 @@
 // Dibujar sobre el mapa satelital (D-34), como en la app: un lote nuevo, redibujar un lote o el
 // perímetro del campo (?perimetro=1). Un clic agrega una esquina; arrastrar una esquina la mueve;
-// clic en una esquina la elige para borrarla. A la derecha, la superficie, los avisos y lo que se
-// guarda: el lote lleva nombre y desde cuándo vale la forma (la anterior queda en el historial, o
-// se reemplaza si es una corrección del dibujo); el perímetro no lleva historial.
-import L from "leaflet";
-import { Check, Trash2, Undo2 } from "lucide-react";
+// clic en una esquina la elige para borrarla. A la derecha, la superficie, los avisos (lotes que se
+// pisan, sitios afuera; R52) y lo que se guarda: el lote lleva nombre y desde cuándo vale la forma (la
+// anterior queda en el historial, o se reemplaza si es una corrección del dibujo); el perímetro no
+// lleva historial. Un archivo con varios polígonos puede crear todos los lotes de una vez (D-145).
+import { Check, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  MapContainer,
-  Marker,
-  Polygon,
-  Polyline,
-  TileLayer,
-  useMap,
-  useMapEvents,
-} from "react-leaflet";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 
+import { AvisosForma } from "@/componentes/AvisosForma";
 import { ImportarPoligono } from "@/componentes/ImportarPoligono";
+import { aLatLng, BotonesEsquinas, MapaDibujo, type Referencia } from "@/componentes/MapaDibujo";
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
   Aviso,
@@ -38,31 +31,15 @@ import {
   textoHa,
   type DetalleCampo,
 } from "@/datos/campos";
-import {
-  aGeoJson,
-  areaHa,
-  dentro,
-  desdeGeoJson,
-  seCruza,
-  type Punto,
-  ZOOM_IMAGEN,
-  ZOOM_MAXIMO,
-} from "@/datos/geo";
+import { aGeoJson, areaHa, dentro, desdeGeoJson, seCruza, type Punto } from "@/datos/geo";
 import { fechaHoraArg } from "@/datos/grafico";
+import type { PoligonoImportado } from "@/datos/importarPoligono";
+import { avisosForma, crearLotes, revisarForma } from "@/datos/lotes";
 import { fechaArgHoy } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
 
-const CATAMARCA: [number, number] = [-28.47, -65.78];
 const fecha = (t: string) =>
   fechaHoraArg(t).slice(0, 10).split("-").reverse().join("/");
-const esquina = (elegida: boolean) =>
-  L.divIcon({
-    className: "",
-    html: `<div style="width:14px;height:14px;border-radius:50%;background:${elegida ? "#f97316" : "#ffffff"};border:2px solid ${elegida ? "#ffffff" : "#0369a1"};box-shadow:0 1px 4px rgba(0,0,0,.5)"></div>`,
-    iconSize: [14, 14],
-    iconAnchor: [7, 7],
-  });
-const aLatLng = (p: Punto): [number, number] => [p.latitude, p.longitude];
 
 export function DibujarLote() {
   const { campo: campoId = "" } = useParams();
@@ -119,26 +96,27 @@ export function DibujarLote() {
   );
 }
 
-function AlHacerClic({ alClic }: { alClic: (p: Punto) => void }) {
-  useMapEvents({
-    click: (e) => alClic({ latitude: e.latlng.lat, longitude: e.latlng.lng }),
-  });
-  return null;
+/** El perímetro y los otros lotes del campo, de referencia en el mapa. */
+export function referenciasDelCampo(campo: DetalleCampo, sin: string[] = [], conPerimetro = true): Referencia[] {
+  return [
+    ...(conPerimetro && campo.boundary
+      ? [{ id: "perimetro", puntos: anillo(campo.boundary), estilo: "perimetro" as const }]
+      : []),
+    ...campo.plots
+      .filter((l) => l.boundary && !sin.includes(l.id))
+      .map((l) => ({ id: l.id, puntos: anillo(l.boundary), estilo: "otro" as const })),
+  ];
 }
 
-function Encuadrar({ puntos }: { puntos: [number, number][] }) {
-  const mapa = useMap();
-  useEffect(() => {
-    if (puntos.length > 1)
-      mapa.fitBounds(L.latLngBounds(puntos), {
-        padding: [40, 40],
-        maxZoom: 18,
-      });
-    else if (puntos.length === 1) mapa.setView(puntos[0], 17);
-    // Solo al abrir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return null;
+/** Todo lo dibujado del campo, para encuadrar el mapa al abrir. */
+export function encuadreDelCampo(campo: DetalleCampo, extra: Punto[] = []): [number, number][] {
+  const todo = [
+    ...extra.map(aLatLng),
+    ...(campo.boundary ? anillo(campo.boundary) : []),
+    ...campo.plots.flatMap((l) => (l.boundary ? anillo(l.boundary) : [])),
+  ];
+  if (!todo.length && campo.lat != null && campo.lng != null) todo.push([campo.lat, campo.lng]);
+  return todo;
 }
 
 function Editor({
@@ -165,29 +143,33 @@ function Editor({
   const [error, setError] = useState<string | null>(null);
   // Esquinas cargadas desde un archivo o escritas: el mapa se vuelve a encuadrar sobre ellas.
   const [cargado, setCargado] = useState<{ origen: string; vez: number } | null>(null);
+  const [varios, setVarios] = useState<{ archivo: string; poligonos: PoligonoImportado[] } | null>(null);
+  // Un id por lote nuevo: si se guarda dos veces (doble clic, corte), la base no lo crea dos veces.
+  const [idNuevo] = useState(() => crypto.randomUUID());
 
   const area = areaHa(puntos);
   const cruzado = seCruza(puntos);
-  const otros = esPerimetro
-    ? campo.plots
-    : campo.plots.filter((l) => l.id !== loteId);
   const fueraDelCampo =
     !esPerimetro &&
     !!campo.boundary &&
     puntos.length >= 3 &&
     puntos.some((p) => !dentro(p, desdeGeoJson(campo.boundary)));
-  const encuadre = useMemo(() => {
-    const todo = [
-      ...puntos.map(aLatLng),
-      ...(campo.boundary ? anillo(campo.boundary) : []),
-      ...campo.plots.flatMap((l) => (l.boundary ? anillo(l.boundary) : [])),
-    ];
-    if (!todo.length && campo.lat != null && campo.lng != null)
-      todo.push([campo.lat, campo.lng]);
-    return todo;
+  const encuadre = useMemo(
+    () => encuadreDelCampo(campo, puntos),
     // Solo al abrir.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    [],
+  );
+
+  if (varios)
+    return (
+      <ImportarVarios
+        campo={campo}
+        archivo={varios.archivo}
+        poligonos={varios.poligonos}
+        alCancelar={() => setVarios(null)}
+      />
+    );
 
   async function guardar() {
     setError(null);
@@ -220,7 +202,7 @@ function Editor({
       if (!r.ok) return setError(r.mensaje);
       return navegar(`/campo/${campo.id}/lote/${lote.id}`);
     }
-    const r = await crearLote(campo.id, nombre, forma, desde);
+    const r = await crearLote(campo.id, nombre, forma, desde, idNuevo);
     setGuardando(false);
     if (!r.ok) return setError(r.mensaje);
     navegar(`/campo/${campo.id}/lote/${r.id}`);
@@ -237,98 +219,15 @@ function Editor({
   return (
     <div className="flex flex-wrap items-start gap-4">
       <div className="min-w-0 flex-[3_1_560px]">
-        <div
-          className="overflow-hidden rounded-xl border border-linea"
-          style={{ height: "min(70vh, 640px)" }}
-        >
-          <MapContainer
-            maxZoom={ZOOM_MAXIMO}
-            center={encuadre[0] ?? CATAMARCA}
-            zoom={encuadre.length ? 16 : 9}
-            scrollWheelZoom
-            doubleClickZoom={false}
-            className="h-full w-full cursor-crosshair bg-noche"
-            aria-label="Mapa para dibujar"
-          >
-            <TileLayer
-              url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-              attribution="Imagen: Esri, Maxar, Earthstar Geographics"
-              maxZoom={ZOOM_MAXIMO}
-              maxNativeZoom={ZOOM_IMAGEN}
-            />
-            <Encuadrar key={cargado?.vez ?? 0} puntos={cargado ? puntos.map(aLatLng) : encuadre} />
-            <AlHacerClic
-              alClic={(p) => {
-                setElegido(null);
-                setPuntos((x) => [...x, p]);
-              }}
-            />
-            {!esPerimetro && campo.boundary ? (
-              <Polygon
-                positions={anillo(campo.boundary)}
-                pathOptions={{
-                  color: "#ffffff",
-                  weight: 1.5,
-                  dashArray: "6 6",
-                  fillOpacity: 0,
-                }}
-                interactive={false}
-              />
-            ) : null}
-            {otros.map((l) =>
-              l.boundary ? (
-                <Polygon
-                  key={l.id}
-                  positions={anillo(l.boundary)}
-                  pathOptions={{
-                    color: "#94a3b8",
-                    weight: 1,
-                    fillColor: "#94a3b8",
-                    fillOpacity: 0.12,
-                  }}
-                  interactive={false}
-                />
-              ) : null,
-            )}
-            {puntos.length >= 3 ? (
-              <Polygon
-                positions={puntos.map(aLatLng)}
-                pathOptions={{
-                  color: cruzado ? "#ef4444" : "#38bdf8",
-                  weight: 2,
-                  fillColor: cruzado ? "#ef4444" : "#38bdf8",
-                  fillOpacity: 0.18,
-                }}
-                interactive={false}
-              />
-            ) : puntos.length === 2 ? (
-              <Polyline
-                positions={puntos.map(aLatLng)}
-                pathOptions={{ color: "#38bdf8", weight: 2 }}
-                interactive={false}
-              />
-            ) : null}
-            {puntos.map((p, i) => (
-              <Marker
-                key={i}
-                position={aLatLng(p)}
-                icon={esquina(elegido === i)}
-                draggable
-                eventHandlers={{
-                  click: () => setElegido(elegido === i ? null : i),
-                  dragend: (e) => {
-                    const ll = (e.target as L.Marker).getLatLng();
-                    setPuntos((x) =>
-                      x.map((y, j) =>
-                        j === i ? { latitude: ll.lat, longitude: ll.lng } : y,
-                      ),
-                    );
-                  },
-                }}
-              />
-            ))}
-          </MapContainer>
-        </div>
+        <MapaDibujo
+          puntos={puntos}
+          alCambiar={setPuntos}
+          elegido={elegido}
+          alElegir={setElegido}
+          referencias={esPerimetro ? referenciasDelCampo(campo, [], false) : referenciasDelCampo(campo, loteId ? [loteId] : [])}
+          encuadre={cargado ? puntos.map(aLatLng) : encuadre}
+          vez={cargado?.vez ?? 0}
+        />
       </div>
       <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-4 lg:sticky lg:top-[84px]">
         <Tarjeta
@@ -339,44 +238,7 @@ function Editor({
             </span>
           }
         >
-          <div className="flex flex-wrap gap-2">
-            <Boton
-              type="button"
-              variante="secundario"
-              icono={Trash2}
-              disabled={elegido == null}
-              onClick={() => {
-                if (elegido == null) return;
-                setPuntos((x) => x.filter((_, j) => j !== elegido));
-                setElegido(null);
-              }}
-            >
-              Borrar esquina
-            </Boton>
-            <Boton
-              type="button"
-              variante="secundario"
-              icono={Undo2}
-              disabled={!puntos.length}
-              onClick={() => {
-                setPuntos((x) => x.slice(0, -1));
-                setElegido(null);
-              }}
-            >
-              Deshacer
-            </Boton>
-            <Boton
-              type="button"
-              variante="texto"
-              disabled={!puntos.length}
-              onClick={() => {
-                setPuntos([]);
-                setElegido(null);
-              }}
-            >
-              Empezar de nuevo
-            </Boton>
-          </div>
+          <BotonesEsquinas puntos={puntos} alCambiar={setPuntos} elegido={elegido} alElegir={setElegido} />
           {cruzado ? (
             <div className="mt-3">
               <Aviso mensaje="Dos lados se cruzan: la base no lo acepta. Mové o borrá una esquina." />
@@ -388,6 +250,11 @@ function Editor({
                 tipo="aviso"
                 mensaje="Parte del lote queda fuera del perímetro del campo. Se puede guardar, pero revisá el dibujo."
               />
+            </div>
+          ) : null}
+          {!esPerimetro ? (
+            <div className="mt-3">
+              <AvisosForma campo={campo.id} lote={lote?.id ?? null} puntos={puntos} />
             </div>
           ) : null}
           {cargado ? (
@@ -406,6 +273,11 @@ function Editor({
             setElegido(null);
             setCargado((c) => ({ origen, vez: (c?.vez ?? 0) + 1 }));
           }}
+          alCargarVarios={
+            !esPerimetro && !lote
+              ? (poligonos, archivo) => setVarios({ poligonos, archivo })
+              : undefined
+          }
         />
         {!esPerimetro ? (
           <Tarjeta titulo="Datos del lote">
@@ -448,7 +320,7 @@ function Editor({
                   onChange={(e) => setDesde(e.target.value)}
                   ayuda={
                     lote
-                      ? "La forma anterior queda guardada hasta ese día."
+                      ? "La forma anterior queda guardada hasta ese día. Si el lote se partió en dos o se juntó con otro, usá Dividir o Unir desde el lote."
                       : "Ej.: inicio de campaña."
                   }
                 />
@@ -482,6 +354,144 @@ function Editor({
               Borrar el perímetro
             </Boton>
           ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type Importado = { nombre: string; puntos: Punto[]; incluir: boolean; cruzado: boolean; avisos: string[] | null };
+
+/** Varios polígonos de un archivo como lotes nuevos: se revisan los nombres y se crean todos juntos. */
+function ImportarVarios({
+  campo,
+  archivo,
+  poligonos,
+  alCancelar,
+}: {
+  campo: DetalleCampo;
+  archivo: string;
+  poligonos: PoligonoImportado[];
+  alCancelar: () => void;
+}) {
+  const navegar = useNavigate();
+  const [lista, setLista] = useState<Importado[]>(() =>
+    poligonos.map((p) => {
+      const cruzado = seCruza(p.puntos);
+      return { nombre: p.nombre, puntos: p.puntos, incluir: !cruzado, cruzado, avisos: null };
+    }),
+  );
+  const [desde, setDesde] = useState(fechaArgHoy());
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const elegidos = lista.filter((x) => x.incluir);
+  const encuadre = useMemo(() => poligonos.flatMap((p) => p.puntos.map(aLatLng)), [poligonos]);
+
+  // Avisos de superposición de cada polígono con los lotes que ya están (hasta 60, para no cargar la base).
+  useEffect(() => {
+    if (poligonos.length > 60) return;
+    let vigente = true;
+    void Promise.all(
+      poligonos.map((p) =>
+        seCruza(p.puntos) ? Promise.resolve(null) : revisarForma(campo.id, aGeoJson(p.puntos)).then((r) => r.revision),
+      ),
+    ).then((rs) => {
+      if (!vigente) return;
+      setLista((l) => l.map((x, i) => ({ ...x, avisos: rs[i] ? avisosForma({ ...rs[i]!, sites_outside: [] }) : [] })));
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [campo.id, poligonos]);
+
+  async function crear() {
+    setError(null);
+    const sinNombre = elegidos.find((x) => !x.nombre.trim());
+    if (sinNombre) return setError("Todos los lotes necesitan un nombre.");
+    setGuardando(true);
+    const r = await crearLotes(
+      campo.id,
+      elegidos.map((x) => ({ name: x.nombre.trim(), boundary: aGeoJson(x.puntos) })),
+      desde,
+    );
+    setGuardando(false);
+    if (!r.ok) return setError(r.mensaje);
+    navegar(`/campo/${campo.id}`);
+  }
+
+  return (
+    <div className="flex flex-wrap items-start gap-4">
+      <div className="min-w-0 flex-[3_1_560px]">
+        <MapaDibujo
+          puntos={[]}
+          alCambiar={() => {}}
+          elegido={null}
+          alElegir={() => {}}
+          dibujando={false}
+          referencias={[
+            ...referenciasDelCampo(campo),
+            ...lista.map((x, i) => ({
+              id: `importado-${i}`,
+              puntos: x.puntos.map(aLatLng),
+              estilo: x.incluir ? ("hecho" as const) : ("otro" as const),
+              nombre: x.nombre,
+            })),
+          ]}
+          encuadre={encuadre}
+        />
+      </div>
+      <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-4 lg:sticky lg:top-[84px]">
+        <Tarjeta
+          titulo={`${elegidos.length} de ${lista.length} lotes`}
+          derecha={<span className="text-xs text-texto-3">{archivo}</span>}
+        >
+          <div className="flex max-h-[46vh] flex-col overflow-y-auto">
+            {lista.map((x, i) => (
+              <div key={i} className="flex flex-col gap-1 border-t border-separador py-2 first:border-t-0">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-[#0369a1]"
+                    checked={x.incluir}
+                    disabled={x.cruzado}
+                    aria-label={`Crear ${x.nombre}`}
+                    onChange={(e) => setLista((l) => l.map((y, j) => (j === i ? { ...y, incluir: e.target.checked } : y)))}
+                  />
+                  <input
+                    value={x.nombre}
+                    aria-label="Nombre del lote"
+                    onChange={(e) => setLista((l) => l.map((y, j) => (j === i ? { ...y, nombre: e.target.value } : y)))}
+                    className="h-[30px] min-w-0 flex-1 rounded-md border border-linea px-2 text-[13px] outline-none focus:ring-2 focus:ring-acento-oscuro"
+                  />
+                  <span className="shrink-0 text-xs text-texto-3">{textoHa(areaHa(x.puntos))}</span>
+                </div>
+                {x.cruzado ? <span className="text-xs text-error">El borde se cruza: no se puede crear así.</span> : null}
+                {x.avisos?.map((a) => (
+                  <span key={a} className="text-xs text-[#b45309]">
+                    {a}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </Tarjeta>
+        <Tarjeta titulo="Datos de los lotes">
+          <Campo
+            etiqueta="Vigentes desde"
+            type="date"
+            value={desde}
+            onChange={(e) => setDesde(e.target.value)}
+            ayuda="Se crean todos o ninguno. Después, cada lote se ajusta, se renombra o se le carga el cultivo desde su ficha."
+          />
+        </Tarjeta>
+        <Aviso mensaje={error} />
+        <div className="flex flex-wrap gap-2">
+          <Boton icono={Check} cargando={guardando} disabled={!elegidos.length} onClick={crear}>
+            {elegidos.length === 1 ? "Crear 1 lote" : `Crear ${elegidos.length} lotes`}
+          </Boton>
+          <Boton variante="secundario" onClick={alCancelar}>
+            Volver
+          </Boton>
         </div>
       </div>
     </div>

@@ -12,6 +12,8 @@ import { Campo } from "@/paginas/Campo";
 import { Campos } from "@/paginas/Campos";
 import { CultivoLote } from "@/paginas/CultivoLote";
 import { DibujarLote } from "@/paginas/DibujarLote";
+import { DividirLote } from "@/paginas/DividirLote";
+import { UnirLotes } from "@/paginas/UnirLotes";
 import { CopaLote } from "@/paginas/CopaLote";
 import { CargarAgua } from "@/paginas/CargarAgua";
 import { CrearCuenta, Ingresar, Recuperar } from "@/paginas/Cuenta";
@@ -66,6 +68,8 @@ export function App() {
           <Route path="/campo/:campo/dibujar" element={<ConSesion><DibujarLote /></ConSesion>} />
           <Route path="/campo/:campo/lote/:id/cultivo" element={<ConSesion><CultivoLote /></ConSesion>} />
           <Route path="/campo/:campo/lote/:id/copa" element={<ConSesion><CopaLote /></ConSesion>} />
+          <Route path="/campo/:campo/lote/:id/dividir" element={<ConSesion><DividirLote /></ConSesion>} />
+          <Route path="/campo/:campo/unir" element={<ConSesion><UnirLotes /></ConSesion>} />
           <Route path="/campo/:campo/lote/:id/riego" element={<ConSesion><RiegoLote /></ConSesion>} />
           <Route path="/campo/:campo/sitio/nuevo" element={<ConSesion><NuevoSitio /></ConSesion>} />
           <Route path="/sitio/:id/gestion" element={<ConSesion><GestionSitio /></ConSesion>} />

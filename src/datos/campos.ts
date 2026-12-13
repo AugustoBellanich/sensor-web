@@ -1,10 +1,11 @@
 // Subconjunto de sensor-app/src/datos/campos.ts, riego.ts, copa.ts y geo.ts (misma lógica en app y
 // web, D-83): lo que la web lee de campos, lotes, sitios, riegos y lluvias, copa y miembros.
-// Crear y editar campos y sus miembros también se hace acá; dibujar lotes y calibrar siguen en la
-// app. Cambiar en los dos.
+// Crear y editar campos, lotes y sitios también se hace acá (D-145: la web hace lo mismo que la app,
+// salvo la cola sin señal). Cambiar en los dos.
 import type { Archivados } from "./archivo";
 import type { Resultado } from "./cuenta";
 import { mensajeBase } from "./errores";
+import type { Linaje, LoteTerminado } from "./lotes";
 import { resultadoCompartir, type ResultadoCompartir } from "./personas";
 import { supabase } from "./supabase";
 
@@ -92,6 +93,10 @@ export type Lote = {
   activity: (Actividad & { crop_name: string | null }) | null;
   irrigation_method: MetodoRiego | null;
   last_irrigation: string | null;
+  /** De qué lotes viene, si nació de una división o una unión. */
+  origin: Linaje[];
+  /** Si se puede deshacer la división o la unión de la que nació. */
+  can_undo: boolean;
 };
 
 export type SitioCampo = {
@@ -123,7 +128,11 @@ export type DetalleCampo = {
   my_role: RolCampo | null;
   can_edit: boolean;
   is_owner: boolean;
+  /** Mes en que empieza la campaña del campo (1 a 12; julio por defecto, D-145). */
+  season_start_month: number;
   plots: Lote[];
+  /** Lotes que dejaron de existir (finalizados, divididos o unidos). */
+  ended_plots: LoteTerminado[];
   sites: SitioCampo[];
   /** Solo para el dueño o admin (D-45); null para el resto. */
   archived?: Archivados | null;
@@ -526,14 +535,17 @@ export async function crearLote(
   nombre: string,
   forma: PoligonoGeoJson,
   desde: string,
+  id: string = crypto.randomUUID(),
 ): Promise<{ ok: true; id: string } | { ok: false; mensaje: string }> {
   if (!nombre.trim())
     return { ok: false, mensaje: "Escribí un nombre para el lote." };
+  // Con el id elegido acá, un reintento (doble clic, corte) no crea el lote dos veces.
   const { data, error } = await supabase.rpc("create_plot", {
     p_establishment_id: campo,
     p_name: nombre.trim(),
     p_boundary: forma,
     p_valid_from: desde,
+    p_id: id,
   });
   if (error) return { ok: false, mensaje: mensajeBase(error.message) };
   return { ok: true, id: data as string };

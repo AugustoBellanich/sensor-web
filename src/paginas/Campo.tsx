@@ -1,6 +1,6 @@
 // Un campo, como en la app: mapa satelital con el perímetro, los lotes y los sitios; al lado, cómo
 // está la red del campo, los lotes (con el agua útil de ahora) y los sitios, y quiénes tienen acceso.
-// Dibujar lotes, ubicar sitios, cargar lluvias y dar permisos se hace en la app.
+// Debajo del mapa, el resumen de la campaña (D-145); a un costado, los lotes que ya terminaron.
 import {
   ChevronRight,
   Pencil,
@@ -25,6 +25,8 @@ import {
 } from "@/componentes/MapaCampo";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Archivados } from "@/componentes/Archivados";
+import { ResumenCampo } from "@/componentes/ResumenCampo";
+import { textoContinuacion } from "@/datos/lotes";
 import { IconoCultivo } from "@/componentes/IconoCultivo";
 import { grupoDeLote, useGruposCultivo } from "@/datos/gruposCultivo";
 import { PasarA } from "@/componentes/PasarA";
@@ -314,6 +316,11 @@ export function Campo() {
                     </p>
                   </Tarjeta>
                 )}
+                {k.plots.length || k.ended_plots.length ? (
+                  <div className="mt-4">
+                    <ResumenCampo campo={k.id} nombre={k.name} />
+                  </div>
+                ) : null}
               </div>
               <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
                 <Tarjeta titulo="Red del campo">
@@ -346,12 +353,22 @@ export function Campo() {
                   titulo={`Lotes (${k.plots.length})`}
                   derecha={
                     k.can_edit ? (
-                      <Link
-                        to={`/campo/${k.id}/dibujar`}
-                        className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
-                      >
-                        Nuevo lote
-                      </Link>
+                      <span className="flex gap-3">
+                        {k.plots.length >= 2 ? (
+                          <Link
+                            to={`/campo/${k.id}/unir`}
+                            className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
+                          >
+                            Unir lotes
+                          </Link>
+                        ) : null}
+                        <Link
+                          to={`/campo/${k.id}/dibujar`}
+                          className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
+                        >
+                          Nuevo lote
+                        </Link>
+                      </span>
                     ) : null
                   }
                 >
@@ -398,10 +415,42 @@ export function Campo() {
                     })
                   ) : (
                     <p className="text-[13px] text-texto-2">
-                      Sin lotes. Se dibujan desde la app.
+                      Sin lotes. Se dibujan en Nuevo lote, o se cargan varios
+                      de un archivo KML, KMZ o GeoJSON.
                     </p>
                   )}
                 </Tarjeta>
+                {k.ended_plots.length ? (
+                  <Tarjeta titulo={`Lotes anteriores (${k.ended_plots.length})`}>
+                    {k.ended_plots.map((l) => (
+                      <Link
+                        key={l.id}
+                        to={`/campo/${k.id}/lote/${l.id}`}
+                        className="flex items-center gap-2.5 border-t border-separador py-2 text-inherit no-underline first:border-t-0 hover:bg-[#fafbfc]"
+                      >
+                        <span className="flex min-w-0 flex-1 flex-col gap-px">
+                          <span className="truncate text-[13px] font-medium text-texto-2">
+                            {l.name}
+                          </span>
+                          <span className="truncate text-xs text-texto-3">
+                            {[
+                              `Terminó el ${l.ended_on.split("-").reverse().join("/")}`,
+                              textoContinuacion(l.continued_in),
+                              textoHa(l.area_ha),
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                        </span>
+                        <ChevronRight
+                          size={15}
+                          className="shrink-0 text-[#94a3b8]"
+                          aria-hidden
+                        />
+                      </Link>
+                    ))}
+                  </Tarjeta>
+                ) : null}
                 <Tarjeta
                   titulo={`Sitios (${k.sites.length})`}
                   derecha={

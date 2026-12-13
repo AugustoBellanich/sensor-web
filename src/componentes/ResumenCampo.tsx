@@ -1,0 +1,138 @@
+// Resumen del campo por campaña (D-142, D-145): superficie, cultivos, edad de las plantaciones, riego,
+// lotes con y sin sitio, y el agua cargada en la campaña por lote. Cada lote entra con lo que tenía en
+// esa campaña (forma, cultivo, riego), también los que ya terminaron. Se baja como planilla.
+import { Download } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Link } from "react-router";
+
+import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
+import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
+import { csvResumen, RANGO_EDAD, resumenCampo, type Grupo } from "@/datos/lotes";
+import { useConsulta } from "@/datos/useConsulta";
+
+const metodo = (m: string | null) => (m ? (NOMBRE_METODO[m as MetodoRiego] ?? m) : "Sin riego cargado");
+
+function Tabla({ titulo, filas }: { titulo: string; filas: (Grupo & { nombre: string })[] }) {
+  if (!filas.length) return null;
+  return (
+    <div className="min-w-[200px] flex-1">
+      <p className="mb-1 text-xs font-bold tracking-wider text-texto uppercase">{titulo}</p>
+      {filas.map((f) => (
+        <div key={f.nombre} className="flex items-center gap-2 border-t border-separador py-1 text-[13px] first:border-t-0">
+          <span className="min-w-0 flex-1 truncate text-tinta">{f.nombre}</span>
+          <span className="text-xs text-texto-3">{f.plots === 1 ? "1 lote" : `${f.plots} lotes`}</span>
+          <span className="w-[72px] text-right font-medium text-tinta">{textoHa(f.area_ha)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string }) {
+  const [fecha, setFecha] = useState<string | null>(null);
+  const c = useConsulta(useCallback(() => resumenCampo(campo, fecha), [campo, fecha]));
+  const r = c.datos?.resumen ?? null;
+
+  function bajar() {
+    if (!r) return;
+    const blob = new Blob([csvResumen(r, NOMBRE_METODO)], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `${nombre} - campaña ${r.season.label.replace("/", "-")}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  return (
+    <Tarjeta
+      titulo="Resumen de la campaña"
+      derecha={
+        r ? (
+          <span className="flex items-center gap-2">
+            <select
+              aria-label="Campaña"
+              value={r.season.start}
+              onChange={(e) => setFecha(e.target.value)}
+              className="h-[30px] rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
+            >
+              {r.seasons.map((s) => (
+                <option key={s.start} value={s.start}>
+                  Campaña {s.label}
+                </option>
+              ))}
+            </select>
+            <Boton type="button" variante="secundario" icono={Download} disabled={!r.plots.length} onClick={bajar}>
+              Planilla
+            </Boton>
+          </span>
+        ) : null
+      }
+    >
+      <Aviso mensaje={c.error} />
+      {c.cargando && !r ? <Cargando /> : null}
+      {r && !r.plots.length ? <p className="text-[13px] text-texto-2">No hay lotes en esta campaña.</p> : null}
+      {r && r.plots.length ? (
+        <div className="flex flex-col gap-4">
+          <p className="text-[13px] text-texto-2">
+            <span className="font-medium text-tinta">
+              {r.totals.plots === 1 ? "1 lote" : `${r.totals.plots} lotes`}, {textoHa(r.totals.area_union_ha)}
+            </span>
+            {r.totals.area_ha - r.totals.area_union_ha > 0.05
+              ? ` (los lotes se superponen: sumados dan ${textoHa(r.totals.area_ha)})`
+              : ""}
+            . {r.totals.with_site} con sitio de medición, {r.totals.without_site} sin sitio
+            {r.totals.without_activity ? `; ${r.totals.without_activity} sin cultivo cargado` : ""}
+            {r.totals.ended ? `; ${r.totals.ended} terminaron en la campaña` : ""}.
+          </p>
+          <div className="flex flex-wrap gap-5">
+            <Tabla titulo="Cultivo" filas={r.by_crop.map((g) => ({ ...g, nombre: g.crop_name ?? "Sin cultivo" }))} />
+            <Tabla titulo="Riego" filas={r.by_irrigation.map((g) => ({ ...g, nombre: metodo(g.method) }))} />
+            <Tabla titulo="Edad de la plantación" filas={r.by_age.map((g) => ({ ...g, nombre: RANGO_EDAD[g.range] }))} />
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-[13px]">
+              <thead>
+                <tr className="text-xs text-texto-3">
+                  <th className="py-1.5 pr-2 font-medium">Lote</th>
+                  <th className="py-1.5 pr-2 font-medium">Cultivo</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">Edad</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">Superficie</th>
+                  <th className="py-1.5 pr-2 font-medium">Riego</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">Riegos</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">Lluvia</th>
+                </tr>
+              </thead>
+              <tbody>
+                {r.plots.map((l) => (
+                  <tr key={l.id} className="border-t border-separador">
+                    <td className="py-1.5 pr-2">
+                      <Link to={`/campo/${campo}/lote/${l.id}`} className="font-medium text-tinta no-underline hover:underline">
+                        {l.name}
+                      </Link>
+                      {l.ended_on ? <span className="ml-1.5 text-xs text-texto-3">terminó {l.ended_on.split("-").reverse().join("/")}</span> : null}
+                      {l.has_site ? <span className="ml-1.5 text-xs text-[#047857]">con sitio</span> : null}
+                    </td>
+                    <td className="py-1.5 pr-2 text-texto-2">{[l.crop_name, l.variety].filter(Boolean).join(" ") || "—"}</td>
+                    <td className="py-1.5 pr-2 text-right text-texto-2">{l.age_years != null ? `${l.age_years} años` : "—"}</td>
+                    <td className="py-1.5 pr-2 text-right text-tinta">{textoHa(l.area_ha)}</td>
+                    <td className="py-1.5 pr-2 text-texto-2">{l.irrigation_method ? metodo(l.irrigation_method) : "—"}</td>
+                    <td className="py-1.5 pr-2 text-right text-texto-2">
+                      {l.water.irrigations ? `${l.water.irrigations} · ${mm(l.water.irrigation_mm, 0)}` : "—"}
+                    </td>
+                    <td className="py-1.5 pr-2 text-right text-texto-2">{l.water.rain_mm != null ? mm(l.water.rain_mm, 0) : "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-texto-3">
+            Campaña del {r.season.start.split("-").reverse().join("/")} al{" "}
+            {new Date(new Date(`${r.season.end}T12:00:00`).getTime() - 86400e3).toISOString().slice(0, 10).split("-").reverse().join("/")}. Cada lote,
+            con su forma, cultivo y riego al {r.season.reference_date.split("-").reverse().join("/")} (o al día antes de terminar). La edad
+            cuenta desde el año de implantación hasta el inicio de la campaña. El mes de inicio se cambia en Editar.
+          </p>
+        </div>
+      ) : null}
+    </Tarjeta>
+  );
+}
