@@ -3,7 +3,7 @@
 // lluvias, se cambia el sistema de riego y se anula un evento mal cargado; redibujar y editar el
 // cultivo, en sus pantallas. La historia del lote (de dónde viene, dividir, terminar) va a un costado;
 // un lote terminado se muestra con LoteTerminado.
-import { Ban, CloudRain, Droplets, Spline } from "lucide-react";
+import { Ban, CloudRain, Droplets, NotebookPen, Spline } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -45,6 +45,7 @@ import { BotonQuitar } from "@/componentes/Quitar";
 import { HistoriaLote } from "@/componentes/HistoriaLote";
 import { LoteTerminado } from "@/paginas/LoteTerminado";
 import { SueloLote } from "@/componentes/SueloLote";
+import { CuadernoLote } from "@/componentes/CuadernoLote";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
 
@@ -130,6 +131,13 @@ export function Lote() {
       >
         {k?.can_edit && l ? (
           <>
+            <Link
+              to={`/campo/${campo}/cuaderno/cargar?lote=${id}`}
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            >
+              <NotebookPen size={15} strokeWidth={1.9} aria-hidden />
+              Cuaderno
+            </Link>
             <Link
               to={`/campo/${campo}/agua?lote=${id}&tipo=lluvia`}
               className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
@@ -249,6 +257,7 @@ export function Lote() {
                     );
                   })}
                 </Tarjeta>
+                <CuadernoLote campo={campo} lote={id} puedeEditar={!!k?.can_edit} />
               </div>
               <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
                 <Tarjeta

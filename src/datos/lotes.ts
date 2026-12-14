@@ -209,6 +209,8 @@ export type LoteDelResumen = {
   irrigation_method: string | null;
   has_site: boolean;
   water: { irrigations: number; irrigation_mm: number | null; irrigation_m3: number | null; rain_mm: number | null };
+  /** Cuaderno de la campaña (sin lo anulado); falta si la base todavía no tiene el cuaderno. */
+  notebook?: { applications: number; harvests: number; harvest_kg: number | null; harvests_without_kg: number; harvest_kg_ha: number | null };
 };
 
 export type Grupo = { plots: number; area_ha: number | null };
@@ -217,7 +219,17 @@ export type ResumenCampo = {
   season: { start: string; end: string; label: string; start_month: number; reference_date: string };
   seasons: { start: string; label: string }[];
   plots: LoteDelResumen[];
-  totals: { plots: number; area_ha: number; area_union_ha: number; without_activity: number; with_site: number; without_site: number; ended: number };
+  totals: {
+    plots: number;
+    area_ha: number;
+    area_union_ha: number;
+    without_activity: number;
+    with_site: number;
+    without_site: number;
+    ended: number;
+    applications?: number;
+    harvest_kg?: number | null;
+  };
   by_crop: (Grupo & { crop_group: string | null; crop_name: string | null })[];
   by_irrigation: (Grupo & { method: string | null })[];
   by_age: (Grupo & { range: "0-2" | "3-7" | "8-15" | "16+" | "sin_dato" })[];
@@ -242,7 +254,7 @@ export function csvResumen(r: ResumenCampo, metodos: Record<string, string>): st
   const num = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
   const txt = (v: string | null | undefined) => (v == null ? "" : /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const filas = [
-    ["Lote", "Superficie (ha)", "Cultivo", "Variedad", "Año de implantación", "Edad (años)", "Riego", "Con sitio", "Riegos", "Riego (mm)", "Lluvia (mm)", "Terminó"],
+    ["Lote", "Superficie (ha)", "Cultivo", "Variedad", "Año de implantación", "Edad (años)", "Riego", "Con sitio", "Riegos", "Riego (mm)", "Lluvia (mm)", "Aplicaciones", "Cosecha (kg)", "Rendimiento (kg/ha)", "Terminó"],
     ...r.plots.map((l) => [
       txt(l.name),
       num(l.area_ha),
@@ -255,6 +267,9 @@ export function csvResumen(r: ResumenCampo, metodos: Record<string, string>): st
       num(l.water.irrigations),
       num(l.water.irrigation_mm),
       num(l.water.rain_mm),
+      num(l.notebook?.applications),
+      num(l.notebook?.harvest_kg),
+      num(l.notebook?.harvest_kg_ha),
       l.ended_on ?? "",
     ]),
   ];

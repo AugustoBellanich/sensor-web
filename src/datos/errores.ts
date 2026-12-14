@@ -146,6 +146,7 @@ const MENSAJES: Record<string, string> = {
   future_date: "La fecha no puede ser futura.",
   water_after_end: "Hay riegos o lluvias cargados en esa fecha o después: elegí una fecha posterior o anulalos antes.",
   activity_after_end: "Hay un cultivo que empieza en esa fecha o después: corregilo antes de terminar el lote.",
+  notebook_after_end: "Hay eventos del cuaderno en esa fecha o después: elegí una fecha posterior o anulalos antes.",
   irrigation_after_end: "Hay un sistema de riego que empieza en esa fecha o después: corregilo antes de terminar el lote.",
   use_plot_functions: "Para terminar o reabrir un lote usá las opciones del lote.",
   use_undo_plot_change: "Ese lote se dividió o se unió: para volver atrás, deshacé la división o la unión.",

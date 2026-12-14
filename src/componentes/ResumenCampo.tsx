@@ -1,14 +1,22 @@
 // Resumen del campo por campaña (D-142, D-145): superficie, cultivos, edad de las plantaciones, riego,
-// lotes con y sin sitio, y el agua cargada en la campaña por lote. Cada lote entra con lo que tenía en
+// lotes con y sin sitio, y el agua, las aplicaciones y la cosecha cargadas en la campaña por lote. Cada lote entra con lo que tenía en
 // esa campaña (forma, cultivo, riego), también los que ya terminaron. Se baja como planilla.
-import { Download } from "lucide-react";
+import { Download, NotebookPen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
-import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo } from "@/datos/lotes";
+import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo, type LoteDelResumen } from "@/datos/lotes";
 import { useConsulta } from "@/datos/useConsulta";
+
+/** "12.000 kg · 8.000 kg/ha"; sin cosecha, una raya. */
+function textoCosecha(n: LoteDelResumen["notebook"]): string {
+  if (!n?.harvests) return "—";
+  if (n.harvest_kg == null) return `${n.harvests} sin kg`;
+  const kg = `${Math.round(n.harvest_kg).toLocaleString("es-AR")} kg`;
+  return n.harvest_kg_ha != null ? `${kg} · ${Math.round(n.harvest_kg_ha).toLocaleString("es-AR")} kg/ha` : kg;
+}
 
 const metodo = (m: string | null) => (m ? (NOMBRE_METODO[m as MetodoRiego] ?? m) : "Sin riego cargado");
 
@@ -64,6 +72,13 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
             <Boton type="button" variante="secundario" icono={Download} disabled={!r.plots.length} onClick={bajar}>
               Planilla
             </Boton>
+            <Link
+              to={`/campo/${campo}/cuaderno`}
+              className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-white px-2.5 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            >
+              <NotebookPen size={14} aria-hidden />
+              Cuaderno
+            </Link>
           </span>
         ) : null
       }
@@ -80,7 +95,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
             <Tabla titulo="Edad de la plantación" filas={r.by_age.map((g) => ({ ...g, nombre: RANGO_EDAD[g.range] }))} />
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-left text-[13px]">
+            <table className="w-full min-w-[760px] text-left text-[13px]">
               <thead>
                 <tr className="text-xs text-texto-3">
                   <th className="py-1.5 pr-2 font-medium">Lote</th>
@@ -90,6 +105,8 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
                   <th className="py-1.5 pr-2 font-medium">Riego</th>
                   <th className="py-1.5 pr-2 text-right font-medium">Riegos</th>
                   <th className="py-1.5 pr-2 text-right font-medium">Lluvia</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">Aplic.</th>
+                  <th className="py-1.5 pr-2 text-right font-medium">Cosecha</th>
                 </tr>
               </thead>
               <tbody>
@@ -110,6 +127,10 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
                       {l.water.irrigations ? `${l.water.irrigations} · ${mm(l.water.irrigation_mm, 0)}` : "—"}
                     </td>
                     <td className="py-1.5 pr-2 text-right text-texto-2">{l.water.rain_mm != null ? mm(l.water.rain_mm, 0) : "—"}</td>
+                    <td className="py-1.5 pr-2 text-right text-texto-2">{l.notebook?.applications || "—"}</td>
+                    <td className="py-1.5 pr-2 text-right text-texto-2" title={l.notebook?.harvests_without_kg ? "Hay cosechas en bins o cajas sin kg por unidad" : undefined}>
+                      {textoCosecha(l.notebook)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

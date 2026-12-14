@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { EnlacesLotes } from "@/componentes/HistoriaLote";
+import { CuadernoLote } from "@/componentes/CuadernoLote";
 import { MapaCampo } from "@/componentes/MapaCampo";
 import { Aviso, Boton, Cargando, Dato, Tarjeta, Titulo } from "@/componentes/ui";
 import { aguaLote, anillo, mm, textoHa, type DetalleCampo } from "@/datos/campos";
@@ -131,6 +132,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
               );
             })}
           </Tarjeta>
+          <CuadernoLote campo={campo.id} lote={lote.id} puedeEditar={false} />
         </div>
         <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
           <Tarjeta titulo="Última forma">
