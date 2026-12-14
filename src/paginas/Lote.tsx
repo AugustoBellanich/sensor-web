@@ -227,7 +227,7 @@ export function Lote() {
                     return (
                       <div
                         key={e.id}
-                        className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0"
+                        className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0"
                       >
                         <span
                           className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-[#0369a1]" : "text-[#4338ca]"}`}
@@ -257,7 +257,9 @@ export function Lote() {
                           {mm(e.gross_mm)}
                         </span>
                         {k?.can_edit ? (
-                          <span className="flex items-center">
+                          // contents: el enlace y Anular son celdas de la grilla (el formulario de
+                          // anular ocupa la fila entera debajo).
+                          <span className="contents">
                             {e.group_id ? (
                               <Link
                                 to={`/campo/${campo}/agua?carga=${e.group_id}&lote=${id}`}
@@ -267,7 +269,9 @@ export function Lote() {
                               >
                                 <Pencil size={14} aria-hidden />
                               </Link>
-                            ) : null}
+                            ) : (
+                              <span />
+                            )}
                             <Anular
                               id={e.id}
                               grupo={e.group_id ?? null}

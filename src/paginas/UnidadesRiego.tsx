@@ -295,6 +295,7 @@ function TarjetaUnidad({
           <SumarLote
             u={u}
             campo={campo}
+            riego={riego}
             alCancelar={() => setModo("ver")}
             alTerminar={() => {
               setModo("ver");
@@ -399,15 +400,21 @@ function FormUnidad({
 function SumarLote({
   u,
   campo,
+  riego,
   alCancelar,
   alTerminar,
 }: {
   u: Unidad;
   campo: DetalleCampo;
+  riego: RiegoDelCampo;
   alCancelar: () => void;
   alTerminar: () => void;
 }) {
-  const libres = campo.plots.filter((p) => !u.plots.some((x) => x.plot_id === p.id));
+  // Primero los lotes que no están en ninguna unidad (un lote en dos unidades va con la parte de cada una).
+  const enOtra = new Set(unidadesActivas(riego).flatMap((x) => x.plots.map((p) => p.plot_id)));
+  const libres = campo.plots
+    .filter((p) => !u.plots.some((x) => x.plot_id === p.id))
+    .sort((a, b) => Number(enOtra.has(a.id)) - Number(enOtra.has(b.id)));
   const [lote, setLote] = useState(libres[0]?.id ?? "");
   const [entero, setEntero] = useState(true);
   const [parte, setParte] = useState("");
@@ -441,6 +448,7 @@ function SumarLote({
           <option key={p.id} value={p.id}>
             {p.name}
             {p.area_ha ? ` (${textoHa(p.area_ha)})` : ""}
+            {enOtra.has(p.id) ? " · ya en otra unidad" : ""}
           </option>
         ))}
       </Selector>

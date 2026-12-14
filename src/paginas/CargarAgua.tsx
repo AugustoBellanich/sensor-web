@@ -753,7 +753,7 @@ function VistaReparto({ reparto, error }: { reparto: Reparticion | null; error: 
             <span className="text-xs text-texto-3">Lote</span>
             <span className="text-xs text-texto-3">Unidad</span>
             <span className="text-right text-xs text-texto-3">m³</span>
-            <span className="text-right text-xs text-texto-3">mm</span>
+            <span className="text-right text-xs text-texto-3">mm del lote</span>
             {reparto.rows.map((f) => (
               <div key={`${f.plot_id}-${f.unit_id ?? ""}`} className="contents">
                 <span className="truncate border-t border-separador py-1.5 text-tinta">
@@ -766,10 +766,22 @@ function VistaReparto({ reparto, error }: { reparto: Reparticion | null; error: 
                 <span className="border-t border-separador py-1.5 text-right text-texto-2">
                   {f.volume_m3 != null ? numTexto(Math.round(f.volume_m3 * 10) / 10) : "—"}
                 </span>
-                <span className="border-t border-separador py-1.5 text-right font-medium text-tinta">{mm(f.gross_mm)}</span>
+                <span className="border-t border-separador py-1.5 text-right font-medium text-tinta">
+                  {mm(f.gross_mm)}
+                  {f.partial_area_ha != null && f.volume_m3 != null && f.partial_area_ha > 0 ? (
+                    <span className="block text-xs font-normal text-texto-3">
+                      {mm((f.volume_m3 * 1000) / (f.partial_area_ha * 10000))} en la parte
+                    </span>
+                  ) : null}
+                </span>
               </div>
             ))}
           </div>
+          {reparto.rows.some((f) => f.partial_area_ha != null) ? (
+            <p className="mt-2 text-xs text-texto-3">
+              Los mm de un lote regado en parte son el promedio en todo el lote; debajo, los de la parte regada.
+            </p>
+          ) : null}
           {reparto.warnings.map((w) => (
             <p key={`${w.code}-${w.plot_id}`} className="mt-2 text-xs text-texto-3">
               {w.code === "no_rate"

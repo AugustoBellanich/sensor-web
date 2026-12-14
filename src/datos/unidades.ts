@@ -1,5 +1,5 @@
 // Unidades de riego (etapa 3 de lotes del campo; D-144, D-147). Mismo archivo en la app y en la web
-// (cambiar en los dos). Una unidad (turno, válvula, sector, bomba) agrupa lotes, enteros o en parte; el
+// (cambiar en los dos; la app suma al final la cola sin señal). Una unidad (turno, válvula, sector, bomba) agrupa lotes, enteros o en parte; el
 // caudalímetro va aparte (de una unidad, compartido o de toda la finca). La base reparte cada carga
 // (_repartir_riego): acá se arma la carga, se pide la vista previa y se muestra cómo quedó.
 import { mensajeBase } from "./errores";
