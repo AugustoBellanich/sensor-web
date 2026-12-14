@@ -2,10 +2,11 @@
 // variedad con sugerencias, marco de plantación (con plantas por hectárea), año de implantación si es
 // perenne, cubierta entre hileras, estado fenológico y fechas. Se puede copiar de otro lote. Un cultivo
 // nuevo en el mismo lote (se arrancó y se plantó otra cosa) cierra el anterior el día antes y queda en
-// el historial del lote (D-145); si las fechas se pisan con otro cultivo, se avisa.
+// el historial del lote (D-145); si las fechas se pisan con otro cultivo, se avisa. Un cultivo anterior
+// se abre con ?actividad=<id> para corregirlo o borrarlo (R53): sacarle el fin lo deja en curso otra vez.
 import { Save, Trash2 } from "lucide-react";
 import { useCallback, useMemo, useState, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
@@ -31,7 +32,7 @@ import {
   type Lote,
   type Variedad,
 } from "@/datos/campos";
-import { actividadesLote, actividadSuperpuesta, type ActividadConFechas } from "@/datos/lotes";
+import { actividadesLote, actividadSuperpuesta, type ActividadConFechas, type ActividadDelLote } from "@/datos/lotes";
 import { leerNumero } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -49,6 +50,8 @@ const sinTilde = (t: string) =>
 
 export function CultivoLote() {
   const { campo: campoId = "", id: loteId = "" } = useParams();
+  const [params] = useSearchParams();
+  const pedida = params.get("actividad");
   const c = useConsulta(
     useCallback(async () => {
       const [d, l, h] = await Promise.all([
@@ -67,6 +70,9 @@ export function CultivoLote() {
   );
   const k = c.datos?.campo ?? null;
   const lote = k?.plots.find((p) => p.id === loteId) ?? null;
+  // Un cultivo anterior elegido para corregir (el actual se edita sin parámetro).
+  const anterior =
+    c.datos?.actividades.find((a) => a.id === pedida && a.id !== lote?.activity?.id) ?? null;
   return (
     <>
       <Barra
@@ -91,8 +97,10 @@ export function CultivoLote() {
         ) : null}
         {k && k.can_edit && lote && c.datos ? (
           <>
-            <Titulo titulo={`Cultivo · ${lote.name}`} />
+            <Titulo titulo={anterior ? `Cultivo anterior · ${lote.name}` : `Cultivo · ${lote.name}`} />
             <Formulario
+              key={anterior?.id ?? "actual"}
+              anterior={anterior}
               campo={k}
               lote={lote}
               cultivos={c.datos.cultivos}
@@ -112,15 +120,18 @@ function Formulario({
   cultivos,
   variedades,
   actividades,
+  anterior,
 }: {
   campo: DetalleCampo;
   lote: Lote;
   cultivos: Cultivo[];
   variedades: Variedad[];
-  actividades: ActividadConFechas[];
+  actividades: ActividadDelLote[];
+  /** Cultivo anterior que se corrige; sin él, se edita el actual. */
+  anterior: ActividadDelLote | null;
 }) {
   const navegar = useNavigate();
-  const actual = lote.activity;
+  const actual = anterior ?? lote.activity;
   // "nuevo": otro cultivo en el lote; el actual termina el día antes del inicio del nuevo.
   const [modo, setModo] = useState<"editar" | "nuevo">("editar");
   const inicial = modo === "nuevo" ? null : actual;
@@ -150,7 +161,7 @@ function Formulario({
   const [guardando, setGuardando] = useState(false);
   const [borrar, setBorrar] = useState(false);
   const pisa = actividadSuperpuesta(actividades, inicio || null, fin || null, actual?.id ?? null);
-  const anteriores = actividades.filter((x) => x.id !== actual?.id);
+  const anteriores = actividades.filter((x) => x.id !== actual?.id && x.id !== lote.activity?.id);
 
   const cultivo = cultivos.find((x) => x.code === codigo);
   const hileras = leerNumero(entreHileras);
@@ -262,7 +273,13 @@ function Formulario({
     `h-8 rounded-full border px-3 text-[13px] ${activo ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`;
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
-      {actual ? (
+      {anterior ? (
+        <Aviso
+          tipo="aviso"
+          mensaje="Corregís un cultivo anterior del lote. Si terminó por error (por ejemplo, se cargó otro cultivo que no era), borrá la fecha de fin y vuelve a quedar en curso."
+        />
+      ) : null}
+      {actual && !anterior ? (
         <Segmento
           etiqueta="Qué cambia"
           opciones={
@@ -444,6 +461,12 @@ function Formulario({
             <div key={x.id} className="flex items-center gap-2 border-t border-separador py-1.5 text-[13px] first:border-t-0">
               <span className="min-w-0 flex-1 truncate text-tinta">{x.crop_name ?? "Sin cultivo"}</span>
               <span className="text-xs text-texto-3">{rango(x)}</span>
+              <Link
+                to={`/campo/${campo.id}/lote/${lote.id}/cultivo?actividad=${x.id}`}
+                className="text-xs font-medium text-acento-oscuro hover:underline"
+              >
+                Corregir
+              </Link>
             </div>
           ))}
         </Tarjeta>

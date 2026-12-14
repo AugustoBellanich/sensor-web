@@ -1,6 +1,7 @@
 // Lotes del campo, etapa 1 (D-142, D-145): campaña, resumen por campaña, avisos al dibujar,
 // finalizar, dividir, unir y deshacer. El mismo archivo está en sensor-app y en sensor-web
 // (src/datos/lotes.ts): cambiar en los dos. Las funciones puras se prueban con jest y vitest.
+import type { Actividad } from "./campos";
 import { mensajeBase } from "./errores";
 import { textoHa, type PoligonoGeoJson } from "./geo";
 import { supabase } from "./supabase";
@@ -173,20 +174,20 @@ export function actividadSuperpuesta(
   );
 }
 
-export async function actividadesLote(lote: string): Promise<{ actividades: ActividadConFechas[]; error: string | null }> {
+/** Una actividad del lote con todos sus datos (para corregirla) y el nombre del cultivo. */
+export type ActividadDelLote = Actividad & { crop_name: string | null };
+
+export async function actividadesLote(lote: string): Promise<{ actividades: ActividadDelLote[]; error: string | null }> {
   const { data, error } = await supabase
     .from("plot_activities")
-    .select("id, start_date, end_date, crop, crops(name)")
+    .select(
+      "id, activity_type, crop_code, crop, variety, row_spacing_m, plant_spacing_m, planted_year, inter_row_cover, phenological_stage, start_date, end_date, crops(name)",
+    )
     .eq("plot_id", lote)
     .order("start_date", { ascending: false });
-  type Fila = { id: string; start_date: string | null; end_date: string | null; crop: string | null; crops: { name: string } | null };
+  type Fila = Actividad & { crops: { name: string } | null };
   return {
-    actividades: ((data ?? []) as unknown as Fila[]).map((f) => ({
-      id: f.id,
-      start_date: f.start_date,
-      end_date: f.end_date,
-      crop_name: f.crops?.name ?? f.crop,
-    })),
+    actividades: ((data ?? []) as unknown as Fila[]).map(({ crops, ...f }) => ({ ...f, crop_name: crops?.name ?? f.crop })),
     error: error ? mensajeBase(error.message) : null,
   };
 }
