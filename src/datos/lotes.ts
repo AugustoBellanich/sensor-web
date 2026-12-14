@@ -2,7 +2,7 @@
 // finalizar, dividir, unir y deshacer. El mismo archivo está en sensor-app y en sensor-web
 // (src/datos/lotes.ts): cambiar en los dos. Las funciones puras se prueban con jest y vitest.
 import { mensajeBase } from "./errores";
-import type { PoligonoGeoJson } from "./geo";
+import { textoHa, type PoligonoGeoJson } from "./geo";
 import { supabase } from "./supabase";
 
 type Hecho<T = object> = ({ ok: true } & T) | { ok: false; mensaje: string };
@@ -258,4 +258,18 @@ export function csvResumen(r: ResumenCampo, metodos: Record<string, string>): st
     ]),
   ];
   return `﻿Campaña ${r.season.label}\n${filas.map((f) => f.join(";")).join("\n")}\n`;
+}
+
+/** Frase de totales del resumen. La suma lote por lote puede pasar la superficie cubierta: porque hay
+ *  lotes superpuestos o porque entran los que terminaron en la campaña y los que siguieron en su lugar. */
+export function textoTotales(t: ResumenCampo["totals"], corto = false): string {
+  let s = `${t.plots === 1 ? "1 lote" : `${t.plots} lotes`}, ${textoHa(t.area_union_ha)}`;
+  if (t.area_ha - t.area_union_ha > 0.05)
+    s += t.ended
+      ? ` (lote por lote suman ${textoHa(t.area_ha)}: entran los que terminaron y los que siguieron en su lugar)`
+      : ` (los lotes se superponen: sumados dan ${textoHa(t.area_ha)})`;
+  s += `. ${t.with_site} con sitio${corto ? "" : " de medición"}, ${t.without_site} sin sitio`;
+  if (t.without_activity) s += `; ${t.without_activity} sin cultivo${corto ? "" : " cargado"}`;
+  if (t.ended) s += `; ${t.ended === 1 ? "1 terminó" : `${t.ended} terminaron`}${corto ? "" : " en la campaña"}`;
+  return s + ".";
 }

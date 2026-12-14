@@ -83,6 +83,12 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
                 <p>Se terminó el {dia(lote.ended_on)}.</p>
               )}
               <p>Sus datos siguen en el resumen de las campañas en que existió.</p>
+              {campo.can_edit && lote.continued_in[0]?.kind === "union" ? (
+                <p>
+                  Si la unión fue un error, se deshace desde{" "}
+                  <EnlacesLotes campo={campo.id} lotes={lote.continued_in} /> mientras no tenga datos propios.
+                </p>
+              ) : null}
             </div>
             {campo.can_edit && (lote.can_reopen || lote.can_undo) ? (
               <div className="mt-3 flex flex-wrap gap-2">

@@ -7,7 +7,7 @@ import { Link } from "react-router";
 
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
-import { csvResumen, RANGO_EDAD, resumenCampo, type Grupo } from "@/datos/lotes";
+import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo } from "@/datos/lotes";
 import { useConsulta } from "@/datos/useConsulta";
 
 const metodo = (m: string | null) => (m ? (NOMBRE_METODO[m as MetodoRiego] ?? m) : "Sin riego cargado");
@@ -73,17 +73,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
       {r && !r.plots.length ? <p className="text-[13px] text-texto-2">No hay lotes en esta campaña.</p> : null}
       {r && r.plots.length ? (
         <div className="flex flex-col gap-4">
-          <p className="text-[13px] text-texto-2">
-            <span className="font-medium text-tinta">
-              {r.totals.plots === 1 ? "1 lote" : `${r.totals.plots} lotes`}, {textoHa(r.totals.area_union_ha)}
-            </span>
-            {r.totals.area_ha - r.totals.area_union_ha > 0.05
-              ? ` (los lotes se superponen: sumados dan ${textoHa(r.totals.area_ha)})`
-              : ""}
-            . {r.totals.with_site} con sitio de medición, {r.totals.without_site} sin sitio
-            {r.totals.without_activity ? `; ${r.totals.without_activity} sin cultivo cargado` : ""}
-            {r.totals.ended ? `; ${r.totals.ended} terminaron en la campaña` : ""}.
-          </p>
+          <p className="text-[13px] text-texto-2">{textoTotales(r.totals)}</p>
           <div className="flex flex-wrap gap-5">
             <Tabla titulo="Cultivo" filas={r.by_crop.map((g) => ({ ...g, nombre: g.crop_name ?? "Sin cultivo" }))} />
             <Tabla titulo="Riego" filas={r.by_irrigation.map((g) => ({ ...g, nombre: metodo(g.method) }))} />
