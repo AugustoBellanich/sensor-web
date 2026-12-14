@@ -248,6 +248,10 @@ export type EventoAgua = {
   created_by_name: string | null;
   gross_mm: number | null;
   net_mm: number | null;
+  /** Carga repartida a la que pertenece (D-147). */
+  group_id?: string | null;
+  unit_name?: string | null;
+  group_plots?: number | null;
 };
 
 export async function aguaLote(

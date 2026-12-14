@@ -13,6 +13,7 @@ import { aGeoJson, areaHa, seCruza, type Punto } from "@/datos/geo";
 import { unirLotes } from "@/datos/lotes";
 import { fechaArgHoy } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
+import { AvisoUnidades } from "@/componentes/AvisoUnidades";
 import { cultivoDe } from "@/paginas/Campo";
 import { encuadreDelCampo } from "@/paginas/DibujarLote";
 
@@ -162,6 +163,7 @@ function Editor({ campo }: { campo: DetalleCampo }) {
             ) : null}
           </div>
         </Tarjeta>
+        <AvisoUnidades campo={campo.id} lotes={elegidos} accion="unir" />
         <Aviso mensaje={error} />
         <div className="flex flex-wrap gap-2">
           <Boton icono={dibujar ? Check : Merge} cargando={guardando} disabled={elegidos.length < 2 || !nombre.trim()} onClick={guardar}>

@@ -7,6 +7,7 @@ import { Link } from "react-router";
 
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
+import { aguaPorUnidad, NOMBRE_TIPO_UNIDAD } from "@/datos/unidades";
 import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo, type LoteDelResumen } from "@/datos/lotes";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -136,6 +137,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
               </tbody>
             </table>
           </div>
+          <AguaPorUnidad campo={campo} inicio={r.season.start} />
           <p className="text-xs text-texto-3">
             Campaña del {r.season.start.split("-").reverse().join("/")} al{" "}
             {new Date(new Date(`${r.season.end}T12:00:00`).getTime() - 86400e3).toISOString().slice(0, 10).split("-").reverse().join("/")}. Cada lote,
@@ -145,5 +147,51 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
         </div>
       ) : null}
     </Tarjeta>
+  );
+}
+
+/** Riego de la campaña por unidad (D-147); no aparece si el campo no tiene unidades. */
+function AguaPorUnidad({ campo, inicio }: { campo: string; inicio: string }) {
+  const c = useConsulta(useCallback(() => aguaPorUnidad(campo, inicio), [campo, inicio]));
+  const filas = c.datos?.datos ?? [];
+  if (!filas.length) return c.datos?.error ? <Aviso mensaje={c.datos.error} /> : null;
+  return (
+    <div>
+      <p className="mb-1 flex items-center justify-between text-xs font-bold tracking-wider text-texto uppercase">
+        Agua por unidad de riego
+        <Link to={`/campo/${campo}/unidades`} className="font-medium tracking-normal text-acento-oscuro normal-case no-underline hover:underline">
+          Unidades
+        </Link>
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[520px] text-left text-[13px]">
+          <thead>
+            <tr className="text-xs text-texto-3">
+              <th className="py-1.5 pr-2 font-medium">Unidad</th>
+              <th className="py-1.5 pr-2 text-right font-medium">Superficie</th>
+              <th className="py-1.5 pr-2 text-right font-medium">Riegos</th>
+              <th className="py-1.5 pr-2 text-right font-medium">m³</th>
+              <th className="py-1.5 pr-2 text-right font-medium">mm</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((u) => (
+              <tr key={u.id} className="border-t border-separador">
+                <td className={`py-1.5 pr-2 ${u.archived ? "text-texto-3" : "text-tinta"}`}>
+                  {u.name}
+                  <span className="ml-1.5 text-xs text-texto-3">{NOMBRE_TIPO_UNIDAD[u.kind]}{u.archived ? " · archivada" : ""}</span>
+                </td>
+                <td className="py-1.5 pr-2 text-right text-texto-2">{textoHa(u.area_ha)}</td>
+                <td className="py-1.5 pr-2 text-right text-texto-2">{u.irrigations || "—"}</td>
+                <td className="py-1.5 pr-2 text-right text-texto-2">
+                  {u.volume_m3 != null ? Math.round(u.volume_m3).toLocaleString("es-AR") : "—"}
+                </td>
+                <td className="py-1.5 pr-2 text-right text-tinta">{u.mm != null ? mm(u.mm, 0) : "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }

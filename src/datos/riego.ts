@@ -357,6 +357,14 @@ export type EventoAgua = {
   system_method: MetodoRiego | null;
   rate_mmh: number | null;
   efficiency: number | null;
+  /** Carga repartida (por unidades o con volumen en varios lotes) a la que pertenece. */
+  group_id?: string | null;
+  unit_id?: string | null;
+  unit_name?: string | null;
+  split_area_ha?: number | null;
+  group_input_method?: FormaCantidad | null;
+  group_split?: string | null;
+  group_plots?: number | null;
 };
 
 /** Para el gráfico del sitio. */

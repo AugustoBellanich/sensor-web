@@ -9,6 +9,7 @@ import {
   MapPin,
   Spline,
   Users,
+  Waypoints,
 } from "lucide-react";
 import { useCallback } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -233,6 +234,15 @@ export function Campo() {
           >
             <Pencil size={15} strokeWidth={1.9} aria-hidden />
             Editar
+          </Link>
+        ) : null}
+        {k?.plots.length ? (
+          <Link
+            to={`/campo/${k.id}/unidades`}
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+          >
+            <Waypoints size={15} strokeWidth={1.9} aria-hidden />
+            Unidades de riego
           </Link>
         ) : null}
         {k?.can_edit && k.plots.length ? (

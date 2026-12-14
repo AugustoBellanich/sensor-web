@@ -3,7 +3,7 @@
 // lluvias, se cambia el sistema de riego y se anula un evento mal cargado; redibujar y editar el
 // cultivo, en sus pantallas. La historia del lote (de dónde viene, dividir, terminar) va a un costado;
 // un lote terminado se muestra con LoteTerminado.
-import { Ban, CloudRain, Droplets, NotebookPen, Spline } from "lucide-react";
+import { Ban, CloudRain, Droplets, NotebookPen, Pencil, Spline } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -36,6 +36,7 @@ import {
 import { familiaDeModelo } from "@/datos/familias";
 import { fechaHoraArg } from "@/datos/grafico";
 import { anularEvento } from "@/datos/riego";
+import { anularCarga, riegoDelCampo, textoParte, unidadesDelLote } from "@/datos/unidades";
 import { infoSitio, type InfoSitio } from "@/datos/series";
 import { useConsulta } from "@/datos/useConsulta";
 import { cultivoDe, FilaSitio } from "@/paginas/Campo";
@@ -213,6 +214,7 @@ export function Lote() {
                     />
                   }
                 >
+                  <UnidadesDelLote campo={campo} lote={id} />
                   {agua.cargando ? <Cargando /> : null}
                   {!agua.cargando && !eventos.length ? (
                     <p className="text-[13px] text-texto-2">
@@ -240,6 +242,10 @@ export function Lote() {
                         </span>
                         <span className="truncate text-texto-3">
                           {[
+                            e.unit_name,
+                            e.group_id && (e.group_plots ?? 0) > 1
+                              ? `repartido en ${e.group_plots} lotes`
+                              : null,
                             textoDuracion(e.duration_min),
                             e.created_by_name,
                             e.notes,
@@ -251,7 +257,24 @@ export function Lote() {
                           {mm(e.gross_mm)}
                         </span>
                         {k?.can_edit ? (
-                          <Anular id={e.id} alAnular={agua.actualizar} />
+                          <span className="flex items-center">
+                            {e.group_id ? (
+                              <Link
+                                to={`/campo/${campo}/agua?carga=${e.group_id}&lote=${id}`}
+                                title="Corregir la carga"
+                                aria-label="Corregir la carga"
+                                className="flex h-7 w-7 items-center justify-center rounded-md text-texto-3 hover:bg-fondo hover:text-tinta"
+                              >
+                                <Pencil size={14} aria-hidden />
+                              </Link>
+                            ) : null}
+                            <Anular
+                              id={e.id}
+                              grupo={e.group_id ?? null}
+                              lotes={e.group_plots ?? 1}
+                              alAnular={agua.actualizar}
+                            />
+                          </span>
                         ) : null}
                       </div>
                     );
@@ -460,7 +483,40 @@ export function Lote() {
 }
 
 /** Anular un riego o una lluvia mal cargados: queda en el historial con el motivo, sin sumar. */
-function Anular({ id, alAnular }: { id: string; alAnular: () => void }) {
+/** Las unidades de riego en las que está el lote hoy (D-147). */
+function UnidadesDelLote({ campo, lote }: { campo: string; lote: string }) {
+  const c = useConsulta(useCallback(() => riegoDelCampo(campo), [campo]));
+  const us = unidadesDelLote(c.datos?.datos, lote);
+  if (!us.length) return null;
+  return (
+    <p className="mb-2 text-[13px] text-texto-2">
+      Se riega con{" "}
+      {us.map((x, i) => (
+        <span key={x.unidad.id}>
+          {i ? (i === us.length - 1 ? " y " : ", ") : ""}
+          <Link to={`/campo/${campo}/unidades`} className="font-medium text-tinta no-underline hover:underline">
+            {x.unidad.name}
+          </Link>
+          {x.parte != null ? ` (${textoParte(x.parte)})` : ""}
+        </span>
+      ))}
+      .
+    </p>
+  );
+}
+
+function Anular({
+  id,
+  grupo,
+  lotes,
+  alAnular,
+}: {
+  id: string;
+  grupo: string | null;
+  lotes: number;
+  alAnular: () => void;
+}) {
+  const [toda, setToda] = useState(true);
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -483,7 +539,10 @@ function Anular({ id, alAnular }: { id: string; alAnular: () => void }) {
       onSubmit={async (ev) => {
         ev.preventDefault();
         setTrabajando(true);
-        const r = await anularEvento(id, motivo);
+        const r =
+          grupo && toda && lotes > 1
+            ? await anularCarga(grupo, motivo)
+            : await anularEvento(id, motivo);
         setTrabajando(false);
         if (!r.ok) return setError(r.mensaje);
         setAbierto(false);
@@ -498,6 +557,17 @@ function Anular({ id, alAnular }: { id: string; alAnular: () => void }) {
         aria-label="Motivo"
         className="h-[32px] min-w-[220px] flex-1 rounded-lg border border-linea px-2.5 text-[13px] outline-none focus:ring-2 focus:ring-acento-oscuro"
       />
+      {grupo && lotes > 1 ? (
+        <label className="flex items-center gap-1.5 text-xs text-texto-2">
+          <input
+            type="checkbox"
+            className="h-3.5 w-3.5"
+            checked={toda}
+            onChange={(e) => setToda(e.target.checked)}
+          />
+          Toda la carga ({lotes} lotes)
+        </label>
+      ) : null}
       <Boton
         type="submit"
         variante="secundario"

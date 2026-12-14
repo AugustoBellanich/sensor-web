@@ -1,10 +1,13 @@
 // Cargar un riego o una lluvia (D-51, D-52), como en la app: fecha y hora de ahora, la duración del
 // último riego y los lotes que se quieran marcar (el mismo turno puede regar varios; una lluvia,
 // todo el campo). La cantidad es opcional y se carga como se sepa. La base calcula los mm de cada
-// lote con su sistema de riego; acá solo se muestra la vista previa del lote desde el que se entró.
+// lote con su sistema de riego.
+// Si el campo tiene unidades de riego (D-147), el riego se carga por unidad (o por lote, a elección) y la
+// base lo reparte; la vista previa muestra lo que le toca a cada lote. Un volumen en varios lotes también
+// se reparte por superficie (R55). ?carga=<id> corrige una carga repartida entera.
 import { CloudRain, Droplets } from "lucide-react";
-import { useCallback, useState, type FormEvent } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
@@ -35,6 +38,25 @@ import {
   type SistemaRiego,
   type TipoEvento,
 } from "@/datos/riego";
+import {
+  armarCarga,
+  avisoLectura,
+  cargaDeRiego,
+  cargarRiego,
+  conReparto,
+  corregirCarga,
+  medidoresActivos,
+  riegoDelCampo,
+  TEXTO_REPARTO,
+  textoLotesUnidad,
+  unidadesActivas,
+  unidadesDelLote,
+  vistaPrevia,
+  type CargaGuardada,
+  type Destino,
+  type Reparticion,
+  type RiegoDelCampo,
+} from "@/datos/unidades";
 import { useConsulta } from "@/datos/useConsulta";
 
 const DIA_MS = 86400e3;
@@ -42,21 +64,32 @@ const TIPOS = [
   { valor: "riego", texto: "Riego" },
   { valor: "lluvia", texto: "Lluvia" },
 ] as const;
+const POR = [
+  { valor: "unidad", texto: "Por unidad" },
+  { valor: "lote", texto: "Por lote" },
+] as const;
 
 /** 150 → "2:30"; 180 → "3". */
 const duracionTexto = (min: number) =>
   min % 60
     ? `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`
     : String(min / 60);
+const numTexto = (v: number | null) => (v == null ? "" : String(v).replace(".", ","));
+/** ISO → fecha y hora argentinas. */
+const fechaHoraArg = (iso: string) => {
+  const d = new Date(Date.parse(iso) - 3 * 3600e3).toISOString();
+  return { fecha: d.slice(0, 10), hora: d.slice(11, 16) };
+};
 
 export function CargarAgua() {
   const { campo: campoId = "" } = useParams();
   const [q] = useSearchParams();
   const loteId = q.get("lote");
+  const cargaId = q.get("carga");
   const c = useConsulta(
     useCallback(async () => {
       const ahora = Date.now();
-      const [d, s, w] = await Promise.all([
+      const [d, s, w, r, g] = await Promise.all([
         detalleCampo(campoId),
         loteId
           ? sistemasRiego(loteId)
@@ -68,6 +101,10 @@ export function CargarAgua() {
               new Date(ahora + DIA_MS).toISOString(),
             )
           : Promise.resolve({ eventos: [], error: null }),
+        riegoDelCampo(campoId),
+        cargaId
+          ? cargaDeRiego(cargaId)
+          : Promise.resolve({ datos: null as CargaGuardada | null, error: null }),
       ]);
       const ultimo = [...w.eventos]
         .reverse()
@@ -76,13 +113,16 @@ export function CargarAgua() {
         campo: d.campo,
         sistema: s.sistemas.find((x) => !x.valid_to) ?? null,
         ultimaDuracion: ultimo?.duration_min ?? null,
-        error: d.error ?? s.error ?? w.error,
+        riego: r.datos,
+        carga: g.datos,
+        error: d.error ?? s.error ?? w.error ?? r.error ?? g.error,
       };
-    }, [campoId, loteId]),
+    }, [campoId, loteId, cargaId]),
   );
   const k = c.datos?.campo ?? null;
   const lote = k?.plots.find((x) => x.id === loteId) ?? null;
   const tipo: TipoEvento = q.get("tipo") === "lluvia" ? "lluvia" : "riego";
+  const titulo = cargaId ? "Corregir riego" : tipo === "riego" ? "Cargar riego" : "Cargar lluvia";
   return (
     <>
       <Barra
@@ -92,7 +132,7 @@ export function CargarAgua() {
           ...(lote
             ? [{ texto: lote.name, a: `/campo/${campoId}/lote/${lote.id}` }]
             : []),
-          { texto: tipo === "riego" ? "Cargar riego" : "Cargar lluvia" },
+          { texto: titulo },
         ]}
       />
       <Contenido ancho={1080}>
@@ -104,14 +144,19 @@ export function CargarAgua() {
             mensaje="Solo el dueño y los editores del campo cargan riegos y lluvias."
           />
         ) : null}
-        {k && k.can_edit && c.datos ? (
+        {c.datos?.carga?.voided_at ? (
+          <Aviso tipo="aviso" mensaje="Esa carga está anulada: no se corrige." />
+        ) : null}
+        {k && k.can_edit && c.datos && (!cargaId || (c.datos.carga && !c.datos.carga.voided_at)) ? (
           <Formulario
             campo={k}
             loteId={loteId}
             todos={q.get("todos") === "1"}
-            tipoInicial={tipo}
+            tipoInicial={cargaId ? "riego" : tipo}
             sistema={c.datos.sistema}
             ultimaDuracion={c.datos.ultimaDuracion}
+            riego={c.datos.riego}
+            carga={c.datos.carga}
           />
         ) : null}
       </Contenido>
@@ -126,6 +171,8 @@ type Props = {
   tipoInicial: TipoEvento;
   sistema: SistemaRiego | null;
   ultimaDuracion: number | null;
+  riego: RiegoDelCampo | null;
+  carga: CargaGuardada | null;
 };
 
 function Formulario({
@@ -135,30 +182,61 @@ function Formulario({
   tipoInicial,
   sistema,
   ultimaDuracion,
+  riego,
+  carga,
 }: Props) {
   const navegar = useNavigate();
   const lote = campo.plots.find((x) => x.id === loteId) ?? null;
+  const unidades = unidadesActivas(riego);
+  const medidores = medidoresActivos(riego);
+  const inicio = carga ? fechaHoraArg(carga.started_at) : null;
   const [tipo, setTipo] = useState<TipoEvento>(tipoInicial);
-  const [lotes, setLotes] = useState<string[]>(
-    todos || !loteId ? campo.plots.map((x) => x.id) : [loteId],
+  const [por, setPor] = useState<"unidad" | "lote">(
+    carga ? (carga.units ? "unidad" : "lote") : unidades.length ? "unidad" : "lote",
   );
-  const [fecha, setFecha] = useState(fechaArgHoy());
-  const [hora, setHora] = useState(horaArgAhora());
+  const [elegidas, setElegidas] = useState<{ id: string; duracion: string }[]>(
+    carga?.units
+      ? carga.units.map((u) => ({ id: u.unit_id, duracion: u.duration_min ? duracionTexto(u.duration_min) : "" }))
+      : loteId
+        ? unidadesDelLote(riego, loteId).map((x) => ({ id: x.unidad.id, duracion: "" }))
+        : [],
+  );
+  const [lotes, setLotes] = useState<string[]>(
+    carga?.plot_ids ?? (todos || !loteId ? campo.plots.map((x) => x.id) : [loteId]),
+  );
+  const [fecha, setFecha] = useState(inicio?.fecha ?? fechaArgHoy());
+  const [hora, setHora] = useState(inicio?.hora ?? horaArgAhora());
   const [forma, setForma] = useState<FormaCantidad>(
-    formasPara(tipoInicial, sistema?.method ?? null)[0],
+    carga?.input_method ?? formasPara(tipoInicial, sistema?.method ?? null)[0],
   );
   const [duracion, setDuracion] = useState(
-    ultimaDuracion ? duracionTexto(ultimaDuracion) : "",
+    carga
+      ? carga.duration_min
+        ? duracionTexto(carga.duration_min)
+        : ""
+      : ultimaDuracion
+        ? duracionTexto(ultimaDuracion)
+        : "",
   );
-  const [medidorDesde, setMedidorDesde] = useState("");
-  const [medidorHasta, setMedidorHasta] = useState("");
-  const [volumen, setVolumen] = useState("");
-  const [lamina, setLamina] = useState("");
-  const [caudal, setCaudal] = useState("");
-  const [notas, setNotas] = useState("");
+  const [medidorDesde, setMedidorDesde] = useState(numTexto(carga?.meter_start_m3 ?? null));
+  const [medidorHasta, setMedidorHasta] = useState(numTexto(carga?.meter_end_m3 ?? null));
+  const [volumen, setVolumen] = useState(numTexto(carga?.volume_m3 ?? null));
+  const [lamina, setLamina] = useState(numTexto(carga?.depth_mm ?? null));
+  const [caudal, setCaudal] = useState(numTexto(carga?.flow_lps ?? null));
+  const [notas, setNotas] = useState(carga?.notes ?? "");
+  const [medidor, setMedidor] = useState<string>(() => {
+    if (carga) return carga.meter_id ?? "";
+    const ms = new Set(
+      unidades.filter((u) => elegidas.some((e) => e.id === u.id)).map((u) => u.meter_id),
+    );
+    return ms.size === 1 ? ([...ms][0] ?? "") : "";
+  });
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [reparto, setReparto] = useState<Reparticion | null>(null);
+  const [errorPrevia, setErrorPrevia] = useState<string | null>(null);
 
+  const porUnidad = tipo === "riego" && por === "unidad" && (unidades.length > 0 || !!carga?.units);
   const formas = formasPara(tipo, sistema?.method ?? null);
   const pide = {
     duracion:
@@ -200,14 +278,92 @@ function Formulario({
     return null;
   })();
 
+  const destino: Destino = porUnidad ? { unidades: elegidas } : { lotes };
+  const formulario = {
+    fecha,
+    hora,
+    forma,
+    duracion: pide.duracion ? duracion : "",
+    medidorDesde,
+    medidorHasta,
+    volumen,
+    lamina,
+    caudal,
+    notas,
+  };
+  const repartida = tipo === "riego" && (porUnidad || !!carga || conReparto(destino, forma));
+  const clave = JSON.stringify({ formulario, destino, medidor, repartida });
+
+  // Vista previa de la base (cómo se reparte), con una pausa para no consultar en cada tecla.
+  useEffect(() => {
+    if (!repartida) {
+      setReparto(null);
+      setErrorPrevia(null);
+      return;
+    }
+    const r = armarCarga(formulario, destino, medidor || null);
+    if (!r.ok) {
+      setReparto(null);
+      setErrorPrevia(null);
+      return;
+    }
+    const { client_id: _id, ...resto } = r.carga;
+    let vigente = true;
+    const t = setTimeout(async () => {
+      const p = await vistaPrevia(resto);
+      if (!vigente) return;
+      setReparto(p.datos);
+      setErrorPrevia(p.error);
+    }, 400);
+    return () => {
+      vigente = false;
+      clearTimeout(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- clave resume formulario, destino y medidor
+  }, [clave]);
+
+  const ultima = medidores.find((m) => m.id === medidor)?.last_reading ?? null;
+  const ultimaValida = ultima && carga && ultima.group_id === carga.id ? null : ultima;
+  const aviso = forma === "caudalimetro" ? avisoLectura(leerNumero(medidorDesde), ultimaValida) : null;
+
   function cambiarTipo(t: TipoEvento) {
     setTipo(t);
     setForma(formasPara(t, sistema?.method ?? null)[0]);
   }
 
+  function elegirUnidad(id: string, si: boolean) {
+    const nuevas = si ? [...elegidas, { id, duracion: "" }] : elegidas.filter((e) => e.id !== id);
+    setElegidas(nuevas);
+    const ms = new Set(unidades.filter((u) => nuevas.some((e) => e.id === u.id)).map((u) => u.meter_id));
+    if (ms.size === 1 && [...ms][0]) setMedidor([...ms][0]!);
+  }
+
   async function guardar(ev: FormEvent) {
     ev.preventDefault();
     setError(null);
+    const volver = () =>
+      navegar(lote ? `/campo/${campo.id}/lote/${lote.id}` : `/campo/${campo.id}`);
+    if (carga || porUnidad) {
+      const r = armarCarga(formulario, destino, medidor || null);
+      if (!r.ok) return setError(r.mensaje);
+      setGuardando(true);
+      if (carga) {
+        const { client_id: _id, ...resto } = r.carga;
+        const x = await corregirCarga(carga.id, resto);
+        setGuardando(false);
+        if (!x.ok) return setError(x.mensaje);
+        return volver();
+      }
+      const x = await cargarRiego(r.carga);
+      setGuardando(false);
+      if (!x.ok)
+        return setError(
+          x.sinRed
+            ? "Sin conexión con la base. Los datos cargados se conservan en el formulario: volvé a intentar."
+            : x.mensaje,
+        );
+      return volver();
+    }
     if (!lotes.length) return setError("Elegí al menos un lote.");
     const r = armarEvento({
       tipo,
@@ -232,28 +388,42 @@ function Formulario({
           ? "Sin conexión con la base. Los datos cargados se conservan en el formulario: volvé a intentar."
           : e.mensaje,
       );
-    navegar(lote ? `/campo/${campo.id}/lote/${lote.id}` : `/campo/${campo.id}`);
+    volver();
   }
 
   const todosElegidos = lotes.length === campo.plots.length;
+  const titulo = carga ? "Corregir riego" : tipo === "riego" ? "Cargar riego" : "Cargar lluvia";
   return (
     <>
       <Titulo
-        titulo={tipo === "riego" ? "Cargar riego" : "Cargar lluvia"}
+        titulo={titulo}
         datos={
           <span>{lote ? `${lote.name} · ${campo.name}` : campo.name}</span>
         }
         acciones={
-          <Segmento
-            etiqueta="Tipo"
-            opciones={TIPOS}
-            valor={tipo}
-            alCambiar={cambiarTipo}
-          />
+          carga ? null : (
+            <Segmento
+              etiqueta="Tipo"
+              opciones={TIPOS}
+              valor={tipo}
+              alCambiar={cambiarTipo}
+            />
+          )
         }
       />
+      {carga ? (
+        <p className="mb-4 max-w-[760px] text-[13px] text-texto-2">
+          Es una carga repartida en {carga.rows.filter((x) => !x.voided_at).length} lotes: se corrige entera y la base la
+          vuelve a repartir. Un lote anulado a mano sigue anulado.
+        </p>
+      ) : null}
       <form onSubmit={guardar} className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
+          {tipo === "riego" && unidades.length && !carga ? (
+            <div>
+              <Segmento etiqueta="Cargar" opciones={POR} valor={por} alCambiar={setPor} />
+            </div>
+          ) : null}
           <Tarjeta titulo="Cuándo">
             <div className="grid grid-cols-2 gap-4">
               <Campo
@@ -292,19 +462,55 @@ function Formulario({
               {pide.duracion ? (
                 <Campo
                   etiqueta={
-                    forma === "horas" || forma === "caudal_y_horas"
-                      ? "Duración (horas)"
-                      : "Duración (horas, opcional)"
+                    porUnidad && forma === "horas"
+                      ? "Horas (si todas regaron lo mismo)"
+                      : forma === "horas" || forma === "caudal_y_horas"
+                        ? "Duración (horas)"
+                        : "Duración (horas, opcional)"
                   }
                   value={duracion}
                   onChange={(e) => setDuracion(e.target.value)}
                   placeholder="Ej.: 3 o 2:30"
                   ayuda={
-                    ultimaDuracion && duracion === duracionTexto(ultimaDuracion)
+                    !carga && ultimaDuracion && duracion === duracionTexto(ultimaDuracion)
                       ? "La del último riego de este lote."
                       : undefined
                   }
                 />
+              ) : null}
+              {pide.medidor && tipo === "riego" && medidores.length ? (
+                <div className="flex flex-col gap-2">
+                  <label htmlFor="medidor" className="text-xs font-bold tracking-wider text-texto uppercase">
+                    Caudalímetro
+                  </label>
+                  <select
+                    id="medidor"
+                    value={medidor}
+                    onChange={(e) => setMedidor(e.target.value)}
+                    className="h-12 rounded-campo border border-borde bg-superficie px-3 text-[15px] text-tinta"
+                  >
+                    <option value="">Sin elegir</option>
+                    {medidores.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </select>
+                  {ultimaValida ? (
+                    <span className="text-xs text-texto-3">
+                      Última lectura: {numTexto(ultimaValida.meter_end_m3)} m³.{" "}
+                      {medidorDesde !== numTexto(ultimaValida.meter_end_m3) ? (
+                        <button
+                          type="button"
+                          className="font-medium text-acento-oscuro hover:underline"
+                          onClick={() => setMedidorDesde(numTexto(ultimaValida.meter_end_m3))}
+                        >
+                          Usarla al empezar
+                        </button>
+                      ) : null}
+                    </span>
+                  ) : null}
+                </div>
               ) : null}
               {pide.medidor ? (
                 <>
@@ -347,13 +553,18 @@ function Formulario({
                 />
               ) : null}
             </div>
+            {aviso ? (
+              <div className="mt-3">
+                <Aviso tipo="aviso" mensaje={aviso} />
+              </div>
+            ) : null}
             {forma === "sin_cantidad" ? (
               <p className="text-[13px] text-texto-2">
                 Queda registrado igual: explica la subida de humedad en el
                 gráfico.
               </p>
             ) : null}
-            {tipo === "riego" && forma === "horas" && lote && tasa == null ? (
+            {tipo === "riego" && forma === "horas" && lote && tasa == null && !repartida ? (
               <div className="mt-3">
                 <Aviso
                   tipo="aviso"
@@ -365,7 +576,7 @@ function Formulario({
                 />
               </div>
             ) : null}
-            {previa != null && lote ? (
+            {previa != null && lote && !repartida ? (
               <p className="mt-4 inline-flex items-center gap-2 rounded-lg bg-fondo px-3 py-2 text-[14px] font-medium text-tinta">
                 {tipo === "riego" ? (
                   <Droplets size={17} className="text-[#0369a1]" aria-hidden />
@@ -377,6 +588,7 @@ function Formulario({
               </p>
             ) : null}
           </Tarjeta>
+          {repartida ? <VistaReparto reparto={reparto} error={errorPrevia} /> : null}
           <Tarjeta titulo="Notas">
             <Campo
               etiqueta="Notas (opcional)"
@@ -407,7 +619,52 @@ function Formulario({
             </Boton>
           </div>
         </div>
-        {campo.plots.length > 1 ? (
+        {porUnidad ? (
+          <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-4">
+            <Tarjeta
+              titulo="Unidades regadas"
+              derecha={
+                <Link
+                  to={`/campo/${campo.id}/unidades`}
+                  className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
+                >
+                  Unidades
+                </Link>
+              }
+            >
+              {unidades.map((u) => {
+                const e = elegidas.find((x) => x.id === u.id);
+                return (
+                  <div key={u.id} className="border-t border-separador py-2 first:border-t-0">
+                    <label className="flex cursor-pointer items-center gap-3 text-[13px]">
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 accent-[#0369a1]"
+                        checked={!!e}
+                        onChange={(ev) => elegirUnidad(u.id, ev.target.checked)}
+                      />
+                      <span className="flex min-w-0 flex-1 flex-col">
+                        <span className="truncate text-tinta">{u.name}</span>
+                        <span className="text-xs text-texto-3">{textoLotesUnidad(u)}</span>
+                      </span>
+                    </label>
+                    {e && (forma === "horas" || elegidas.length > 1) && forma !== "lamina" && forma !== "sin_cantidad" ? (
+                      <input
+                        value={e.duracion}
+                        onChange={(ev) =>
+                          setElegidas((l) => l.map((x) => (x.id === u.id ? { ...x, duracion: ev.target.value } : x)))
+                        }
+                        placeholder="Horas de esta unidad (opcional)"
+                        aria-label={`Horas de ${u.name}`}
+                        className="mt-1.5 ml-7 h-[32px] w-[220px] rounded-lg border border-linea px-2.5 text-[13px] outline-none focus:ring-2 focus:ring-acento-oscuro"
+                      />
+                    ) : null}
+                  </div>
+                );
+              })}
+            </Tarjeta>
+          </div>
+        ) : campo.plots.length > 1 ? (
           <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-4">
             <Tarjeta
               titulo={tipo === "riego" ? "Lotes regados" : "Lotes"}
@@ -461,8 +718,13 @@ function Formulario({
               ))}
               {tipo === "riego" && lotes.length > 1 ? (
                 <p className="mt-2 text-xs text-texto-3">
-                  Se carga un riego en cada lote; los mm de cada uno salen de su
-                  propio sistema de riego.
+                  {forma === "horas"
+                    ? "Se carga un riego en cada lote; los mm de cada uno salen de su propio sistema de riego."
+                    : forma === "lamina"
+                      ? "Se cargan los mismos mm en cada lote."
+                      : forma === "sin_cantidad"
+                        ? "Se carga un riego en cada lote."
+                        : "El volumen se reparte entre los lotes según su superficie."}
                 </p>
               ) : null}
             </Tarjeta>
@@ -470,5 +732,53 @@ function Formulario({
         ) : null}
       </form>
     </>
+  );
+}
+
+/** Lo que la base le daría a cada lote. */
+function VistaReparto({ reparto, error }: { reparto: Reparticion | null; error: string | null }) {
+  return (
+    <Tarjeta titulo="Cómo se reparte">
+      {error ? <p className="text-[13px] text-texto-2">{error}</p> : null}
+      {!reparto && !error ? (
+        <p className="text-[13px] text-texto-3">Completá la cantidad para ver lo que le toca a cada lote.</p>
+      ) : null}
+      {reparto ? (
+        <>
+          <p className="mb-2 text-[13px] text-texto-2">
+            {TEXTO_REPARTO[reparto.split]}
+            {reparto.total_m3 != null ? ` Total: ${numTexto(reparto.total_m3)} m³.` : ""}
+          </p>
+          <div className="grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_70px_70px] gap-x-3 text-[13px]">
+            <span className="text-xs text-texto-3">Lote</span>
+            <span className="text-xs text-texto-3">Unidad</span>
+            <span className="text-right text-xs text-texto-3">m³</span>
+            <span className="text-right text-xs text-texto-3">mm</span>
+            {reparto.rows.map((f) => (
+              <div key={`${f.plot_id}-${f.unit_id ?? ""}`} className="contents">
+                <span className="truncate border-t border-separador py-1.5 text-tinta">
+                  {f.plot_name}
+                  {f.partial_area_ha != null ? (
+                    <span className="text-texto-3"> ({textoHa(f.partial_area_ha)})</span>
+                  ) : null}
+                </span>
+                <span className="truncate border-t border-separador py-1.5 text-texto-2">{f.unit_name ?? "—"}</span>
+                <span className="border-t border-separador py-1.5 text-right text-texto-2">
+                  {f.volume_m3 != null ? numTexto(Math.round(f.volume_m3 * 10) / 10) : "—"}
+                </span>
+                <span className="border-t border-separador py-1.5 text-right font-medium text-tinta">{mm(f.gross_mm)}</span>
+              </div>
+            ))}
+          </div>
+          {reparto.warnings.map((w) => (
+            <p key={`${w.code}-${w.plot_id}`} className="mt-2 text-xs text-texto-3">
+              {w.code === "no_rate"
+                ? `${w.plot_name} no tiene el sistema de riego completo: se guardan las horas y los mm se calculan cuando lo cargues.`
+                : `${w.plot_name} está entero en dos unidades: el agua se cuenta dos veces. Poné la parte de cada una en Unidades de riego.`}
+            </p>
+          ))}
+        </>
+      ) : null}
+    </Tarjeta>
   );
 }

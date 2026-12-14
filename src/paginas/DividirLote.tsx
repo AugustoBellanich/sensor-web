@@ -16,6 +16,7 @@ import { dividirLote, type Division } from "@/datos/lotes";
 import { fechaArgHoy } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
 import { referenciasDelCampo } from "@/paginas/DibujarLote";
+import { AvisoUnidades } from "@/componentes/AvisoUnidades";
 
 export function DividirLote() {
   const { campo: campoId = "", id = "" } = useParams();
@@ -42,6 +43,9 @@ export function DividirLote() {
               titulo={`Dividir ${lote.name}`}
               datos="Dibujá cada parte y agregala a la lista. Para empezar rápido: copiá el borde del lote y mové las esquinas."
             />
+            <div className="mb-4">
+              <AvisoUnidades campo={k.id} lotes={[lote.id]} accion="dividir" />
+            </div>
             <Editor campo={k} lote={lote} />
           </>
         ) : null}
