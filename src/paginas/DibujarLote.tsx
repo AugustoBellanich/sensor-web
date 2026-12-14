@@ -142,7 +142,7 @@ function Editor({
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Esquinas cargadas desde un archivo o escritas: el mapa se vuelve a encuadrar sobre ellas.
-  const [cargado, setCargado] = useState<{ origen: string; vez: number } | null>(null);
+  const [cargado, setCargado] = useState<{ origen: string; vez: number; esquinas: number } | null>(null);
   const [varios, setVarios] = useState<{ archivo: string; poligonos: PoligonoImportado[] } | null>(null);
   // Un id por lote nuevo: si se guarda dos veces (doble clic, corte), la base no lo crea dos veces.
   const [idNuevo] = useState(() => crypto.randomUUID());
@@ -257,11 +257,11 @@ function Editor({
               <AvisosForma campo={campo.id} lote={lote?.id ?? null} puntos={puntos} />
             </div>
           ) : null}
-          {cargado ? (
+          {cargado && puntos.length ? (
             <div className="mt-3">
               <Aviso
                 tipo="aviso"
-                mensaje={`Cargado de ${cargado.origen}: ${puntos.length} esquinas. Revisalo en el mapa antes de guardar.`}
+                mensaje={`Cargado de ${cargado.origen}: ${cargado.esquinas} esquinas. Revisalo en el mapa antes de guardar.`}
               />
             </div>
           ) : null}
@@ -271,7 +271,7 @@ function Editor({
           alCargar={(nuevos, origen) => {
             setPuntos(nuevos);
             setElegido(null);
-            setCargado((c) => ({ origen, vez: (c?.vez ?? 0) + 1 }));
+            setCargado((c) => ({ origen, vez: (c?.vez ?? 0) + 1, esquinas: nuevos.length }));
           }}
           alCargarVarios={
             !esPerimetro && !lote
