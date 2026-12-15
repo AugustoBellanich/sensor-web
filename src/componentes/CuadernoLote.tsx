@@ -33,6 +33,7 @@ export function CuadernoLote({ campo, lote, puedeEditar }: { campo: string; lote
   return (
     <Tarjeta
       titulo="Cuaderno"
+      guia="cuaderno"
       derecha={
         puedeEditar ? (
           <Link

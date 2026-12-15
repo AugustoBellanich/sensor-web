@@ -6,6 +6,7 @@ import type { PropsWithChildren, ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 
 import { AvisoApp } from "@/componentes/AvisoApp";
+import { BotonGuia } from "@/componentes/Guia";
 import { cerrarSesion } from "@/datos/cuenta";
 import { useSesion } from "@/sesion/SesionContexto";
 
@@ -35,7 +36,7 @@ export function Marco({ children }: PropsWithChildren) {
           <span aria-hidden className="h-8 w-px bg-[#334155]" />
           <img src="/branding/isologotipo-blanco.svg" alt="SENSOR" className="h-10 w-auto" />
         </Link>
-        <nav aria-label="Secciones" className="relative order-3 w-full overflow-x-auto sm:order-none sm:w-auto">
+        <nav aria-label="Secciones" data-guia="secciones" className="relative order-3 w-full overflow-x-auto sm:order-none sm:w-auto">
           <ul className="flex gap-1 whitespace-nowrap">
             {SECCIONES.filter((x) => !x.admin || esAdmin).map(({ ruta, texto, icono: Icono, fin }) => (
               <li key={ruta}>
@@ -60,6 +61,7 @@ export function Marco({ children }: PropsWithChildren) {
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
+          <BotonGuia />
           <NavLink to="/cuenta" className="flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 no-underline hover:bg-white/5" title="Cuenta">
             <span className="hidden min-w-0 flex-col text-right text-[12.5px] md:flex">
               <span className="truncate font-medium text-white">{nombre}</span>

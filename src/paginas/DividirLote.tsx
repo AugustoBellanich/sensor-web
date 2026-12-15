@@ -9,6 +9,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { ImportarPoligono } from "@/componentes/ImportarPoligono";
 import { FormaLote } from "@/componentes/FormaLote";
 import { aLatLng, MapaDibujo } from "@/componentes/MapaDibujo";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Aviso, Boton, Campo, Cargando, Tarjeta, Titulo } from "@/componentes/ui";
 import { anillo, detalleCampo, textoHa, type DetalleCampo, type Lote } from "@/datos/campos";
@@ -59,6 +60,7 @@ export function DividirLote() {
 type Parte = { nombre: string; puntos: Punto[] };
 
 function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
+  useGuia("dibujar", true);
   const navegar = useNavigate();
   const [partes, setPartes] = useState<Parte[]>([]);
   const forma = useForma();
@@ -130,7 +132,7 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
 
   return (
     <div className="flex flex-wrap items-start gap-4">
-      <div className="min-w-0 flex-[3_1_560px]">
+      <div data-guia="mapa" className="min-w-0 flex-[3_1_560px]">
         <MapaDibujo
           puntos={puntos}
           alCambiar={forma.setEsquinas}

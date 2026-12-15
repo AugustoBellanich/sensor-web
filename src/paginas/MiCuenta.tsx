@@ -1,7 +1,9 @@
 // Cuenta, como la pestaña de la app: nombre, correo, rol y salir. Cambiar la contraseña se hace con
 // "¿Olvidaste tu contraseña?" en el inicio de sesión. Desde acá se pide la baja (la ejecuta un admin).
-import { LogOut, Mail, Shield, UserRound } from "lucide-react";
+import { CircleQuestionMark, LogOut, Mail, Shield, UserRound } from "lucide-react";
+import { useNavigate } from "react-router";
 
+import { useReiniciarGuias } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { PedidoBaja } from "@/componentes/PedidoBaja";
 import { Boton, FilaDato, Tarjeta, Titulo } from "@/componentes/ui";
@@ -16,6 +18,8 @@ const ROL = {
 
 export function MiCuenta() {
   const { perfil, sesion } = useSesion();
+  const reiniciarGuias = useReiniciarGuias();
+  const navegar = useNavigate();
   return (
     <>
       <Barra migas={[{ texto: "Cuenta" }]} />
@@ -32,7 +36,17 @@ export function MiCuenta() {
             {perfil ? ROL[perfil.rol] : "—"}
           </FilaDato>
         </Tarjeta>
-        <div>
+        <div className="flex flex-wrap gap-2">
+          <Boton
+            variante="secundario"
+            icono={CircleQuestionMark}
+            onClick={() => {
+              reiniciarGuias();
+              navegar("/");
+            }}
+          >
+            Repetir las guías
+          </Boton>
           <Boton
             variante="secundario"
             icono={LogOut}

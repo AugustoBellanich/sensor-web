@@ -29,6 +29,7 @@ import {
   INDICE,
   type ClaveIndice,
 } from "@/componentes/Indice";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Medidor } from "@/componentes/Medidor";
 import { Receptor } from "@/componentes/Receptor";
@@ -158,6 +159,7 @@ export function Sitio() {
   const s = useConsulta(cargarPeriodo);
   const r = s.datos?.r ?? null;
   const hayDatos = !!(info?.b01 || info?.c01);
+  useGuia("sitio", hayDatos && !!s.datos);
   const d = info?.device ?? null;
   const familia = d ? familiaDeModelo(d.type) : null;
   const ultimo = info?.last_b01 ?? info?.last_c01 ?? null;
@@ -286,6 +288,7 @@ export function Sitio() {
             </div>
             <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div data-guia="periodo">
                 <SelectorPeriodo
                   opciones={PERIODOS}
                   periodo={periodo}
@@ -296,6 +299,7 @@ export function Sitio() {
                     setDias(d);
                   }}
                 />
+                </div>
                 {s.cambiando ? (
                   <span
                     role="status"
@@ -484,7 +488,7 @@ function Descarga({
   return (
     <span className="inline-flex items-center gap-2">
       {mensaje ? <span className="text-xs text-texto-3">{mensaje}</span> : null}
-      <span className="inline-flex overflow-hidden rounded-lg border border-linea bg-white">
+      <span data-guia="descarga" className="inline-flex overflow-hidden rounded-lg border border-linea bg-white">
         <button
           type="button"
           disabled={!r || !!bajando}
@@ -557,7 +561,7 @@ function ElSitio({ info }: { info: InfoSitio }) {
         </FilaDato>
       ) : null}
       {conCalibracion(info) ? (
-        <span className="flex flex-wrap gap-x-5">
+        <span data-guia="calibracion" className="flex flex-wrap gap-x-5">
           <EnlaceCalibracion id={info.id} texto="Ver la calibración" />
           <EnlaceCalibracion id={info.id} texto="Suelo del sitio" a="suelo" />
         </span>
@@ -606,6 +610,7 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
   if (!ult) return null;
   return (
     <Tarjeta
+      guia="ahora"
       titulo={
         <ConAyuda que="PMP, CC y SAT" texto={AYUDA.zonasSuelo}>
           Ahora
@@ -843,7 +848,7 @@ function ClimaAhora({ info, hoy }: { info: InfoSitio; hoy: Dia | null }) {
     a.dew_point != null && a.air_temp != null ? a.air_temp - a.dew_point : null;
   return (
     <>
-      <Tarjeta titulo="Ahora" derecha={<HaceCorto fecha={a.t} />}>
+      <Tarjeta titulo="Ahora" guia="ahora" derecha={<HaceCorto fecha={a.t} />}>
         <div className="grid grid-cols-2 gap-3">
           <Grande
             etiqueta="Temperatura"

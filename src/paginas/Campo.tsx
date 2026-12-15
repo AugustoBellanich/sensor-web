@@ -24,6 +24,7 @@ import {
   type PoligonoMapa,
   type PuntoMapa,
 } from "@/componentes/MapaCampo";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Archivados } from "@/componentes/Archivados";
 import { ResumenCampo } from "@/componentes/ResumenCampo";
@@ -182,6 +183,7 @@ export function Campo() {
     }, [id]),
   );
   const k = c.datos?.campo ?? null;
+  useGuia("campo", !!k);
   const dato = useDatoAhora();
   const salud = c.datos?.salud ?? [];
   const info = c.datos?.info ?? new Map<string, InfoSitio>();
@@ -259,6 +261,7 @@ export function Campo() {
             </Link>
             <Link
               to={`/campo/${k.id}/agua?tipo=riego`}
+              data-guia="cargar-riego"
               className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
             >
               <Droplets size={15} strokeWidth={1.9} aria-hidden />
@@ -314,12 +317,14 @@ export function Campo() {
                   </div>
                 ) : null}
                 {poligonos.length || puntos.length ? (
-                  <MapaCampo
-                    poligonos={poligonos}
-                    puntos={puntos}
-                    alto={540}
-                    etiqueta={`Mapa de ${k.name}`}
-                  />
+                  <div data-guia="mapa">
+                    <MapaCampo
+                      poligonos={poligonos}
+                      puntos={puntos}
+                      alto={540}
+                      etiqueta={`Mapa de ${k.name}`}
+                    />
+                  </div>
                 ) : (
                   <Tarjeta>
                     <p className="text-[13px] text-texto-2">
@@ -336,7 +341,7 @@ export function Campo() {
                 ) : null}
               </div>
               <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
-                <Tarjeta titulo="Red del campo">
+                <Tarjeta titulo="Red del campo" guia="red">
                   <p className="text-[13px] text-texto-2">
                     <span className="font-medium text-tinta">
                       {fraseResumen(resumen(salud))}.
@@ -377,6 +382,7 @@ export function Campo() {
                         ) : null}
                         <Link
                           to={`/campo/${k.id}/dibujar`}
+                          data-guia="nuevo-lote"
                           className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
                         >
                           Nuevo lote
@@ -469,6 +475,7 @@ export function Campo() {
                 ) : null}
                 <Tarjeta
                   titulo={`Sitios (${k.sites.length})`}
+                  guia="sitios"
                   derecha={
                     k.can_edit ? (
                       <Link

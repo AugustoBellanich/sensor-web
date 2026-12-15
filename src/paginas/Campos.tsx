@@ -4,6 +4,7 @@ import { ChevronRight, MapPin, Plus } from "lucide-react";
 import { Link } from "react-router";
 
 import { CamposArchivados } from "@/componentes/Archivados";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Aviso, Cargando, Titulo } from "@/componentes/ui";
 import { misCampos, textoHa, type Campo } from "@/datos/campos";
@@ -13,12 +14,14 @@ const ROL = { owner: "Dueño", editor: "Editor", viewer: "Solo ver" } as const;
 
 export function Campos() {
   const c = useConsulta(misCampos);
+  useGuia("campos", !!c.datos);
   const campos = c.datos?.campos ?? [];
   return (
     <>
       <Barra migas={[{ texto: "Campos" }]}>
         <Link
           to="/campos/nuevo"
+          data-guia="nuevo-campo"
           className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
         >
           <Plus size={15} strokeWidth={1.9} aria-hidden />

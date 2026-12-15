@@ -103,9 +103,9 @@ export function Aviso({ tipo = "error", mensaje }: { tipo?: keyof typeof AVISOS;
 }
 
 /** Tarjeta blanca de borde fino; título de 14 px con algo a la derecha (un enlace, un control). */
-export function Tarjeta({ children, className = "", titulo, derecha, sinRelleno = false }: PropsWithChildren<{ className?: string; titulo?: ReactNode; derecha?: ReactNode; sinRelleno?: boolean }>) {
+export function Tarjeta({ children, className = "", titulo, derecha, sinRelleno = false, guia }: PropsWithChildren<{ className?: string; titulo?: ReactNode; derecha?: ReactNode; sinRelleno?: boolean; /** Ancla de la guía de la pantalla (datos/guias.ts). */ guia?: string }>) {
   return (
-    <section className={`rounded-xl border border-linea bg-white ${sinRelleno ? "" : "px-[18px] py-4"} ${className}`}>
+    <section data-guia={guia} className={`rounded-xl border border-linea bg-white ${sinRelleno ? "" : "px-[18px] py-4"} ${className}`}>
       {titulo ? (
         <div className={`mb-3 flex flex-wrap items-center justify-between gap-2.5 ${sinRelleno ? "px-[18px] pt-4" : ""}`}>
           <h2 className="text-sm font-semibold text-tinta">{titulo}</h2>

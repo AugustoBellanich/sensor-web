@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { MapaCampo } from "@/componentes/MapaCampo";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
   Aviso,
@@ -114,6 +115,7 @@ export function Lote() {
 
   const k = c.datos?.campo ?? null;
   const l = c.datos?.lote ?? null;
+  useGuia("lote", !!l);
   const t = c.datos?.terminado ?? null;
   const sitios = c.datos?.sitios ?? [];
   const dato = useDatoAhora();
@@ -196,7 +198,7 @@ export function Lote() {
             />
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
-                <Tarjeta titulo={`Sitios del lote (${sitios.length})`}>
+                <Tarjeta titulo={`Sitios del lote (${sitios.length})`} guia="sitios">
                   {sitios.length ? (
                     sitios.map((x) => (
                       <FilaSitio
@@ -214,6 +216,7 @@ export function Lote() {
                 {sitios.length ? <SueloLote lote={id} /> : null}
                 <Tarjeta
                   titulo="Riegos y lluvias"
+                  guia="eventos"
                   derecha={
                     <Segmento
                       etiqueta="Período"
@@ -354,6 +357,7 @@ export function Lote() {
                 </Tarjeta>
                 <Tarjeta
                   titulo={a ? NOMBRE_ACTIVIDAD[a.activity_type] : "Cultivo"}
+                  guia="cultivo"
                   derecha={
                     k?.can_edit ? (
                       <Link
@@ -403,6 +407,7 @@ export function Lote() {
                 </Tarjeta>
                 <Tarjeta
                   titulo="Riego del lote"
+                  guia="riego"
                   derecha={
                     k?.can_edit ? (
                       <Link

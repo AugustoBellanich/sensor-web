@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 
+import { ProveedorDeGuias } from "@/componentes/Guia";
 import { Marco } from "@/componentes/Marco";
 import { Cargando } from "@/componentes/ui";
 import { Admin } from "@/paginas/Admin";
@@ -56,6 +57,7 @@ export function App() {
   return (
     <ProveedorDeSesion>
       <BrowserRouter>
+       <ProveedorDeGuias>
         <Routes>
           <Route path="/ingresar" element={<SinSesion><Ingresar /></SinSesion>} />
           <Route path="/crear-cuenta" element={<SinSesion><CrearCuenta /></SinSesion>} />
@@ -91,6 +93,7 @@ export function App() {
           <Route path="/cuenta" element={<ConSesion><MiCuenta /></ConSesion>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+       </ProveedorDeGuias>
       </BrowserRouter>
     </ProveedorDeSesion>
   );

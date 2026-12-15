@@ -27,6 +27,7 @@ import {
   HaceCorto,
   IconoFam,
 } from "@/componentes/familia";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
   Aviso,
@@ -115,6 +116,7 @@ const COLUMNAS =
 
 export function Equipos() {
   const c = useConsulta(cargar);
+  useGuia("inicio", !!c.datos);
   const { esAdmin } = useSesion();
   const [alcance, setAlcance] = useState<Alcance>("mios");
   const [filtro, setFiltro] = useState<Familia | "todos">("todos");
@@ -172,6 +174,7 @@ export function Equipos() {
       <Barra migas={[{ texto: "Equipos" }]}>
         <Link
           to="/vincular"
+          data-guia="vincular"
           className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
         >
           <Link2 size={15} strokeWidth={1.9} aria-hidden />
@@ -281,11 +284,11 @@ export function Equipos() {
               <p className="border-t border-separador px-4 py-4 text-[13px] text-texto-2">
                 {delAlcance.length
                   ? "Ningún equipo coincide con el filtro."
-                  : "Sin equipos vinculados. Se vinculan desde la app con el código de cada equipo."}
+                  : "Todavía no tenés equipos. Sumalos en Vincular equipo, con el código de su etiqueta."}
               </p>
             ) : null}
             {visibles.length ? (
-              <div className="relative overflow-x-auto">
+              <div data-guia="lista-equipos" className="relative overflow-x-auto">
                 <div className="min-w-[760px]">
                   <div
                     className={`grid ${COLUMNAS} gap-3.5 border-t border-separador px-[29px] py-2 text-[11.5px] font-medium text-texto-3`}

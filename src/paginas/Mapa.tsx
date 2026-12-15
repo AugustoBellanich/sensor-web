@@ -10,6 +10,7 @@ import { IconoEstado } from "@/componentes/EstadoEquipo";
 import { BateriaCorta, FamiliaYCodigo, IconoFam } from "@/componentes/familia";
 import { RADIO_RECEPTOR_M } from "@/componentes/marcas";
 import { MapaRed } from "@/componentes/MapaRed";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Aviso, Cargando, FilaDato } from "@/componentes/ui";
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
@@ -63,12 +64,14 @@ export function Mapa() {
       (s.device_type && familiaDeModelo(s.device_type) === filtro),
   );
   const sitio = visibles.find((s) => s.site_id === elegido) ?? null;
+  useGuia("mapa", sitios.length > 0);
 
   return (
     <>
       <Barra migas={[{ texto: "Mapa" }]}>
         <div
           role="radiogroup"
+          data-guia="filtro-mapa"
           aria-label="Tipo de equipo"
           className="flex flex-wrap gap-1"
         >
@@ -101,7 +104,7 @@ export function Mapa() {
             );
           })}
         </div>
-        <div className="ml-2 border-l border-linea pl-3">
+        <div data-guia="dato-mapa" className="ml-2 border-l border-linea pl-3">
           <SelectorDato
             tipos={sitios.flatMap((s) => (s.device_type ? [s.device_type] : []))}
             dato={dato}
@@ -113,12 +116,12 @@ export function Mapa() {
         {c.cargando ? <Cargando texto="Leyendo los sitios…" /> : null}
         {!c.cargando && !sitios.length && !c.error ? (
           <p className="text-[13px] text-texto-2">
-            Todavía no ves ningún sitio. Vinculá un equipo o pedí acceso a un
-            campo desde la app.
+            Todavía no hay sitios para mostrar. Creá un campo y sus sitios en
+            Campos, o pedile al dueño de un campo que te sume.
           </p>
         ) : null}
         {sitios.length ? (
-          <div className="relative h-[calc(100vh-190px)] min-h-[460px] overflow-hidden rounded-xl border border-linea bg-noche">
+          <div data-guia="mapa" className="relative h-[calc(100vh-190px)] min-h-[460px] overflow-hidden rounded-xl border border-linea bg-noche">
             <MapaRed
               sitios={visibles}
               elegido={elegido}

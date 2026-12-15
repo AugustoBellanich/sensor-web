@@ -27,7 +27,7 @@ export function FormaLote({
   alElegir: (i: number | null) => void;
 }) {
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div data-guia="forma" className="flex flex-col items-start gap-3">
       <Segmento
         etiqueta="Forma"
         opciones={MODOS}

@@ -45,7 +45,7 @@ export function ImportarPoligono({
   }
 
   return (
-    <Tarjeta titulo="Cargar desde archivo o coordenadas">
+    <Tarjeta titulo="Cargar desde archivo o coordenadas" guia="importar">
       <p className="text-[13px] text-texto-2">
         KML o KMZ (Google Earth, Mis mapas) o GeoJSON (QGIS). Reemplaza lo dibujado; después se puede ajustar en el mapa.
       </p>
