@@ -15,6 +15,7 @@ import { DibujarLote } from "@/paginas/DibujarLote";
 import { DividirLote } from "@/paginas/DividirLote";
 import { UnirLotes } from "@/paginas/UnirLotes";
 import { CopaLote } from "@/paginas/CopaLote";
+import { CubiertaLote } from "@/paginas/CubiertaLote";
 import { CargarAgua } from "@/paginas/CargarAgua";
 import { UnidadesRiego } from "@/paginas/UnidadesRiego";
 import { CargarCuaderno } from "@/paginas/CargarCuaderno";
@@ -77,6 +78,7 @@ export function App() {
           <Route path="/campo/:campo/lote/:id/dividir" element={<ConSesion><DividirLote /></ConSesion>} />
           <Route path="/campo/:campo/unir" element={<ConSesion><UnirLotes /></ConSesion>} />
           <Route path="/campo/:campo/lote/:id/riego" element={<ConSesion><RiegoLote /></ConSesion>} />
+          <Route path="/campo/:campo/lote/:id/cubierta" element={<ConSesion><CubiertaLote /></ConSesion>} />
           <Route path="/campo/:campo/sitio/nuevo" element={<ConSesion><NuevoSitio /></ConSesion>} />
           <Route path="/sitio/:id/gestion" element={<ConSesion><GestionSitio /></ConSesion>} />
           <Route path="/sitio/:id" element={<ConSesion><Sitio /></ConSesion>} />

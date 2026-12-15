@@ -35,7 +35,9 @@ import {
 } from "@/datos/campos";
 import { familiaDeModelo } from "@/datos/familias";
 import { fechaHoraArg } from "@/datos/grafico";
+import { NOMBRE_TIPO_CUBIERTA, REGLAS_CUBIERTA, sinLluvia } from "@/datos/cubierta";
 import { anularEvento } from "@/datos/riego";
+import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { anularCarga, riegoDelCampo, textoParte, unidadesDelLote } from "@/datos/unidades";
 import { infoSitio, type InfoSitio } from "@/datos/series";
 import { useConsulta } from "@/datos/useConsulta";
@@ -139,6 +141,7 @@ export function Lote() {
               <NotebookPen size={15} strokeWidth={1.9} aria-hidden />
               Cuaderno
             </Link>
+            {sinLluvia(l.cover) ? null : (
             <Link
               to={`/campo/${campo}/agua?lote=${id}&tipo=lluvia`}
               className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
@@ -146,6 +149,7 @@ export function Lote() {
               <CloudRain size={15} strokeWidth={1.9} aria-hidden />
               Cargar lluvia
             </Link>
+            )}
             <Link
               to={`/campo/${campo}/agua?lote=${id}&tipo=riego`}
               className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
@@ -179,6 +183,11 @@ export function Lote() {
                   {l.irrigation_method ? (
                     <Dato icono={Droplets}>
                       {NOMBRE_METODO[l.irrigation_method]}
+                    </Dato>
+                  ) : null}
+                  {l.cover ? (
+                    <Dato icono={ICONO_CUBIERTA[l.cover.kind]}>
+                      {NOMBRE_TIPO_CUBIERTA[l.cover.kind]}
                     </Dato>
                   ) : null}
                   <Dato icono={Spline}>{textoHa(l.area_ha)}</Dato>
@@ -435,6 +444,33 @@ export function Lote() {
                       Sin sistema de riego cargado: los riegos en horas no se
                       pueden pasar a mm.
                     </p>
+                  )}
+                </Tarjeta>
+                <Tarjeta
+                  titulo="Cubierta"
+                  derecha={
+                    k?.can_edit ? (
+                      <Link
+                        to={`/campo/${campo}/lote/${id}/cubierta`}
+                        className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
+                      >
+                        {l.cover ? "Cambiar" : "Cargar"}
+                      </Link>
+                    ) : null
+                  }
+                >
+                  {l.cover ? (
+                    <>
+                      <FilaDato etiqueta="Tipo">
+                        {NOMBRE_TIPO_CUBIERTA[l.cover.kind]}
+                      </FilaDato>
+                      <FilaDato etiqueta="Desde">{fecha(l.cover.since)}</FilaDato>
+                      <FilaDato etiqueta="Lluvia">
+                        {REGLAS_CUBIERTA[l.cover.kind].lluvia ? "Cuenta" : "No se carga"}
+                      </FilaDato>
+                    </>
+                  ) : (
+                    <p className="text-[13px] text-texto-2">A cielo abierto.</p>
                   )}
                 </Tarjeta>
                 <Tarjeta

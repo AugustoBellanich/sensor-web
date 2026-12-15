@@ -56,6 +56,7 @@ import { ahoraSitio } from "@/datos/perfil";
 import { fraseResumen, nivel, ordenar, resumen, saludRed } from "@/datos/salud";
 import { infoSitio, type InfoSitio } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
+import { NOMBRE_TIPO_CUBIERTA } from "@/datos/cubierta";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
@@ -407,6 +408,9 @@ export function Campo() {
                                 textoHa(l.area_ha),
                                 l.irrigation_method
                                   ? NOMBRE_METODO[l.irrigation_method]
+                                  : null,
+                                l.cover
+                                  ? NOMBRE_TIPO_CUBIERTA[l.cover.kind]
                                   : null,
                                 n === 1 ? "1 sitio" : `${n} sitios`,
                               ]

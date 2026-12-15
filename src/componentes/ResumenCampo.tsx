@@ -8,6 +8,7 @@ import { Link } from "react-router";
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
 import { aguaPorUnidad, NOMBRE_TIPO_UNIDAD } from "@/datos/unidades";
+import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo, type LoteDelResumen } from "@/datos/lotes";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -44,7 +45,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
 
   function bajar() {
     if (!r) return;
-    const blob = new Blob([csvResumen(r, NOMBRE_METODO)], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob([csvResumen(r, NOMBRE_METODO, NOMBRE_TIPO_CUBIERTA)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = `${nombre} - campaña ${r.season.label.replace("/", "-")}.csv`;
@@ -93,6 +94,12 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
           <div className="flex flex-wrap gap-5">
             <Tabla titulo="Cultivo" filas={r.by_crop.map((g) => ({ ...g, nombre: g.crop_name ?? "Sin cultivo" }))} />
             <Tabla titulo="Riego" filas={r.by_irrigation.map((g) => ({ ...g, nombre: metodo(g.method) }))} />
+            {r.by_cover?.length ? (
+              <Tabla
+                titulo="Bajo cubierta"
+                filas={r.by_cover.map((g) => ({ ...g, nombre: NOMBRE_TIPO_CUBIERTA[g.kind as TipoCubierta] ?? g.kind }))}
+              />
+            ) : null}
             <Tabla titulo="Edad de la plantación" filas={r.by_age.map((g) => ({ ...g, nombre: RANGO_EDAD[g.range] }))} />
           </div>
           <div className="overflow-x-auto">

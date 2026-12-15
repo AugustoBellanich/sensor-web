@@ -15,6 +15,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 
 import { ConAyuda } from "@/componentes/Ayuda";
+import { ClimaCubierta } from "@/componentes/ClimaCubierta";
 import {
   BateriaCorta,
   FamiliaYCodigo,
@@ -336,6 +337,9 @@ export function Sitio() {
                       hasta={r.hasta}
                       intervalo={r.intervalo}
                     />
+                  ) : null}
+                  {info.c01 ? (
+                    <ClimaCubierta sitio={info.id} desde={r.desde} hasta={r.hasta} />
                   ) : null}
                   {s.datos.carcasa.length ? (
                     <Tarjeta>

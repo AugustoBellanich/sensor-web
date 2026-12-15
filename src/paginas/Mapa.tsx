@@ -12,7 +12,9 @@ import { RADIO_RECEPTOR_M } from "@/componentes/marcas";
 import { MapaRed } from "@/componentes/MapaRed";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Aviso, Cargando, FilaDato } from "@/componentes/ui";
+import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { num } from "@/datos/agro";
+import { NOMBRE_TIPO_CUBIERTA, sitiosBajoCubierta, type TipoCubierta } from "@/datos/cubierta";
 import { hace } from "@/datos/estado";
 import {
   familiaDeModelo,
@@ -29,7 +31,7 @@ import { useConsulta } from "@/datos/useConsulta";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
 
 async function cargar() {
-  const [s, h] = await Promise.all([sitiosVisibles(), saludRed()]);
+  const [s, h, k] = await Promise.all([sitiosVisibles(), saludRed(), sitiosBajoCubierta()]);
   const conDatos = s.sitios
     .filter((x) => x.device_type === "B01" || x.device_type === "C01")
     .slice(0, 40);
@@ -40,6 +42,7 @@ async function cargar() {
     sitios: s.sitios,
     salud: new Map(h.equipos.map((e) => [e.device_id, e])),
     info,
+    cubiertos: k.sitios,
     error: s.error ?? h.error,
   };
 }
@@ -126,6 +129,7 @@ export function Mapa() {
               <TarjetaSitio
                 sitio={sitio}
                 info={c.datos?.info.get(sitio.site_id)}
+                cubierta={c.datos?.cubiertos.get(sitio.site_id) ?? null}
                 salud={
                   sitio.device_id
                     ? c.datos?.salud.get(sitio.device_id)
@@ -153,10 +157,12 @@ function TarjetaSitio({
   sitio,
   info,
   salud,
+  cubierta,
   alCerrar,
 }: {
   sitio: SitioVisible;
   info: InfoSitio | undefined;
+  cubierta: TipoCubierta | null;
   salud: SaludEquipo | undefined;
   alCerrar: () => void;
 }) {
@@ -245,6 +251,11 @@ function TarjetaSitio({
               ? hace(salud.last_reading_at)
               : "Sin datos"}
         </FilaDato>
+        {cubierta ? (
+          <FilaDato icono={ICONO_CUBIERTA[cubierta]} etiqueta="Bajo cubierta">
+            {NOMBRE_TIPO_CUBIERTA[cubierta]}
+          </FilaDato>
+        ) : null}
         {sitio.device_type === "N01" ? (
           <FilaDato icono={RadioTower} etiqueta="Recibe a">
             unos {RADIO_RECEPTOR_M} m

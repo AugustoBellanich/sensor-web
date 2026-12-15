@@ -3,6 +3,7 @@
 // Crear y editar campos, lotes y sitios también se hace acá (D-145: la web hace lo mismo que la app,
 // salvo la cola sin señal). Cambiar en los dos.
 import type { Archivados } from "./archivo";
+import type { CubiertaHoy } from "./cubierta";
 import type { Resultado } from "./cuenta";
 import { mensajeBase } from "./errores";
 import type { Linaje, LoteTerminado } from "./lotes";
@@ -93,6 +94,8 @@ export type Lote = {
   activity: (Actividad & { crop_name: string | null }) | null;
   irrigation_method: MetodoRiego | null;
   last_irrigation: string | null;
+  /** Cubierta de hoy (invernadero, túnel o malla; D-148); null = a cielo abierto. */
+  cover: CubiertaHoy | null;
   /** De qué lotes viene, si nació de una división o una unión. */
   origin: Linaje[];
   /** Si se puede deshacer la división o la unión de la que nació. */

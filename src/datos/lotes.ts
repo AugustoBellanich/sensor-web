@@ -207,6 +207,8 @@ export type LoteDelResumen = {
   planted_year: number | null;
   age_years: number | null;
   irrigation_method: string | null;
+  /** Última cubierta del lote en la campaña (D-148); null = a cielo abierto. Falta en bases anteriores. */
+  cover_kind?: string | null;
   has_site: boolean;
   water: { irrigations: number; irrigation_mm: number | null; irrigation_m3: number | null; rain_mm: number | null };
   /** Cuaderno de la campaña (sin lo anulado); falta si la base todavía no tiene el cuaderno. */
@@ -229,9 +231,13 @@ export type ResumenCampo = {
     ended: number;
     applications?: number;
     harvest_kg?: number | null;
+    /** Hectáreas de los lotes que estuvieron bajo cubierta en la campaña. */
+    covered_area_ha?: number;
   };
   by_crop: (Grupo & { crop_group: string | null; crop_name: string | null })[];
   by_irrigation: (Grupo & { method: string | null })[];
+  /** Solo los lotes bajo cubierta, por tipo. */
+  by_cover?: (Grupo & { kind: string })[];
   by_age: (Grupo & { range: "0-2" | "3-7" | "8-15" | "16+" | "sin_dato" })[];
 };
 
@@ -250,11 +256,11 @@ export async function resumenCampo(campo: string, fecha: string | null = null): 
 }
 
 /** Planilla del resumen (separada por punto y coma, como la abre Excel en español). */
-export function csvResumen(r: ResumenCampo, metodos: Record<string, string>): string {
+export function csvResumen(r: ResumenCampo, metodos: Record<string, string>, cubiertas: Record<string, string> = {}): string {
   const num = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
   const txt = (v: string | null | undefined) => (v == null ? "" : /[;"\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const filas = [
-    ["Lote", "Superficie (ha)", "Cultivo", "Variedad", "Año de implantación", "Edad (años)", "Riego", "Con sitio", "Riegos", "Riego (mm)", "Lluvia (mm)", "Aplicaciones", "Cosecha (kg)", "Rendimiento (kg/ha)", "Terminó"],
+    ["Lote", "Superficie (ha)", "Cultivo", "Variedad", "Año de implantación", "Edad (años)", "Riego", "Cubierta", "Con sitio", "Riegos", "Riego (mm)", "Lluvia (mm)", "Aplicaciones", "Cosecha (kg)", "Rendimiento (kg/ha)", "Terminó"],
     ...r.plots.map((l) => [
       txt(l.name),
       num(l.area_ha),
@@ -263,6 +269,7 @@ export function csvResumen(r: ResumenCampo, metodos: Record<string, string>): st
       num(l.planted_year),
       num(l.age_years),
       txt(l.irrigation_method ? (metodos[l.irrigation_method] ?? l.irrigation_method) : null),
+      txt(l.cover_kind ? (cubiertas[l.cover_kind] ?? l.cover_kind) : null),
       l.has_site ? "sí" : "no",
       num(l.water.irrigations),
       num(l.water.irrigation_mm),
@@ -284,6 +291,7 @@ export function textoTotales(t: ResumenCampo["totals"], corto = false): string {
     s += t.ended
       ? ` (lote por lote suman ${textoHa(t.area_ha)}: entran los que terminaron y los que siguieron en su lugar)`
       : ` (los lotes se superponen: sumados dan ${textoHa(t.area_ha)})`;
+  if (t.covered_area_ha) s += `, ${textoHa(t.covered_area_ha)} bajo cubierta`;
   s += `. ${t.with_site} con sitio${corto ? "" : " de medición"}, ${t.without_site} sin sitio`;
   if (t.without_activity) s += `; ${t.without_activity} sin cultivo${corto ? "" : " cargado"}`;
   if (t.ended) s += `; ${t.ended === 1 ? "1 terminó" : `${t.ended} terminaron`}${corto ? "" : " en la campaña"}`;

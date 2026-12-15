@@ -93,7 +93,7 @@ describe("planilla del resumen", () => {
     } as unknown as ResumenCampo;
     const csv = csvResumen(r, { goteo: "Goteo" });
     expect(csv.startsWith("﻿Campaña 2026/27\n")).toBe(true);
-    expect(csv).toContain('"Lote; norte";2,5;Olivo;Arbequina;2010;16;Goteo;sí;3;60,5;;');
+    expect(csv).toContain('"Lote; norte";2,5;Olivo;Arbequina;2010;16;Goteo;;sí;3;60,5;;');
   });
 });
 
@@ -101,6 +101,9 @@ describe("frase de totales del resumen", () => {
   const base = { plots: 2, area_ha: 2.6, area_union_ha: 2.6, without_activity: 0, with_site: 1, without_site: 1, ended: 0 };
   it("sin superposición ni lotes terminados", () => {
     expect(textoTotales(base)).toBe("2 lotes, 2,60 ha. 1 con sitio de medición, 1 sin sitio.");
+  });
+  it("con lotes bajo cubierta", () => {
+    expect(textoTotales({ ...base, covered_area_ha: 0.5 })).toBe("2 lotes, 2,60 ha, 0,50 ha bajo cubierta. 1 con sitio de medición, 1 sin sitio.");
   });
   it("lotes superpuestos", () => {
     expect(textoTotales({ ...base, area_ha: 3.1 })).toContain("los lotes se superponen: sumados dan 3,10 ha");

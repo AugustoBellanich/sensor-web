@@ -57,6 +57,7 @@ import {
   type Reparticion,
   type RiegoDelCampo,
 } from "@/datos/unidades";
+import { NOMBRE_TIPO_CUBIERTA, sinLluvia } from "@/datos/cubierta";
 import { useConsulta } from "@/datos/useConsulta";
 
 const DIA_MS = 86400e3;
@@ -364,7 +365,13 @@ function Formulario({
         );
       return volver();
     }
-    if (!lotes.length) return setError("Elegí al menos un lote.");
+    const destinoLotes = lotes.filter((x) => elegibles.some((y) => y.id === x));
+    if (!destinoLotes.length)
+      return setError(
+        tipo === "lluvia" && lotes.length
+          ? "Los lotes elegidos están bajo invernadero o macrotúnel: la lluvia no se carga en ellos."
+          : "Elegí al menos un lote.",
+      );
     const r = armarEvento({
       tipo,
       fecha,
@@ -380,7 +387,7 @@ function Formulario({
     });
     if (!r.ok) return setError(r.mensaje);
     setGuardando(true);
-    const e = await enviarEvento(lotes, r.evento);
+    const e = await enviarEvento(destinoLotes, r.evento);
     setGuardando(false);
     if (!e.ok)
       return setError(
@@ -391,7 +398,10 @@ function Formulario({
     volver();
   }
 
-  const todosElegidos = lotes.length === campo.plots.length;
+  // D-149: en invernadero y macrotúnel no llueve; cuenta la fecha de la lluvia, no la de hoy.
+  const elegibles = tipo === "lluvia" ? campo.plots.filter((x) => !sinLluvia(x.cover, fecha)) : campo.plots;
+  const cubiertos = campo.plots.length - elegibles.length;
+  const todosElegidos = elegibles.every((x) => lotes.includes(x.id));
   const titulo = carga ? "Corregir riego" : tipo === "riego" ? "Cargar riego" : "Cargar lluvia";
   return (
     <>
@@ -676,7 +686,7 @@ function Formulario({
                     setLotes(
                       todosElegidos && loteId
                         ? [loteId]
-                        : campo.plots.map((x) => x.id),
+                        : elegibles.map((x) => x.id),
                     )
                   }
                 >
@@ -684,7 +694,7 @@ function Formulario({
                 </button>
               }
             >
-              {campo.plots.map((x) => (
+              {elegibles.map((x) => (
                 <label
                   key={x.id}
                   className="flex cursor-pointer items-center gap-3 border-t border-separador py-2 text-[13px] first:border-t-0"
@@ -709,6 +719,7 @@ function Formulario({
                         x.irrigation_method
                           ? NOMBRE_METODO[x.irrigation_method]
                           : null,
+                        x.cover ? NOMBRE_TIPO_CUBIERTA[x.cover.kind] : null,
                       ]
                         .filter(Boolean)
                         .join(" · ")}
@@ -716,6 +727,13 @@ function Formulario({
                   </span>
                 </label>
               ))}
+              {cubiertos ? (
+                <p className="mt-2 text-xs text-texto-3">
+                  {cubiertos === 1
+                    ? "1 lote bajo invernadero o macrotúnel no recibe la lluvia."
+                    : `${cubiertos} lotes bajo invernadero o macrotúnel no reciben la lluvia.`}
+                </p>
+              ) : null}
               {tipo === "riego" && lotes.length > 1 ? (
                 <p className="mt-2 text-xs text-texto-3">
                   {forma === "horas"
