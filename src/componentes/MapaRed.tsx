@@ -7,6 +7,7 @@ import { useEffect, useMemo } from "react";
 import { Circle, MapContainer, Marker, TileLayer, Tooltip, useMap, ZoomControl } from "react-leaflet";
 
 import { marcaSitio, RADIO_RECEPTOR_M } from "@/componentes/marcas";
+import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import { familiaDeModelo } from "@/datos/familias";
 import type { SitioVisible } from "@/datos/sitios";
 
@@ -30,12 +31,15 @@ export function MapaRed({
   elegido,
   alElegir,
   datos,
+  cubiertos,
 }: {
   sitios: SitioVisible[];
   elegido: string | null;
   alElegir: (id: string | null) => void;
   /** Dato de ahora por sitio ("52 %", "23,6 °C"). */
   datos?: Map<string, string>;
+  /** Sitios bajo cubierta, con el tipo (D-153). */
+  cubiertos?: Map<string, TipoCubierta>;
 }) {
   const puntos = useMemo(() => sitios.map((s) => [s.lat, s.lng] as [number, number]), [sitios]);
   return (
@@ -62,12 +66,13 @@ export function MapaRed({
           <Marker
             key={s.site_id}
             position={[s.lat, s.lng]}
-            icon={marcaSitio(familia, datos?.get(s.site_id) ?? null, activo)}
+            icon={marcaSitio(familia, datos?.get(s.site_id) ?? null, activo, cubiertos?.get(s.site_id) ?? null)}
             zIndexOffset={activo ? 1000 : 0}
             eventHandlers={{ click: () => alElegir(activo ? null : s.site_id) }}
           >
             <Tooltip direction="top" offset={[0, -16]}>
               {s.site_name}
+              {cubiertos?.has(s.site_id) ? ` · bajo cubierta (${NOMBRE_TIPO_CUBIERTA[cubiertos.get(s.site_id)!].toLowerCase()})` : ""}
               {s.device_type === "N01" ? ` · recibe a unos ${RADIO_RECEPTOR_M} m` : ""}
             </Tooltip>
           </Marker>

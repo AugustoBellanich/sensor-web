@@ -5,7 +5,7 @@ import { Save } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { Aviso, Boton, Campo, Cargando, Tarjeta } from "@/componentes/ui";
-import { guardarUmbral, umbralesCubierta, type Umbral } from "@/datos/cubierta";
+import { guardarUmbral, umbralesCubierta, UMBRALES_DEFECTO, type Umbral } from "@/datos/cubierta";
 import { leerNumero } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -58,7 +58,10 @@ function FilaUmbral({ u, alGuardar }: { u: Umbral; alGuardar: () => void }) {
           Guardar
         </Boton>
       </div>
-      {u.source ? <p className="mt-2 text-xs text-texto-3">Fuente: {u.source}</p> : null}
+      <p className="mt-2 text-xs text-texto-3">
+        Por defecto: {String(UMBRALES_DEFECTO[u.key]).replace(".", ",")} {u.unit}
+      </p>
+      {u.source ? <p className="text-xs text-texto-3">Fuente del valor por defecto: {u.source}</p> : null}
       <p className="text-xs text-texto-3">Último cambio: {fecha(u.updated_at)}</p>
       {error ? (
         <div className="mt-2">

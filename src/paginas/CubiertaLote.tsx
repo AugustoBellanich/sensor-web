@@ -155,7 +155,9 @@ function Formulario({
                 ayuda={
                   vigente
                     ? esCorreccion
-                      ? "Misma fecha que la cubierta actual: se corrige, no se agrega otra."
+                      ? tipo
+                        ? "Misma fecha que la cubierta actual: se corrige, no se agrega otra."
+                        : "Misma fecha en que empezó: se borra, como si no se hubiera cargado."
                       : "La cubierta actual queda en el historial hasta esta fecha."
                     : "Desde cuándo el lote está bajo cubierta."
                 }

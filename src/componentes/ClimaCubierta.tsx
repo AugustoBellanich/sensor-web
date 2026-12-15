@@ -1,11 +1,11 @@
 // Clima bajo cubierta (D-150, D-153): en un sitio con C01 dentro de un lote cubierto, las horas del
-// período con humedad alta (y la racha más larga, riesgo de enfermedades por hongos), temperatura
+// período con humedad alta (y la racha más larga, riesgo de condensación), temperatura
 // alta y DPV fuera de rango. Los umbrales son de bibliografía y los ajusta el laboratorio; la base
 // los aplica (site_cover_daily) y los devuelve con cada día, para decir con qué valores se contó.
 import { useCallback } from "react";
 
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
-import { FilaDato, Tarjeta } from "@/componentes/ui";
+import { Aviso, FilaDato, Tarjeta } from "@/componentes/ui";
 import { climaCubierta, NOMBRE_TIPO_CUBIERTA, resumenCubierta, sitiosBajoCubierta } from "@/datos/cubierta";
 import { fechaHoraArg } from "@/datos/grafico";
 import { useConsulta } from "@/datos/useConsulta";
@@ -37,11 +37,19 @@ export function ClimaCubierta({ sitio, desde, hasta }: { sitio: string; desde: n
       ) : null}
       {r.horasDatos ? (
         <>
+          {r.diasRiesgo ? (
+            <div className="mb-2">
+              <Aviso
+                tipo="aviso"
+                mensaje={`Riesgo alto de condensación: ${h(r.rachaMaxima)} seguidas con humedad de ${u.hr_alta} % o más. Favorece enfermedades por hongos; conviene ventilar.`}
+              />
+            </div>
+          ) : null}
           <FilaDato icono={Icono} etiqueta={`Horas con humedad ≥ ${u.hr_alta} %`}>
             {h(r.horasHrAlta)}
           </FilaDato>
           <FilaDato etiqueta="Racha más larga de humedad alta">{h(r.rachaMaxima)}</FilaDato>
-          <FilaDato etiqueta={`Días con rachas de ${u.racha_hr_alta} h o más (riesgo de hongos)`}>
+          <FilaDato etiqueta={`Días con rachas de ${u.racha_hr_alta} h o más (riesgo alto)`}>
             {r.diasRiesgo}
           </FilaDato>
           <FilaDato etiqueta={`Horas a ${u.temp_alta} °C o más`}>{h(r.horasTempAlta)}</FilaDato>

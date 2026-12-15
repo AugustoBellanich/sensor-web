@@ -430,11 +430,14 @@ export async function aguaSitio(sitio: string, desde: number, hasta: number): Pr
 
 const sinRed = (texto: string) => /network|fetch|timeout|abort/i.test(texto);
 
+/** Lotes que la base salteó porque en la fecha de la lluvia estaban bajo cubierta (D-149). */
+const salteadosDe = (data: unknown): string[] => (data as { skipped_covered?: string[] } | null)?.skipped_covered ?? [];
+
 /** Manda el evento a la base para uno o varios lotes. */
-export async function enviarEvento(lotes: string[], e: EventoParaBase): Promise<{ ok: true } | { ok: false; mensaje: string; sinRed: boolean }> {
+export async function enviarEvento(lotes: string[], e: EventoParaBase): Promise<{ ok: true; salteados: string[] } | { ok: false; mensaje: string; sinRed: boolean }> {
   try {
-    const { error } = await supabase.rpc("add_water_event", { p_plot_ids: lotes, p_event: e });
-    if (!error) return { ok: true };
+    const { data, error } = await supabase.rpc("add_water_event", { p_plot_ids: lotes, p_event: e });
+    if (!error) return { ok: true, salteados: salteadosDe(data) };
     return { ok: false, mensaje: mensajeBase(error.message), sinRed: sinRed(error.message) };
   } catch (x) {
     const t = x instanceof Error ? x.message : String(x);

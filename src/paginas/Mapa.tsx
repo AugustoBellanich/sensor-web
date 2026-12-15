@@ -124,6 +124,7 @@ export function Mapa() {
               elegido={elegido}
               alElegir={setElegido}
               datos={datos}
+              cubiertos={c.datos?.cubiertos}
             />
             {sitio ? (
               <TarjetaSitio

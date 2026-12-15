@@ -53,6 +53,12 @@ export function sinLluvia(c: CubiertaHoy | null | undefined, fecha?: string): bo
   return !!c && !REGLAS_CUBIERTA[c.kind].lluvia && (!fecha || fecha >= c.since);
 }
 
+/** "No se cargó en Nave 1 y Nave 2: estaban bajo cubierta ese día." */
+export function textoSalteados(nombres: string[]): string {
+  const lista = nombres.length > 1 ? `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}` : nombres[0];
+  return `La lluvia no se cargó en ${lista}: ${nombres.length > 1 ? "estaban" : "estaba"} bajo cubierta ese día.`;
+}
+
 /** "lluvias_bajo_cubierta: 3 lluvias desde el 01/11/2026 (05/11/2026, 20/11/2026)" → cuántas y qué días. */
 export function lluviasPendientes(mensaje: string): { cantidad: number; dias: string } | null {
   const m = /lluvias_bajo_cubierta: (\d+) lluvias desde el [\d/]+ \(([^)]*)\)/.exec(mensaje);
@@ -145,7 +151,7 @@ export type ResumenCubierta = {
   horasDatos: number;
   horasHrAlta: number;
   rachaMaxima: number;
-  /** Días con una racha de HR alta igual o más larga que el umbral (riesgo alto). */
+  /** Días con una racha de HR alta igual o más larga que el umbral (riesgo alto de condensación). */
   diasRiesgo: number;
   horasTempAlta: number;
   horasDpvBajo: number;

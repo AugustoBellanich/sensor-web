@@ -200,6 +200,7 @@ export function Campo() {
             id: l.id,
             puntos: anillo(l.boundary),
             nombre: l.name,
+            cubierta: l.cover?.kind ?? null,
             a: `/campo/${k.id}/lote/${l.id}`,
           })),
       ]
@@ -213,6 +214,7 @@ export function Campo() {
       familia: s.device ? familiaDeModelo(s.device.type) : null,
       dato: dato.etiquetas.get(s.id) ?? null,
       nombre: s.name,
+      cubierta: k?.plots.find((l) => l.id === s.plot_id)?.cover?.kind ?? null,
       a:
         s.device && (s.device.type === "B01" || s.device.type === "C01")
           ? `/sitio/${s.id}`

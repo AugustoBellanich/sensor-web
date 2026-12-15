@@ -7,12 +7,19 @@ import { Circle, MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } fro
 import { useNavigate } from "react-router";
 
 import { marcaSitio, RADIO_RECEPTOR_M } from "@/componentes/marcas";
+import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
+import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import type { Familia } from "@/datos/familias";
 
 const CATAMARCA: [number, number] = [-28.47, -65.78];
 
-export type PoligonoMapa = { id: string; puntos: [number, number][]; nombre?: string; a?: string; perimetro?: boolean };
-export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia | null; nombre: string; a?: string; dato?: string | null };
+export type PoligonoMapa = { id: string; puntos: [number, number][]; nombre?: string; a?: string; perimetro?: boolean; cubierta?: TipoCubierta | null };
+export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia | null; nombre: string; a?: string; dato?: string | null; cubierta?: TipoCubierta | null };
+
+function IconoDeCubierta({ tipo }: { tipo: TipoCubierta }) {
+  const Icono = ICONO_CUBIERTA[tipo];
+  return <Icono size={12} strokeWidth={2.2} aria-label={NOMBRE_TIPO_CUBIERTA[tipo]} />;
+}
 
 function Encuadrar({ puntos }: { puntos: [number, number][] }) {
   const mapa = useMap();
@@ -53,7 +60,10 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta }: { poligon
           >
             {p.nombre ? (
               <Tooltip permanent direction="center" className="etiqueta-lote">
-                {p.nombre}
+                <span className="inline-flex items-center gap-1">
+                  {p.cubierta ? <IconoDeCubierta tipo={p.cubierta} /> : null}
+                  {p.nombre}
+                </span>
               </Tooltip>
             ) : null}
           </Polygon>
@@ -70,7 +80,7 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta }: { poligon
             />
           ))}
         {puntos.map((p) => (
-          <Marker key={p.id} position={[p.lat, p.lng]} icon={marcaSitio(p.familia, p.dato ?? null)} eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}>
+          <Marker key={p.id} position={[p.lat, p.lng]} icon={marcaSitio(p.familia, p.dato ?? null, false, p.cubierta ?? null)} eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}>
             <Tooltip direction="top" offset={[0, -16]}>
               {p.nombre}
             </Tooltip>

@@ -57,7 +57,7 @@ import {
   type Reparticion,
   type RiegoDelCampo,
 } from "@/datos/unidades";
-import { NOMBRE_TIPO_CUBIERTA, sinLluvia } from "@/datos/cubierta";
+import { NOMBRE_TIPO_CUBIERTA, sinLluvia, textoSalteados } from "@/datos/cubierta";
 import { useConsulta } from "@/datos/useConsulta";
 
 const DIA_MS = 86400e3;
@@ -202,6 +202,8 @@ function Formulario({
         ? unidadesDelLote(riego, loteId).map((x) => ({ id: x.unidad.id, duracion: "" }))
         : [],
   );
+  // Lotes que la base salteó (lluvia con fecha en que estaban bajo cubierta): se avisa antes de salir.
+  const [salteados, setSalteados] = useState<string[] | null>(null);
   const [lotes, setLotes] = useState<string[]>(
     carga?.plot_ids ?? (todos || !loteId ? campo.plots.map((x) => x.id) : [loteId]),
   );
@@ -395,14 +397,25 @@ function Formulario({
           ? "Sin conexión con la base. Los datos cargados se conservan en el formulario: volvé a intentar."
           : e.mensaje,
       );
+    const nombres = campo.plots.filter((x) => e.salteados.includes(x.id)).map((x) => x.name);
+    if (nombres.length) return setSalteados(nombres);
     volver();
   }
 
   // D-149: en invernadero y macrotúnel no llueve; cuenta la fecha de la lluvia, no la de hoy.
   const elegibles = tipo === "lluvia" ? campo.plots.filter((x) => !sinLluvia(x.cover, fecha)) : campo.plots;
-  const cubiertos = campo.plots.length - elegibles.length;
+  const cubiertos = campo.plots.filter((x) => !elegibles.includes(x)).map((x) => x.name);
   const todosElegidos = elegibles.every((x) => lotes.includes(x.id));
   const titulo = carga ? "Corregir riego" : tipo === "riego" ? "Cargar riego" : "Cargar lluvia";
+  if (salteados)
+    return (
+      <Tarjeta titulo="Lluvia cargada">
+        <p className="text-[13px] text-texto-2">{textoSalteados(salteados)}</p>
+        <div className="mt-3">
+          <Boton onClick={() => navegar(lote ? `/campo/${campo.id}/lote/${lote.id}` : `/campo/${campo.id}`)}>Entendido</Boton>
+        </div>
+      </Tarjeta>
+    );
   return (
     <>
       <Titulo
@@ -727,11 +740,9 @@ function Formulario({
                   </span>
                 </label>
               ))}
-              {cubiertos ? (
+              {cubiertos.length ? (
                 <p className="mt-2 text-xs text-texto-3">
-                  {cubiertos === 1
-                    ? "1 lote bajo invernadero o macrotúnel no recibe la lluvia."
-                    : `${cubiertos} lotes bajo invernadero o macrotúnel no reciben la lluvia.`}
+                  Sin lluvia, por estar bajo cubierta: {cubiertos.join(", ")}.
                 </p>
               ) : null}
               {tipo === "riego" && lotes.length > 1 ? (

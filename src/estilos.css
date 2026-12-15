@@ -111,6 +111,7 @@
 .marca-sitio:hover .marca-circulo { transform: scale(1.08); }
 .marca-dato {
   position: absolute; top: calc(var(--tam) + 3px); left: 50%; transform: translateX(-50%);
+  display: inline-flex; align-items: center; gap: 3px;
   white-space: nowrap; padding: 1px 6px; border-radius: 6px;
   background: rgba(11, 15, 25, 0.82); color: #f1f5f9;
   font: 600 11px var(--font-sans); font-feature-settings: "tnum" 1;

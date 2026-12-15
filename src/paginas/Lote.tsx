@@ -333,6 +333,7 @@ export function Lote() {
                             : null,
                           dato: dato.etiquetas.get(x.id) ?? null,
                           nombre: x.name,
+                          cubierta: l.cover?.kind ?? null,
                           a: x.device ? `/sitio/${x.id}` : undefined,
                         }))}
                     />

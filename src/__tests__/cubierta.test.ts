@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { lluviasPendientes, resumenCubierta, sinLluvia, UMBRALES_DEFECTO, type DiaCubierta } from "@/datos/cubierta";
+import { lluviasPendientes, resumenCubierta, sinLluvia, textoSalteados, UMBRALES_DEFECTO, type DiaCubierta } from "@/datos/cubierta";
 
 vi.mock("@/datos/supabase", () => ({ supabase: {} }));
 
@@ -20,6 +20,13 @@ describe("lluvia bajo cubierta (D-149)", () => {
     const c = { kind: "invernadero", since: "2026-10-01" } as const;
     expect(sinLluvia(c, "2026-09-30")).toBe(false);
     expect(sinLluvia(c, "2026-10-01")).toBe(true);
+  });
+});
+
+describe("lotes salteados por la base", () => {
+  it("los nombra en singular y en plural", () => {
+    expect(textoSalteados(["Nave 1"])).toBe("La lluvia no se cargó en Nave 1: estaba bajo cubierta ese día.");
+    expect(textoSalteados(["A", "B", "C"])).toBe("La lluvia no se cargó en A, B y C: estaban bajo cubierta ese día.");
   });
 });
 
