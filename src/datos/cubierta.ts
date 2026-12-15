@@ -121,6 +121,8 @@ export type Umbral = {
   description: string;
   source: string | null;
   updated_at: string;
+  /** null = nadie lo cambió todavía: vale el de bibliografía. */
+  updated_by: string | null;
 };
 
 export type Umbrales = Record<ClaveUmbral, number>;
@@ -186,7 +188,7 @@ export async function climaCubierta(sitio: string, desde: string, hasta: string)
 export async function umbralesCubierta(): Promise<{ umbrales: Umbral[]; error: string | null }> {
   const { data, error } = await supabase
     .from("cover_climate_thresholds")
-    .select("key, value, unit, description, source, updated_at")
+    .select("key, value, unit, description, source, updated_at, updated_by")
     .order("key");
   return { umbrales: (data ?? []) as Umbral[], error: error ? mensajeBase(error.message) : null };
 }

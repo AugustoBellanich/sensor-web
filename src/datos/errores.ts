@@ -165,7 +165,7 @@ const MENSAJES: Record<string, string> = {
   plots_required: "Elegí al menos dos lotes.",
   plots_in_different_establishments: "Los lotes tienen que ser del mismo campo.",
   union_not_contiguous: "Los lotes no se tocan: dibujá el borde del lote nuevo.",
-  copy_from_not_in_plots: "El cultivo y el riego se copian de uno de los lotes que se unen.",
+  copy_from_not_in_plots: "El cultivo, el riego y la cubierta se copian de uno de los lotes que se unen.",
   invalid_month: "Elegí un mes de enero a diciembre.",
   plot_id_in_use: "No se pudo crear el lote. Volvé a intentarlo.",
   date_required: "Poné la fecha.",

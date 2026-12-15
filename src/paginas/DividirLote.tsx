@@ -220,7 +220,7 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
             />
             <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-tinta">
               <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0369a1]" checked={copiar} onChange={(e) => setCopiar(e.target.checked)} />
-              Las partes siguen con el cultivo y el sistema de riego de {lote.name} (la superficie regada se vuelve a cargar)
+              Las partes siguen con el cultivo, el sistema de riego y la cubierta de {lote.name} (la superficie regada se vuelve a cargar)
             </label>
           </div>
         </Tarjeta>

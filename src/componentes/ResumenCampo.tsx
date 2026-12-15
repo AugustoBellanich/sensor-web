@@ -148,7 +148,8 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
           <p className="text-xs text-texto-3">
             Campaña del {r.season.start.split("-").reverse().join("/")} al{" "}
             {new Date(new Date(`${r.season.end}T12:00:00`).getTime() - 86400e3).toISOString().slice(0, 10).split("-").reverse().join("/")}. Cada lote,
-            con su forma, cultivo y riego al {r.season.reference_date.split("-").reverse().join("/")} (o al día antes de terminar). La edad
+            con su forma, cultivo y riego al {r.season.reference_date.split("-").reverse().join("/")} (o al día antes de terminar).
+            {r.by_cover?.length ? " La cubierta es la última que tuvo en la campaña, aunque ya se haya sacado." : ""} La edad
             cuenta desde el año de implantación hasta el inicio de la campaña. El mes de inicio se cambia en Editar.
           </p>
         </div>

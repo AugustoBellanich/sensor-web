@@ -118,6 +118,7 @@ function Formulario({
                   onClick={() => {
                     setTipo(t);
                     setLluvias(null);
+                    setError(null);
                   }}
                   aria-pressed={tipo === t}
                   className={`h-8 rounded-full border px-3 text-[13px] transition-colors ${tipo === t ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`}
@@ -151,6 +152,7 @@ function Formulario({
                 onChange={(e) => {
                   setDesde(e.target.value);
                   setLluvias(null);
+                  setError(null);
                 }}
                 ayuda={
                   vigente
@@ -168,8 +170,9 @@ function Formulario({
             <Tarjeta titulo="Lluvias ya cargadas">
               <p className="text-[13px] text-texto-2">
                 Hay {lluvias.cantidad === 1 ? "una lluvia cargada" : `${lluvias.cantidad} lluvias cargadas`} desde esa
-                fecha ({lluvias.dias}). Bajo esta cubierta no cuentan: se anulan con el motivo «Lote bajo cubierta» y
-                quedan en el historial.
+                fecha ({lluvias.dias}). Bajo esta cubierta{" "}
+                {lluvias.cantidad === 1 ? "no cuenta: se anula" : "no cuentan: se anulan"} con el motivo «Lote bajo
+                cubierta» y {lluvias.cantidad === 1 ? "queda" : "quedan"} en el historial.
               </p>
               <div className="mt-3 flex gap-2">
                 <Boton type="button" cargando={guardando} onClick={() => void guardar(null, true)}>

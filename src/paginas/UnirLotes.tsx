@@ -131,7 +131,7 @@ function Editor({ campo }: { campo: DetalleCampo }) {
             />
             <div className="flex flex-col gap-2">
               <label htmlFor="copiar" className="text-xs font-bold tracking-wider text-texto uppercase">
-                Cultivo y riego
+                Cultivo, riego y cubierta
               </label>
               <select
                 id="copiar"

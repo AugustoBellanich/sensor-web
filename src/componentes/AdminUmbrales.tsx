@@ -62,7 +62,9 @@ function FilaUmbral({ u, alGuardar }: { u: Umbral; alGuardar: () => void }) {
         Por defecto: {String(UMBRALES_DEFECTO[u.key]).replace(".", ",")} {u.unit}
       </p>
       {u.source ? <p className="text-xs text-texto-3">Fuente del valor por defecto: {u.source}</p> : null}
-      <p className="text-xs text-texto-3">Último cambio: {fecha(u.updated_at)}</p>
+      <p className="text-xs text-texto-3">
+        {u.updated_by ? `Último cambio: ${fecha(u.updated_at)}` : "Sin cambios desde el valor por defecto."}
+      </p>
       {error ? (
         <div className="mt-2">
           <Aviso mensaje={error} />

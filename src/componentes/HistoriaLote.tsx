@@ -76,7 +76,7 @@ export function HistoriaLote({ campo, lote, puedeEditar }: { campo: string; lote
         <div className="mt-3 flex flex-col gap-3 rounded-lg border border-linea bg-fondo p-3">
           <p className="text-[13px] text-texto-2">
             Para un lote que dejó de existir (se arrancó, se dejó de cultivar, pasó a ser parte de otro). Desde esa fecha se
-            cierran su forma, su cultivo y su riego, y sale de la lista de lotes; sus datos siguen en las campañas en que
+            cierran su forma, su cultivo, su riego y su cubierta, y sale de la lista de lotes; sus datos siguen en las campañas en que
             existió. Si fue un error de carga, se reabre desde Lotes anteriores.
           </p>
           <Campo etiqueta="Terminó el" type="date" value={fecha} max={fechaArgHoy()} onChange={(e) => setFecha(e.target.value)} />
