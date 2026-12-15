@@ -7,7 +7,8 @@ import { useCallback, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ImportarPoligono } from "@/componentes/ImportarPoligono";
-import { aLatLng, BotonesEsquinas, MapaDibujo } from "@/componentes/MapaDibujo";
+import { FormaLote } from "@/componentes/FormaLote";
+import { aLatLng, MapaDibujo } from "@/componentes/MapaDibujo";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Aviso, Boton, Campo, Cargando, Tarjeta, Titulo } from "@/componentes/ui";
 import { anillo, detalleCampo, textoHa, type DetalleCampo, type Lote } from "@/datos/campos";
@@ -15,6 +16,7 @@ import { aGeoJson, areaHa, dentro, desdeGeoJson, seCruza, type Punto } from "@/d
 import { dividirLote, type Division } from "@/datos/lotes";
 import { fechaArgHoy } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
+import { useForma } from "@/datos/useForma";
 import { referenciasDelCampo } from "@/paginas/DibujarLote";
 import { AvisoUnidades } from "@/componentes/AvisoUnidades";
 
@@ -59,7 +61,8 @@ type Parte = { nombre: string; puntos: Punto[] };
 function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
   const navegar = useNavigate();
   const [partes, setPartes] = useState<Parte[]>([]);
-  const [puntos, setPuntos] = useState<Punto[]>([]);
+  const forma = useForma();
+  const { puntos } = forma;
   const [elegido, setElegido] = useState<number | null>(null);
   const [nombre, setNombre] = useState(`${lote.name} A`);
   const [desde, setDesde] = useState(fechaArgHoy());
@@ -82,11 +85,11 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
 
   function agregar() {
     setError(null);
-    if (puntos.length < 3) return setError("Marcá al menos tres esquinas de la parte.");
+    if (puntos.length < 3) return setError("Falta dibujar la parte.");
     if (cruzado) return setError("Dos lados se cruzan: mové o borrá una esquina.");
     if (!nombre.trim()) return setError("Poné un nombre a la parte.");
     setPartes((x) => [...x, { nombre: nombre.trim(), puntos }]);
-    setPuntos([]);
+    forma.vaciar();
     setElegido(null);
     setNombre(`${lote.name} ${letra(partes.length + 1)}`);
   }
@@ -130,7 +133,8 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
       <div className="min-w-0 flex-[3_1_560px]">
         <MapaDibujo
           puntos={puntos}
-          alCambiar={setPuntos}
+          alCambiar={forma.setEsquinas}
+          circulo={forma.modo === "circulo" ? { valor: forma.circulo, alCambiar: forma.setCirculo } : undefined}
           elegido={elegido}
           alElegir={setElegido}
           referencias={[
@@ -178,13 +182,13 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
         </Tarjeta>
         <Tarjeta titulo="Parte nueva" derecha={<span className="text-xs text-texto-3">{textoHa(areaHa(puntos))}</span>}>
           <div className="flex flex-col gap-3">
-            <BotonesEsquinas puntos={puntos} alCambiar={setPuntos} elegido={elegido} alElegir={setElegido} />
+            <FormaLote forma={forma} elegido={elegido} alElegir={setElegido} />
             <Boton
               type="button"
               variante="secundario"
               icono={Copy}
               onClick={() => {
-                setPuntos(base);
+                forma.cargar(base);
                 setElegido(null);
               }}
             >
@@ -200,7 +204,7 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
         <ImportarPoligono
           deshabilitado={guardando}
           alCargar={(nuevos) => {
-            setPuntos(nuevos);
+            forma.cargar(nuevos);
             setElegido(null);
             setVez((v) => v + 1);
           }}

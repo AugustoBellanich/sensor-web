@@ -1,6 +1,6 @@
 // Dibujar sobre el mapa satelital (D-34), como en la app: un lote nuevo, redibujar un lote o el
 // perímetro del campo (?perimetro=1). Un clic agrega una esquina; arrastrar una esquina la mueve;
-// clic en una esquina la elige para borrarla. A la derecha, la superficie, los avisos (lotes que se
+// clic en una esquina la elige para borrarla. También como círculo o sector, para pivotes (D-152). A la derecha, la superficie, los avisos (lotes que se
 // pisan, sitios afuera; R52) y lo que se guarda: el lote lleva nombre y desde cuándo vale la forma (la
 // anterior queda en el historial, o se reemplaza si es una corrección del dibujo); el perímetro no
 // lleva historial. Un archivo con varios polígonos puede crear todos los lotes de una vez (D-145).
@@ -10,7 +10,8 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { AvisosForma } from "@/componentes/AvisosForma";
 import { ImportarPoligono } from "@/componentes/ImportarPoligono";
-import { aLatLng, BotonesEsquinas, MapaDibujo, type Referencia } from "@/componentes/MapaDibujo";
+import { FormaLote } from "@/componentes/FormaLote";
+import { aLatLng, MapaDibujo, type Referencia } from "@/componentes/MapaDibujo";
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
   Aviso,
@@ -36,7 +37,9 @@ import { fechaHoraArg } from "@/datos/grafico";
 import type { PoligonoImportado } from "@/datos/importarPoligono";
 import { avisosForma, crearLotes, revisarForma } from "@/datos/lotes";
 import { fechaArgHoy } from "@/datos/riego";
+import { textoNumero } from "@/datos/circulo";
 import { useConsulta } from "@/datos/useConsulta";
+import { useForma } from "@/datos/useForma";
 
 const fecha = (t: string) =>
   fechaHoraArg(t).slice(0, 10).split("-").reverse().join("/");
@@ -84,11 +87,8 @@ export function DibujarLote() {
         ) : null}
         {k && k.can_edit && (!loteId || lote) ? (
           <>
-            <Titulo
-              titulo={titulo}
-              datos="Clic en el mapa: agrega una esquina. Arrastrar una esquina: la mueve. Clic en una esquina: la elige para borrarla."
-            />
-            <Editor campo={k} loteId={loteId} esPerimetro={esPerimetro} />
+            <Titulo titulo={titulo} />
+            <Editor key={loteId ?? "nuevo"} campo={k} loteId={loteId} esPerimetro={esPerimetro} />
           </>
         ) : null}
       </Contenido>
@@ -132,9 +132,8 @@ function Editor({
   const lote = loteId
     ? (campo.plots.find((l) => l.id === loteId) ?? null)
     : null;
-  const [puntos, setPuntos] = useState<Punto[]>(() =>
-    desdeGeoJson(esPerimetro ? campo.boundary : lote?.boundary),
-  );
+  const forma = useForma(() => desdeGeoJson(esPerimetro ? campo.boundary : lote?.boundary));
+  const { puntos } = forma;
   const [elegido, setElegido] = useState<number | null>(null);
   const [nombre, setNombre] = useState(lote?.name ?? "");
   const [tipo, setTipo] = useState<"cambio" | "correccion">("cambio");
@@ -173,13 +172,14 @@ function Editor({
 
   async function guardar() {
     setError(null);
-    if (puntos.length < 3) return setError("Marcá al menos tres esquinas.");
+    if (puntos.length < 3)
+      return setError(forma.modo === "circulo" ? "Marcá el centro y el borde del círculo." : "Marcá al menos tres esquinas.");
     if (cruzado)
       return setError("Dos lados se cruzan: mové o borrá una esquina.");
     setGuardando(true);
-    const forma = aGeoJson(puntos);
+    const borde = aGeoJson(puntos);
     if (esPerimetro) {
-      const r = await perimetroCampo(campo.id, forma);
+      const r = await perimetroCampo(campo.id, borde);
       setGuardando(false);
       if (!r.ok) return setError(r.mensaje);
       return navegar(`/campo/${campo.id}/editar`);
@@ -197,12 +197,12 @@ function Editor({
         setGuardando(false);
         return setError("Elegí una fecha válida.");
       }
-      const r = await redibujarLote(lote.id, forma, f);
+      const r = await redibujarLote(lote.id, borde, f);
       setGuardando(false);
       if (!r.ok) return setError(r.mensaje);
       return navegar(`/campo/${campo.id}/lote/${lote.id}`);
     }
-    const r = await crearLote(campo.id, nombre, forma, desde, idNuevo);
+    const r = await crearLote(campo.id, nombre, borde, desde, idNuevo);
     setGuardando(false);
     if (!r.ok) return setError(r.mensaje);
     navegar(`/campo/${campo.id}/lote/${r.id}`);
@@ -221,7 +221,8 @@ function Editor({
       <div className="min-w-0 flex-[3_1_560px]">
         <MapaDibujo
           puntos={puntos}
-          alCambiar={setPuntos}
+          alCambiar={forma.setEsquinas}
+          circulo={forma.modo === "circulo" ? { valor: forma.circulo, alCambiar: forma.setCirculo } : undefined}
           elegido={elegido}
           alElegir={setElegido}
           referencias={esPerimetro ? referenciasDelCampo(campo, [], false) : referenciasDelCampo(campo, loteId ? [loteId] : [])}
@@ -234,11 +235,17 @@ function Editor({
           titulo={textoHa(area)}
           derecha={
             <span className="text-xs text-texto-3">
-              {puntos.length === 1 ? "1 esquina" : `${puntos.length} esquinas`}
+              {forma.modo === "circulo"
+                ? forma.circulo.radio == null
+                  ? "círculo"
+                  : `radio ${textoNumero(forma.circulo.radio)} m`
+                : puntos.length === 1
+                  ? "1 esquina"
+                  : `${puntos.length} esquinas`}
             </span>
           }
         >
-          <BotonesEsquinas puntos={puntos} alCambiar={setPuntos} elegido={elegido} alElegir={setElegido} />
+          <FormaLote forma={forma} elegido={elegido} alElegir={setElegido} />
           {cruzado ? (
             <div className="mt-3">
               <Aviso mensaje="Dos lados se cruzan: la base no lo acepta. Mové o borrá una esquina." />
@@ -269,7 +276,7 @@ function Editor({
         <ImportarPoligono
           deshabilitado={guardando}
           alCargar={(nuevos, origen) => {
-            setPuntos(nuevos);
+            forma.cargar(nuevos);
             setElegido(null);
             setCargado((c) => ({ origen, vez: (c?.vez ?? 0) + 1, esquinas: nuevos.length }));
           }}
