@@ -24,6 +24,7 @@ import {
   type PoligonoMapa,
   type PuntoMapa,
 } from "@/componentes/MapaCampo";
+import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Archivados } from "@/componentes/Archivados";
@@ -58,6 +59,7 @@ import { fraseResumen, nivel, ordenar, resumen, saludRed } from "@/datos/salud";
 import { infoSitio, type InfoSitio } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { NOMBRE_TIPO_CUBIERTA } from "@/datos/cubierta";
+import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
@@ -179,8 +181,11 @@ export function Campo() {
         miembros: m.miembros,
         info,
         error: d.error ?? h.error,
+        incompleto: !!m.error || infos.some((x) => x.error),
       };
     }, [id]),
+    `campo:${id}`,
+    VIGENCIA.listas,
   );
   const k = c.datos?.campo ?? null;
   useGuia("campo", !!k);
@@ -271,7 +276,7 @@ export function Campo() {
         ) : null}
       </Barra>
       <Contenido>
-        <Aviso mensaje={c.error} />
+        <AvisoLectura consultas={[c]} />
         {c.cargando && !k ? <Cargando texto="Leyendo el campo…" /> : null}
         {!c.cargando && !k && !c.error ? (
           <Aviso

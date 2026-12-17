@@ -50,6 +50,7 @@ export function Receptor({ id }: { id: string }) {
     }, [id, periodo, dias]),
   );
   const d = c.datos;
+  const leido = !!d && !c.fallo; // si falló, "—": no son cero envíos
   const e = d?.estado ?? null;
   const tiempos = useMemo(() => (d?.horas ?? []).map((h) => Date.parse(h.t)), [d]);
   const t = useMemo(() => {
@@ -102,12 +103,12 @@ export function Receptor({ id }: { id: string }) {
               ) : null}
               <RecepcionLora e={e} />
             </>
-          ) : d ? (
+          ) : d && !c.error ? (
             <p className="text-[13px] text-texto-2">Sin estado recibido.</p>
           ) : null}
         </Tarjeta>
-        <Tarjeta titulo={`Sensores recibidos (${d?.sensores.length ?? 0})`}>
-          {d && !d.sensores.length ? <p className="text-[13px] text-texto-2">Sin sensores recibidos recientemente.</p> : null}
+        <Tarjeta titulo={leido ? `Sensores recibidos (${d.sensores.length})` : "Sensores recibidos"}>
+          {d && !c.error && !d.sensores.length ? <p className="text-[13px] text-texto-2">Sin sensores recibidos recientemente.</p> : null}
           {(d?.sensores ?? []).map((s) => (
             <div key={s.device_id} className="flex items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
               <span className="min-w-0 flex-1">
@@ -135,10 +136,10 @@ export function Receptor({ id }: { id: string }) {
         </div>
         <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-white px-1 py-3.5">
           <h2 className="self-center px-3.5 text-[13px] font-semibold text-tinta">Envíos a la base</h2>
-          <Numero icono={Activity} titulo="Envíos" valor={t.envios} />
-          <Numero icono={TriangleAlert} titulo="Con error" valor={t.errores} alerta={t.errores > 0} />
-          <Numero icono={CloudUpload} titulo="Lecturas nuevas" valor={t.insertadas} />
-          <Numero icono={Copy} titulo="Repetidas" valor={t.duplicadas} />
+          <Numero icono={Activity} titulo="Envíos" valor={leido ? t.envios : null} />
+          <Numero icono={TriangleAlert} titulo="Con error" valor={leido ? t.errores : null} alerta={t.errores > 0} />
+          <Numero icono={CloudUpload} titulo="Lecturas nuevas" valor={leido ? t.insertadas : null} />
+          <Numero icono={Copy} titulo="Repetidas" valor={leido ? t.duplicadas : null} />
         </section>
         {d?.r ? (
           <>
@@ -173,7 +174,7 @@ export function Receptor({ id }: { id: string }) {
           </>
         ) : null}
         <Tarjeta titulo="Últimos envíos" sinRelleno>
-          {d && !d.envios.length ? <p className="px-[18px] pb-4 text-[13px] text-texto-2">Sin envíos registrados.</p> : null}
+          {d && !c.error && !d.envios.length ? <p className="px-[18px] pb-4 text-[13px] text-texto-2">Sin envíos registrados.</p> : null}
           {d?.envios.length ? (
             <div className="relative overflow-x-auto">
               <table className="w-full min-w-[640px] text-[13px]">
@@ -252,14 +253,14 @@ function Celda({ icono: Icono, titulo, valor, nota, alerta }: { icono: LucideIco
   );
 }
 
-function Numero({ icono: Icono, titulo, valor, alerta }: { icono: LucideIcon; titulo: string; valor: number; alerta?: boolean }) {
+function Numero({ icono: Icono, titulo, valor, alerta }: { icono: LucideIcon; titulo: string; valor: number | null; alerta?: boolean }) {
   return (
     <div className="flex min-w-[120px] flex-[1_1_120px] flex-col border-l border-separador px-4">
       <span className="inline-flex items-center gap-1.5 text-xs text-texto-3">
         <Icono size={14} strokeWidth={1.9} className={`shrink-0 ${alerta ? "text-error" : "text-[#7c3aed]"}`} aria-hidden />
         {titulo}
       </span>
-      <span className={`text-[17px] font-semibold ${alerta ? "text-error" : "text-tinta"}`}>{valor.toLocaleString("es-AR")}</span>
+      <span className={`text-[17px] font-semibold ${alerta ? "text-error" : "text-tinta"}`}>{valor?.toLocaleString("es-AR") ?? "—"}</span>
     </div>
   );
 }

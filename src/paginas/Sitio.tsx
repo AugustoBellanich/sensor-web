@@ -30,6 +30,7 @@ import {
   type ClaveIndice,
 } from "@/componentes/Indice";
 import { useGuia } from "@/componentes/Guia";
+import { AvisoLectura, HoraLectura } from "@/componentes/Lectura";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Medidor } from "@/componentes/Medidor";
 import { Receptor } from "@/componentes/Receptor";
@@ -48,6 +49,7 @@ import {
   estadoHidrico,
   fraseSobreCC,
   horas,
+  hoyConUltima,
   num,
   referencias,
   resumenClima,
@@ -59,9 +61,11 @@ import {
   type Referencias,
   type Unidad,
 } from "@/datos/agro";
+import { VIGENCIA, vigenciaPeriodo } from "@/datos/cache";
 import { aliasPropio, familiaDeModelo } from "@/datos/familias";
 import {
   fechaHoraArg,
+  hoyArgentina,
   PERIODOS,
   rango,
   textoIntervalo,
@@ -112,19 +116,24 @@ const diaArg = (t: number) => fechaHoraArg(t).slice(0, 10);
 const fecha = (t: string) =>
   fechaHoraArg(t).slice(0, 10).split("-").reverse().join("/");
 
+/** Qué parte del período no se pudo leer, con su mensaje. */
+type Falla = { serie: string | null; dias: string | null; agua: string | null };
+
 export function Sitio() {
   const { id = "" } = useParams();
-  const c = useConsulta(useCallback(() => infoSitio(id), [id]));
+  const c = useConsulta(useCallback(() => infoSitio(id), [id]), `sitio:${id}`, VIGENCIA.ahora);
   const info = c.datos?.info ?? null;
   const [periodo, setPeriodo] = useState<Periodo>("7d");
   const [dias, setDias] = useState<Dias | null>(null);
   const primero = info
     ? ([info.b01?.first, info.c01?.first].filter(Boolean).sort()[0] ?? null)
     : null;
+  // Solo "Todo" necesita saber desde cuándo hay datos: así los demás no se piden dos veces al abrir.
+  const inicio = periodo === "todo" ? primero : null;
   const conSuelo = !!info?.b01;
 
   const cargarPeriodo = useCallback(async () => {
-    const r = rango(periodo, Date.now(), primero, dias);
+    const r = rango(periodo, Date.now(), inicio, dias);
     if (!r)
       return {
         b01: [] as PuntoSerie[],
@@ -133,40 +142,49 @@ export function Sitio() {
         senal: [] as PuntoSenal[],
         dias: [] as Dia[],
         agua: [] as AguaSitio[],
+        falla: { serie: null, dias: null, agua: null } as Falla,
         error: null,
+        incompleto: true,
         r: null,
       };
     const [s, d, w, k, sl] = await Promise.all([
       serieSitio(id, r.desde, r.hasta, r.intervalo),
       diarioSitio(id, diaArg(r.desde), diaArg(r.hasta)),
-      conSuelo
-        ? aguaSitio(id, r.desde, r.hasta)
-        : Promise.resolve({ eventos: [] as AguaSitio[], error: null }),
+      aguaSitio(id, r.desde, r.hasta),
       serieCarcasa(id, r.desde, r.hasta, r.intervalo),
       serieSenal(id, r.desde, r.hasta, r.intervalo),
     ]);
     return {
       b01: s.b01,
       c01: s.c01,
-      carcasa: k,
-      senal: sl,
+      carcasa: k ?? [],
+      senal: sl ?? [],
       dias: d.dias,
       agua: w.eventos,
+      falla: { serie: s.error, dias: d.error, agua: w.error } as Falla,
       error: s.error ?? d.error ?? w.error,
+      incompleto: !k || !sl,
       r,
     };
-  }, [id, periodo, dias, primero, conSuelo]);
-  const s = useConsulta(cargarPeriodo);
+  }, [id, periodo, dias, inicio]);
+  const hoyArg = hoyArgentina();
+  const s = useConsulta(
+    cargarPeriodo,
+    `sitio:${id}:${periodo}${periodo === "fechas" && dias ? `:${dias.desde}:${dias.hasta}` : ""}`,
+    vigenciaPeriodo(periodo, dias ? [dias.desde, dias.hasta].sort()[1] : null, hoyArg),
+  );
   const r = s.datos?.r ?? null;
   const hayDatos = !!(info?.b01 || info?.c01);
   useGuia("sitio", hayDatos && !!s.datos);
   const d = info?.device ?? null;
   const familia = d ? familiaDeModelo(d.type) : null;
   const ultimo = info?.last_b01 ?? info?.last_c01 ?? null;
-  const hoy =
-    (s.datos?.dias ?? []).find(
-      (x) => x.family === "C01" && r && x.dia === diaArg(r.hasta),
-    ) ?? null;
+  const ultimoAire = info?.last_c01 ?? null;
+  const hoy = hoyConUltima(
+    (s.datos?.dias ?? []).find((x) => x.family === "C01" && x.dia === hoyArg) ?? null,
+    ultimoAire,
+    !!ultimoAire && diaArg(Date.parse(ultimoAire.t)) === hoyArg,
+  );
 
   return (
     <>
@@ -204,10 +222,10 @@ export function Sitio() {
             Equipo
           </Link>
         ) : null}
-        {info && hayDatos ? <Descarga info={info} r={r} /> : null}
+        {info && hayDatos ? <Descarga info={info} rangoActual={() => rango(periodo, Date.now(), primero, dias)} /> : null}
       </Barra>
       <Contenido>
-        <Aviso mensaje={c.error ?? s.error} />
+        <AvisoLectura consultas={[c, s]} />
         {c.cargando && !info ? <Cargando texto="Leyendo el sitio…" /> : null}
         {!c.cargando && !info && !c.error ? (
           <Aviso
@@ -309,8 +327,9 @@ export function Sitio() {
                     Actualizando el período…
                   </span>
                 ) : r ? (
-                  <span className="text-xs text-texto-3">
+                  <span className="inline-flex flex-wrap items-center gap-x-3 text-xs text-texto-3">
                     Promedios cada {textoIntervalo(r.intervalo)}
+                    <HoraLectura consultas={[s, c]} />
                   </span>
                 ) : null}
               </div>
@@ -322,9 +341,14 @@ export function Sitio() {
                   <Periodo
                     dias={s.datos.dias}
                     suelo={conSuelo}
-                    agua={s.datos.agua}
+                    agua={s.datos.falla.agua ? null : s.datos.agua}
                   />
-                  {info.b01 ? (
+                  {s.datos.falla.serie ? (
+                    <Tarjeta>
+                      <p className="text-[13px] text-texto-2">No se pudieron leer los gráficos del período.</p>
+                    </Tarjeta>
+                  ) : null}
+                  {info.b01 && !s.datos.falla.serie ? (
                     <Suelo
                       info={info}
                       serie={s.datos.b01}
@@ -334,7 +358,7 @@ export function Sitio() {
                       intervalo={r.intervalo}
                     />
                   ) : null}
-                  {info.c01 ? (
+                  {info.c01 && !s.datos.falla.serie ? (
                     <Aire
                       serie={s.datos.c01}
                       desde={r.desde}
@@ -378,28 +402,30 @@ export function Sitio() {
                       <GraficoSenal puntos={s.datos.senal} desde={r.desde} hasta={r.hasta} intervalo={r.intervalo} />
                     </Tarjeta>
                   ) : null}
-                  <Tarjeta>
-                    <Grafico
-                      titulo="Batería"
-                      unidad="%"
-                      alto={110}
-                      tiempos={(conSuelo ? s.datos.b01 : s.datos.c01).map((p) =>
-                        Date.parse(p.t),
-                      )}
-                      series={[
-                        {
-                          nombre: "Batería",
-                          color: "#64748b",
-                          valores: (conSuelo ? s.datos.b01 : s.datos.c01).map(
-                            (p) => p.battery_pct,
-                          ),
-                        },
-                      ]}
-                      desde={r.desde}
-                      hasta={r.hasta}
-                      intervaloS={r.intervalo}
-                    />
-                  </Tarjeta>
+                  {s.datos.falla.serie ? null : (
+                    <Tarjeta>
+                      <Grafico
+                        titulo="Batería"
+                        unidad="%"
+                        alto={110}
+                        tiempos={(conSuelo ? s.datos.b01 : s.datos.c01).map((p) =>
+                          Date.parse(p.t),
+                        )}
+                        series={[
+                          {
+                            nombre: "Batería",
+                            color: "#64748b",
+                            valores: (conSuelo ? s.datos.b01 : s.datos.c01).map(
+                              (p) => p.battery_pct,
+                            ),
+                          },
+                        ]}
+                        desde={r.desde}
+                        hasta={r.hasta}
+                        intervaloS={r.intervalo}
+                      />
+                    </Tarjeta>
+                  )}
                 </div>
               ) : (
                 <Tarjeta>
@@ -466,14 +492,16 @@ function GraficoSenal({ puntos, desde, hasta, intervalo }: { puntos: PuntoSenal[
 
 function Descarga({
   info,
-  r,
+  rangoActual,
 }: {
   info: InfoSitio;
-  r: { desde: number; hasta: number } | null;
+  /** Se calcula al tocar: los gráficos pueden ser de hace unos minutos y la descarga llega hasta ahora. */
+  rangoActual: () => { desde: number; hasta: number } | null;
 }) {
   const [bajando, setBajando] = useState<Formato | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
   async function bajar(formato: Formato) {
+    const r = rangoActual();
     if (!r) return;
     setBajando(formato);
     setMensaje(null);
@@ -491,7 +519,7 @@ function Descarga({
       <span data-guia="descarga" className="inline-flex overflow-hidden rounded-lg border border-linea bg-white">
         <button
           type="button"
-          disabled={!r || !!bajando}
+          disabled={!!bajando}
           onClick={() => void bajar("xlsx")}
           title="Planilla de cálculo (.xlsx): se abre en Excel, Google Sheets o LibreOffice"
           className="inline-flex h-[32px] items-center gap-1.5 px-3 text-[13px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta disabled:opacity-50"
@@ -510,7 +538,7 @@ function Descarga({
         </button>
         <button
           type="button"
-          disabled={!r || !!bajando}
+          disabled={!!bajando}
           onClick={() => void bajar("csv")}
           title="CSV (texto separado por comas), para R, Python u otros programas"
           className="inline-flex h-[32px] items-center gap-1 border-l border-linea px-2.5 text-[12px] font-medium text-texto-3 hover:bg-fondo hover:text-tinta disabled:opacity-50"
@@ -1048,7 +1076,8 @@ function Periodo({
 }: {
   dias: Dia[];
   suelo: boolean;
-  agua: AguaSitio[];
+  /** null: no se pudo leer (no es "cero riegos"). */
+  agua: AguaSitio[] | null;
 }) {
   const celdas: {
     que: ClaveIndice;
@@ -1059,27 +1088,27 @@ function Periodo({
   }[] = [];
   if (suelo) {
     const rs = resumenSuelo(dias);
-    const riegos = agua.filter((a) => a.kind === "riego");
-    const lluvias = agua.filter((a) => a.kind === "lluvia");
+    const riegos = agua?.filter((a) => a.kind === "riego");
+    const lluvias = agua?.filter((a) => a.kind === "lluvia");
     const suma = (l: AguaSitio[]) =>
       `${Math.round(l.reduce((s, a) => s + (a.gross_mm ?? 0), 0))} mm`;
     celdas.push({
       que: "riego",
       titulo: "Riegos cargados",
-      valor: String(riegos.length),
-      nota: riegos.length ? suma(riegos) : undefined,
+      valor: riegos ? String(riegos.length) : "—",
+      nota: riegos?.length ? suma(riegos) : undefined,
     });
     celdas.push({
       que: "lluvia",
       titulo: "Lluvias cargadas",
-      valor: String(lluvias.length),
-      nota: lluvias.length ? suma(lluvias) : undefined,
+      valor: lluvias ? String(lluvias.length) : "—",
+      nota: lluvias?.length ? suma(lluvias) : undefined,
     });
     celdas.push({
       que: "tempSuelo",
       titulo: "Temp. del suelo",
       valor: `${num(rs.media)} °C`,
-      nota: `promedio de ${rs.dias} ${rs.dias === 1 ? "día" : "días"}`,
+      nota: rs.dias ? `promedio de ${rs.dias} ${rs.dias === 1 ? "día" : "días"}` : undefined,
     });
     celdas.push({
       que: "amplitud",
@@ -1098,14 +1127,14 @@ function Periodo({
     celdas.push({
       que: "horasFrio",
       titulo: "Horas de frío",
-      valor: horas(rc.frio),
+      valor: rc.frio == null ? "—" : horas(rc.frio),
       nota: "≤ 7,2 °C",
       ayuda: AYUDA.horasFrio,
     });
     celdas.push({
       que: "horasHelada",
       titulo: "Horas de helada",
-      valor: horas(rc.helada),
+      valor: rc.helada == null ? "—" : horas(rc.helada),
       nota: "≤ 0 °C",
       ayuda: AYUDA.horasHelada,
     });

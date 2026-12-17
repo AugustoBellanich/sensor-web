@@ -5,6 +5,8 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // Cada versión publicada empieza con la caché de datos vacía (src/datos/cache.ts).
+  define: { __COMPILACION__: JSON.stringify(Date.now().toString(36)) },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   test: {
     include: ["src/**/*.test.ts"],

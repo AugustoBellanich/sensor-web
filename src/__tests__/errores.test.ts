@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AuthError } from "@supabase/supabase-js";
 
-import { codigoCompleto, correoValido, limpiarCodigo, mensajeDeError } from "@/datos/errores";
+import { codigoCompleto, correoValido, limpiarCodigo, mensajeBase, mensajeDeError } from "@/datos/errores";
 
 describe("mensajeDeError", () => {
   it("traduce los códigos de Supabase", () => {
@@ -13,6 +13,13 @@ describe("mensajeDeError", () => {
   });
   it("sin error", () => {
     expect(mensajeDeError(null)).toMatch(/inesperado/);
+  });
+});
+
+describe("mensajeBase", () => {
+  it("un corte por tiempo dice qué hacer, en español", () => {
+    expect(mensajeBase("canceling statement due to statement timeout")).toMatch(/tardó demasiado.*Volvé a intentar/);
+    expect(mensajeBase("Timed out acquiring connection from connection pool.")).toMatch(/ocupada/);
   });
 });
 

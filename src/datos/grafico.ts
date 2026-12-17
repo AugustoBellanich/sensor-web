@@ -222,3 +222,12 @@ export function marcasTiempo(desde: number, hasta: number, cuantas = 4): number[
   for (let t = primera; t <= hasta; t += paso) marcas.push(t);
   return marcas;
 }
+
+/** "14:05", o "16/12 14:05" si no es de hoy. */
+export function horaDe(t: number, ahora = Date.now()): string {
+  const [dia, hora] = [fechaHoraArg(t).slice(0, 10), fechaHoraArg(t).slice(11, 16)];
+  return dia === fechaHoraArg(ahora).slice(0, 10) ? hora : `${dia.slice(8, 10)}/${dia.slice(5, 7)} ${hora}`;
+}
+
+/** El día de hoy en hora argentina, "AAAA-MM-DD". */
+export const hoyArgentina = (): string => fechaHoraArg(Date.now()).slice(0, 10);

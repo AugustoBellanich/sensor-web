@@ -4,16 +4,18 @@ import { ChevronRight, MapPin, Plus } from "lucide-react";
 import { Link } from "react-router";
 
 import { CamposArchivados } from "@/componentes/Archivados";
+import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
-import { Aviso, Cargando, Titulo } from "@/componentes/ui";
+import { Cargando, Titulo } from "@/componentes/ui";
 import { misCampos, textoHa, type Campo } from "@/datos/campos";
+import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 
 const ROL = { owner: "Dueño", editor: "Editor", viewer: "Solo ver" } as const;
 
 export function Campos() {
-  const c = useConsulta(misCampos);
+  const c = useConsulta(misCampos, "campos", VIGENCIA.listas);
   useGuia("campos", !!c.datos);
   const campos = c.datos?.campos ?? [];
   return (
@@ -33,7 +35,7 @@ export function Campos() {
           titulo="Campos"
           datos="Tus campos con sus lotes, sitios y equipos."
         />
-        <Aviso mensaje={c.error} />
+        <AvisoLectura consultas={[c]} />
         {c.cargando ? <Cargando texto="Leyendo los campos…" /> : null}
         {!c.cargando && !campos.length && !c.error ? (
           <p className="text-[13px] text-texto-2">

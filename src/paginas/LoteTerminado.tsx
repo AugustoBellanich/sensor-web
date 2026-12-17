@@ -114,7 +114,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
           <Tarjeta titulo="Riegos y lluvias (dos años antes del fin)">
             {agua.cargando ? <Cargando /> : null}
             <Aviso mensaje={agua.error} />
-            {!agua.cargando && !eventos.length ? (
+            {!agua.cargando && !agua.error && !eventos.length ? (
               <p className="text-[13px] text-texto-2">Sin riegos ni lluvias cargados.</p>
             ) : null}
             {eventos.map((e) => {

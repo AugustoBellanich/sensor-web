@@ -194,7 +194,7 @@ function Usuarios() {
       <Tarjeta sinRelleno className="min-w-0 flex-[3_1_620px]">
         <div className="flex flex-wrap items-center justify-between gap-3 px-[18px] py-3.5">
           <span className="text-[13px] text-texto-2">
-            {lista.length === 1 ? "1 usuario" : `${lista.length} usuarios`}
+            {!c.datos || c.fallo ? null : lista.length === 1 ? "1 usuario" : `${lista.length} usuarios`}
           </span>
           <Buscador
             valor={busqueda}
@@ -503,6 +503,7 @@ function Redes() {
       );
   }, [equipos]);
   const total = resumen(equipos);
+  const sinDatos = !c.datos || c.fallo;
   const conProblemas = ordenar(equipos).filter(
     (e) => nivel(e) === "aviso" || nivel(e) === "grave",
   );
@@ -514,12 +515,12 @@ function Redes() {
         <h2 className="self-center px-3.5 text-[13px] font-semibold text-tinta">
           Todas las redes
         </h2>
-        <Numero titulo="Campos" valor={campos.filter((x) => x.id).length} />
-        <Numero titulo="Receptores" valor={total.gateways} />
-        <Numero titulo="Sensores" valor={total.sensores} />
+        <Numero titulo="Campos" valor={sinDatos ? null : campos.filter((x) => x.id).length} />
+        <Numero titulo="Receptores" valor={sinDatos ? null : total.gateways} />
+        <Numero titulo="Sensores" valor={sinDatos ? null : total.sensores} />
         <Numero
           titulo="Con problemas"
-          valor={total.problemas}
+          valor={sinDatos ? null : total.problemas}
           color={
             total.graves
               ? COLOR_NIVEL.grave
@@ -582,10 +583,10 @@ function Redes() {
           })}
         </Tarjeta>
         <Tarjeta
-          titulo={`Equipos con problemas (${conProblemas.length})`}
+          titulo={sinDatos ? "Equipos con problemas" : `Equipos con problemas (${conProblemas.length})`}
           className="min-w-0 flex-[3_1_560px]"
         >
-          {c.datos && !conProblemas.length ? (
+          {c.datos && !c.error && !conProblemas.length ? (
             <p className="text-[13px] text-texto-2">
               Todos los equipos están bien.
             </p>
@@ -629,7 +630,7 @@ function Numero({
   color,
 }: {
   titulo: string;
-  valor: number;
+  valor: number | null; // null: no se pudo leer
   color?: string;
 }) {
   return (
@@ -639,7 +640,7 @@ function Numero({
         className="text-[17px] font-semibold text-tinta"
         style={color ? { color } : undefined}
       >
-        {valor.toLocaleString("es-AR")}
+        {valor == null ? "—" : valor.toLocaleString("es-AR")}
       </span>
     </div>
   );
@@ -702,7 +703,7 @@ function TodosLosEquipos() {
         </div>
         <span className="flex items-center gap-3">
           <span className="text-[13px] text-texto-2">
-            {lista.length === 1 ? "1 equipo" : `${lista.length} equipos`}
+            {!c.datos || c.fallo ? null : lista.length === 1 ? "1 equipo" : `${lista.length} equipos`}
           </span>
           <Buscador
             valor={busqueda}
@@ -1080,7 +1081,7 @@ function PedidosAlta() {
       </p>
       <Aviso mensaje={c.error} />
       {c.cargando && !c.datos ? <Cargando /> : null}
-      {c.datos && !pedidos.length ? (
+      {c.datos && !c.error && !pedidos.length ? (
         <Tarjeta>
           <p className="text-[13px] text-texto-2">No hay pedidos pendientes.</p>
         </Tarjeta>
@@ -1168,7 +1169,7 @@ function Bajas() {
     <>
       <Aviso mensaje={c.error} />
       {c.cargando && !c.datos ? <Cargando /> : null}
-      {c.datos && !pedidos.length ? (
+      {c.datos && !c.error && !pedidos.length ? (
         <Tarjeta>
           <p className="text-[13px] text-texto-2">No hay pedidos pendientes.</p>
         </Tarjeta>

@@ -159,17 +159,19 @@ export type Dia = {
 const suma = (l: (number | null)[]) => l.reduce<number>((a, v) => a + (v ?? 0), 0);
 
 /** Totales de un período a partir de los días (solo aire). */
+/** Índices del período. Sin ningún día con datos, las sumas son null (no 0: no se sabe). */
 export function resumenClima(dias: Dia[]) {
   const d = dias.filter((x) => x.family === "C01");
+  const total = (f: (x: Dia) => number | null) => (d.length ? suma(d.map(f)) : null);
   const tmin = d.map((x) => x.tmin).filter((v): v is number => v != null);
   const tmax = d.map((x) => x.tmax).filter((v): v is number => v != null);
   return {
     dias: d.length,
-    frio: suma(d.map((x) => x.horas_frio)),
-    frio072: suma(d.map((x) => x.horas_frio_0_72)),
-    helada: suma(d.map((x) => x.horas_helada)),
-    calor: suma(d.map((x) => x.horas_calor)),
-    gdd: suma(d.map((x) => x.gdd)),
+    frio: total((x) => x.horas_frio),
+    frio072: total((x) => x.horas_frio_0_72),
+    helada: total((x) => x.horas_helada),
+    calor: total((x) => x.horas_calor),
+    gdd: total((x) => x.gdd),
     diasHeladaMeteo: d.filter((x) => x.tmin != null && x.tmin <= 0).length,
     diasHeladaAgro: d.filter((x) => x.tmin != null && x.tmin < 3).length,
     tmin: tmin.length ? Math.min(...tmin) : null,
@@ -179,6 +181,20 @@ export function resumenClima(dias: Dia[]) {
 }
 
 /** Temperatura de suelo: promedio del período, de los últimos 3 días con datos y amplitud diaria media. */
+/**
+ * Mínima y máxima de hoy contando la última lectura: el resumen del día puede ser unos minutos más viejo
+ * que "Ahora" (caché). Una lectura marcada como dudosa no cuenta.
+ */
+export function hoyConUltima(
+  hoy: Dia | null,
+  ultima: { air_temp: number | null; qc_flags?: string[] | null } | null,
+  esDeHoy: boolean,
+): Dia | null {
+  const t = ultima?.air_temp;
+  if (!hoy || !esDeHoy || t == null || ultima?.qc_flags?.length) return hoy;
+  return { ...hoy, tmin: Math.min(hoy.tmin ?? t, t), tmax: Math.max(hoy.tmax ?? t, t) };
+}
+
 export function resumenSuelo(dias: Dia[]) {
   const d = dias.filter((x) => x.family === "B01" && x.tmed != null);
   const ult = d.slice(-3);

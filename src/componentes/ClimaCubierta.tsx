@@ -6,6 +6,7 @@ import { useCallback } from "react";
 
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { Aviso, FilaDato, Tarjeta } from "@/componentes/ui";
+import { VIGENCIA } from "@/datos/cache";
 import { climaCubierta, NOMBRE_TIPO_CUBIERTA, resumenCubierta, sitiosBajoCubierta } from "@/datos/cubierta";
 import { fechaHoraArg } from "@/datos/grafico";
 import { useConsulta } from "@/datos/useConsulta";
@@ -16,7 +17,7 @@ const h = (v: number) => `${v.toLocaleString("es-AR", { maximumFractionDigits: v
 const kpa = (v: number) => v.toLocaleString("es-AR", { maximumFractionDigits: 2 });
 
 export function ClimaCubierta({ sitio, desde, hasta }: { sitio: string; desde: number; hasta: number }) {
-  const cubierto = useConsulta(useCallback(() => sitiosBajoCubierta(), []));
+  const cubierto = useConsulta(useCallback(() => sitiosBajoCubierta(), []), "cubiertas", VIGENCIA.cubiertas);
   const tipo = cubierto.datos?.sitios.get(sitio) ?? null;
   const ini = Math.max(desde, hasta - (MAX_DIAS - 1) * 86400e3);
   const c = useConsulta(
@@ -24,6 +25,8 @@ export function ClimaCubierta({ sitio, desde, hasta }: { sitio: string; desde: n
       async () => (tipo ? climaCubierta(sitio, diaArg(ini), diaArg(hasta)) : { dias: [], error: null }),
       [tipo, sitio, ini, hasta],
     ),
+    tipo ? `sitio:${sitio}:cubierta:${diaArg(ini)}:${diaArg(hasta)}` : undefined,
+    VIGENCIA.cubiertas,
   );
   if (!tipo) return null;
   const r = resumenCubierta(c.datos?.dias ?? []);

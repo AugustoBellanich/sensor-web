@@ -51,7 +51,7 @@ export function CuadernoLote({ campo, lote, puedeEditar }: { campo: string; lote
       </div>
       <Aviso mensaje={c.error} />
       {c.cargando && !c.datos ? <Cargando /> : null}
-      {c.datos && !eventos.length ? (
+      {c.datos && !c.error && !eventos.length ? (
         <p className="text-[13px] text-texto-2">
           {filtro === "todo"
             ? "Sin nada cargado: aplicaciones, fertilizaciones, labores, cosechas, daños y observaciones."

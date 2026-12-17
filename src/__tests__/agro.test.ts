@@ -10,6 +10,7 @@ import {
   lecturaDpv,
   num,
   referencias,
+  hoyConUltima,
   resumenClima,
   resumenSuelo,
   tendencia,
@@ -109,6 +110,17 @@ describe("clima", () => {
     ]);
     expect(r).toMatchObject({ dias: 2, frio: 16, helada: 2, gdd: 1, diasHeladaMeteo: 1, diasHeladaAgro: 2, tmin: -1, tmax: 20 });
     expect(r.dpvMed).toBeCloseTo(0.6);
+  });
+  it("sin días con datos no hay suma: null, no 0", () => {
+    const r = resumenClima([dia("2026-07-02", { family: "B01", tmin: 8, tmax: 9 })]);
+    expect(r).toMatchObject({ dias: 0, frio: null, helada: null, gdd: null, tmin: null, tmax: null });
+  });
+  it("hoy incluye la última lectura, salvo que sea dudosa o de otro día", () => {
+    const hoy = dia("2026-12-17", { tmin: 18, tmax: 36.9 });
+    expect(hoyConUltima(hoy, { air_temp: 37.3 }, true)).toMatchObject({ tmin: 18, tmax: 37.3 });
+    expect(hoyConUltima(hoy, { air_temp: 0, qc_flags: ["temp_aire_cero_sospechoso"] }, true)).toBe(hoy);
+    expect(hoyConUltima(hoy, { air_temp: 40 }, false)).toBe(hoy);
+    expect(hoyConUltima(null, { air_temp: 40 }, true)).toBeNull();
   });
   it("frío por semana (desde el lunes) y por mes", () => {
     const dias = [

@@ -4,6 +4,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { createContext, use, useCallback, useEffect, useState, type PropsWithChildren } from "react";
 
+import { usarCacheDe } from "@/datos/cache";
 import { miPerfil, type Perfil } from "@/datos/cuenta";
 import { supabase } from "@/datos/supabase";
 
@@ -31,10 +32,12 @@ export function ProveedorDeSesion({ children }: PropsWithChildren) {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
+      usarCacheDe(data.session?.user.id ?? null);
       setSesion(data.session);
       setCargando(false);
     });
     const { data } = supabase.auth.onAuthStateChange((_evento, nueva) => {
+      usarCacheDe(nueva?.user.id ?? null); // al cerrar sesión se borra lo guardado
       setSesion(nueva);
     });
     return () => data.subscription.unsubscribe();

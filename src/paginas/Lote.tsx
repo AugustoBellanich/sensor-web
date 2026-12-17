@@ -8,6 +8,7 @@ import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { MapaCampo } from "@/componentes/MapaCampo";
+import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
@@ -41,6 +42,7 @@ import { anularEvento } from "@/datos/riego";
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { anularCarga, riegoDelCampo, textoParte, unidadesDelLote } from "@/datos/unidades";
 import { infoSitio, type InfoSitio } from "@/datos/series";
+import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { cultivoDe, FilaSitio } from "@/paginas/Campo";
 import { IconoCultivo } from "@/componentes/IconoCultivo";
@@ -99,8 +101,11 @@ export function Lote() {
         sistema: r.sistemas[0] ?? null,
         copa: p.mediciones[0] ?? null,
         error: d.error ?? f.error ?? r.error ?? p.error,
+        incompleto: infos.some((x) => x.error),
       };
     }, [campo, id]),
+    `lote:${campo}:${id}`,
+    VIGENCIA.listas,
   );
   const agua = useConsulta(
     useCallback(() => {
@@ -111,6 +116,8 @@ export function Lote() {
         dia(hoy + 86400e3),
       );
     }, [id, dias]),
+    `lote:${id}:agua:${dias}`,
+    VIGENCIA.listas,
   );
 
   const k = c.datos?.campo ?? null;
@@ -163,7 +170,7 @@ export function Lote() {
         ) : null}
       </Barra>
       <Contenido>
-        <Aviso mensaje={c.error ?? agua.error} />
+        <AvisoLectura consultas={[c, agua]} />
         {c.cargando && !l ? <Cargando texto="Leyendo el lote…" /> : null}
         {k && t ? <LoteTerminado campo={k} lote={t} alCambiar={c.actualizar} /> : null}
         {!c.cargando && !l && !t && !c.error ? (
@@ -228,7 +235,10 @@ export function Lote() {
                 >
                   <UnidadesDelLote campo={campo} lote={id} />
                   {agua.cargando ? <Cargando /> : null}
-                  {!agua.cargando && !eventos.length ? (
+                  {agua.fallo ? (
+                    <p className="text-[13px] text-texto-2">{agua.error}</p>
+                  ) : null}
+                  {!agua.cargando && !agua.fallo && !eventos.length ? (
                     <p className="text-[13px] text-texto-2">
                       Sin riegos ni lluvias cargados en el período.
                     </p>

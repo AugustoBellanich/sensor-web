@@ -10,9 +10,10 @@ import { IconoEstado } from "@/componentes/EstadoEquipo";
 import { BateriaCorta, FamiliaYCodigo, IconoFam } from "@/componentes/familia";
 import { RADIO_RECEPTOR_M } from "@/componentes/marcas";
 import { MapaRed } from "@/componentes/MapaRed";
+import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
-import { Aviso, Cargando, FilaDato } from "@/componentes/ui";
+import { Cargando, FilaDato } from "@/componentes/ui";
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { num } from "@/datos/agro";
 import { NOMBRE_TIPO_CUBIERTA, sitiosBajoCubierta, type TipoCubierta } from "@/datos/cubierta";
@@ -28,6 +29,7 @@ import { saludRed, type SaludEquipo } from "@/datos/salud";
 import { infoSitio, type InfoSitio } from "@/datos/series";
 import { sitiosVisibles, type SitioVisible } from "@/datos/sitios";
 import { AYUDA } from "@/datos/textos";
+import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
 
@@ -45,11 +47,12 @@ async function cargar() {
     info,
     cubiertos: k.sitios,
     error: s.error ?? h.error,
+    incompleto: !!k.error || infos.some((x) => x.error),
   };
 }
 
 export function Mapa() {
-  const c = useConsulta(cargar);
+  const c = useConsulta(cargar, "mapa", VIGENCIA.listas);
   const [filtro, setFiltro] = useState<Familia | "todos">("todos");
   const [elegido, setElegido] = useState<string | null>(null);
   const sitios = useMemo(() => c.datos?.sitios ?? [], [c.datos]);
@@ -112,7 +115,7 @@ export function Mapa() {
         </div>
       </Barra>
       <Contenido ancho={1920}>
-        <Aviso mensaje={c.error} />
+        <AvisoLectura consultas={[c]} />
         {c.cargando ? <Cargando texto="Leyendo los sitios…" /> : null}
         {!c.cargando && !sitios.length && !c.error ? (
           <p className="text-[13px] text-texto-2">

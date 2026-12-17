@@ -53,6 +53,7 @@ export type LecturaAire = {
   dpv?: number | null;
   dew_point?: number | null;
   battery_pct?: number | null;
+  qc_flags?: string[] | null;
 };
 
 export type PuntoSerie = {
@@ -121,16 +122,17 @@ export type PuntoCarcasa = {
 
 /**
  * Temperatura de la carcasa por intervalo (DS3231, por LoRa o con la SD; site_case_temp, D-102 y D-103).
- * Es un dato de diagnóstico: si falla o no hay, se devuelve vacío y el gráfico no se muestra.
+ * Es un dato de diagnóstico: si no hay, el gráfico no se muestra; si falla, devuelve null (tampoco se
+ * muestra, pero la pantalla sabe que faltó).
  */
-export async function serieCarcasa(id: string, desde: number, hasta: number, intervalo: number): Promise<PuntoCarcasa[]> {
+export async function serieCarcasa(id: string, desde: number, hasta: number, intervalo: number): Promise<PuntoCarcasa[] | null> {
   const { data, error } = await supabase.rpc("site_case_temp", {
     p_site_id: id,
     p_from: new Date(desde).toISOString(),
     p_to: new Date(hasta).toISOString(),
     p_bucket_s: intervalo,
   });
-  if (error) return [];
+  if (error) return null;
   return ((data ?? []) as PuntoCarcasa[]).sort((a, b) => a.t.localeCompare(b.t));
 }
 
@@ -145,16 +147,16 @@ export type PuntoSenal = {
 
 /**
  * Señal LoRa por intervalo de las lecturas que llegaron por radio (site_lora_signal, F36): cantidad,
- * promedio y mínimo de RSSI y SNR. Dato de diagnóstico, como la carcasa: si falla o no hay, vacío.
+ * promedio y mínimo de RSSI y SNR. Dato de diagnóstico, como la carcasa: vacío si no hay, null si falla.
  */
-export async function serieSenal(id: string, desde: number, hasta: number, intervalo: number): Promise<PuntoSenal[]> {
+export async function serieSenal(id: string, desde: number, hasta: number, intervalo: number): Promise<PuntoSenal[] | null> {
   const { data, error } = await supabase.rpc("site_lora_signal", {
     p_site_id: id,
     p_from: new Date(desde).toISOString(),
     p_to: new Date(hasta).toISOString(),
     p_bucket_s: intervalo,
   });
-  if (error) return [];
+  if (error) return null;
   return ((data ?? []) as PuntoSenal[]).sort((a, b) => a.t.localeCompare(b.t));
 }
 

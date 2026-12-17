@@ -91,13 +91,14 @@ const AVISOS = {
 } as const;
 
 /** Mensaje en una caja con borde e ícono del color del mensaje. */
-export function Aviso({ tipo = "error", mensaje }: { tipo?: keyof typeof AVISOS; mensaje: string | null | undefined }) {
+export function Aviso({ tipo = "error", mensaje, accion }: { tipo?: keyof typeof AVISOS; mensaje: string | null | undefined; /** Botón a la derecha (p. ej. Reintentar). */ accion?: ReactNode }) {
   if (!mensaje) return null;
   const a = AVISOS[tipo];
   return (
     <div role={tipo === "error" ? "alert" : "status"} className={`flex items-start gap-2 rounded-[10px] border px-3.5 py-2.5 text-[13px] text-texto ${a.caja}`}>
       <a.Icono size={16} className={`mt-px shrink-0 ${a.color}`} aria-hidden />
-      <span className="min-w-0 [overflow-wrap:anywhere]">{mensaje}</span>
+      <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{mensaje}</span>
+      {accion}
     </div>
   );
 }

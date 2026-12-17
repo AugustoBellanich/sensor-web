@@ -39,7 +39,7 @@ export function AdminFirmware() {
       <div className="flex min-w-0 flex-[2_1_520px] flex-col gap-4">
         <Aviso mensaje={c.error} />
         {c.cargando && !c.datos ? <Cargando texto="Leyendo las versiones…" /> : null}
-        {c.datos && !versiones.length ? (
+        {c.datos && !c.error && !versiones.length ? (
           <p className="text-[13px] text-texto-2">Sin versiones subidas.</p>
         ) : null}
         {modelos.map((m) => (

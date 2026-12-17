@@ -27,10 +27,10 @@ import {
   HaceCorto,
   IconoFam,
 } from "@/componentes/familia";
+import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import {
-  Aviso,
   Cargando,
   Estado,
   FilaDato,
@@ -52,6 +52,7 @@ import { ahoraSitio } from "@/datos/perfil";
 import { nivel, saludRed, type SaludEquipo } from "@/datos/salud";
 import { infoSitio, type InfoSitio } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
+import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
 
@@ -71,6 +72,7 @@ async function cargar() {
     salud: new Map(h.equipos.map((x) => [x.device_id, x])),
     ahora,
     error: e.error ?? h.error,
+    incompleto: infos.some((x) => x.error),
   };
 }
 
@@ -115,7 +117,7 @@ const COLUMNAS =
   "grid-cols-[minmax(220px,2fr)_minmax(140px,1.3fr)_64px_72px_minmax(150px,1.6fr)]";
 
 export function Equipos() {
-  const c = useConsulta(cargar);
+  const c = useConsulta(cargar, "equipos", VIGENCIA.listas);
   useGuia("inicio", !!c.datos);
   const { esAdmin } = useSesion();
   const [alcance, setAlcance] = useState<Alcance>("mios");
@@ -193,7 +195,7 @@ export function Equipos() {
           datos={
             c.cargando ? (
               "Leyendo los equipos…"
-            ) : (
+            ) : c.fallo ? null : (
               <span>
                 {delAlcance.length === 1
                   ? "1 equipo"
@@ -209,7 +211,7 @@ export function Equipos() {
             )
           }
         />
-        <Aviso mensaje={c.error} />
+        <AvisoLectura consultas={[c]} />
         <div className="flex flex-wrap items-start gap-4">
           <section className="min-w-0 flex-[1_1_640px] overflow-hidden rounded-xl border border-linea bg-white">
             <div className="flex flex-wrap items-center gap-2.5 px-4 py-3">
@@ -258,7 +260,7 @@ export function Equipos() {
                       <span
                         className={activo ? "text-white/70" : "text-texto-3"}
                       >
-                        {n}
+                        {c.cargando || (c.fallo && !equipos.length) ? "—" : n}
                       </span>
                     </button>
                   );
@@ -280,7 +282,7 @@ export function Equipos() {
                 <Cargando texto="Leyendo los equipos…" />
               </div>
             ) : null}
-            {!c.cargando && !visibles.length ? (
+            {!c.cargando && !c.fallo && !visibles.length ? (
               <p className="border-t border-separador px-4 py-4 text-[13px] text-texto-2">
                 {delAlcance.length
                   ? "Ningún equipo coincide con el filtro."
