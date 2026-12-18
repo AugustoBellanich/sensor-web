@@ -5,7 +5,11 @@ import { supabase } from "./supabase";
 import { mensajeBase } from "./errores";
 import type { Nivel } from "./estadoCampo";
 
-export type Rango = { med: number | null; min: number | null; max: number | null };
+export type Rango = {
+  med: number | null;
+  min: number | null;
+  max: number | null;
+};
 export type IconoDia = "sol" | "sol_nube" | "nube" | "lluvia";
 
 export type DiaPronostico = {
@@ -22,7 +26,11 @@ export type DiaPronostico = {
   hours: number;
 };
 
-export type AvisoPronostico = { level: Nivel; text: string; detail?: string | null };
+export type AvisoPronostico = {
+  level: Nivel;
+  text: string;
+  detail?: string | null;
+};
 export type HoraPronostico = {
   t: string;
   loc: string;
@@ -37,7 +45,12 @@ export type HoraPronostico = {
 };
 
 export type Pronostico =
-  | { available: false; reason: string; rules_version: number; generated_at: string }
+  | {
+      available: false;
+      reason: string;
+      rules_version: number;
+      generated_at: string;
+    }
   | {
       available: true;
       establishment_id: string;
@@ -48,29 +61,64 @@ export type Pronostico =
       is_fallback: boolean;
       n_models: number;
       models: string[];
-      sources: { code: string; name: string; attribution: string; url: string | null; license: string | null }[] | null;
+      sources:
+        | {
+            code: string;
+            name: string;
+            attribution: string;
+            url: string | null;
+            license: string | null;
+          }[]
+        | null;
       days: DiaPronostico[];
-      alerts: { helada: AvisoPronostico; aplicar: AvisoPronostico; lluvia: AvisoPronostico };
+      alerts: {
+        helada: AvisoPronostico;
+        aplicar: AvisoPronostico;
+        lluvia: AvisoPronostico;
+      };
       hours_72: HoraPronostico[];
       chart: { thresholds: number[]; show: boolean; reason: string | null };
-      measured: { site_id: string; site_name: string; hours: { t: string; temp: number | null; rh: number | null }[] } | null;
+      measured: Medido | null;
+      /** Todos los C01 del campo (desde la migración de ajustes); el primero es `measured`. */
+      measured_sites?: Medido[];
       rules_version: number;
       generated_at: string;
     };
 
 /** La base todavía no tiene el pronóstico del campo (migración del bloque 3 sin aplicar): no se muestra nada. */
-export function faltaEnLaBase(error: { code?: string; message?: string } | null): boolean {
-  return !!error && (error.code === "PGRST202" || /could not find the function/i.test(error.message ?? ""));
+export function faltaEnLaBase(
+  error: { code?: string; message?: string } | null,
+): boolean {
+  return (
+    !!error &&
+    (error.code === "PGRST202" ||
+      /could not find the function/i.test(error.message ?? ""))
+  );
 }
 
-export async function pronosticoCampo(id: string): Promise<{ pronostico: Pronostico | null; error: string | null; ausente?: boolean }> {
-  const { data, error } = await supabase.rpc("establishment_forecast", { p_establishment_id: id });
-  if (faltaEnLaBase(error)) return { pronostico: null, error: null, ausente: true };
-  return { pronostico: (data as Pronostico) ?? null, error: error ? mensajeBase(error.message) : null };
+export async function pronosticoCampo(
+  id: string,
+): Promise<{
+  pronostico: Pronostico | null;
+  error: string | null;
+  ausente?: boolean;
+}> {
+  const { data, error } = await supabase.rpc("establishment_forecast", {
+    p_establishment_id: id,
+  });
+  if (faltaEnLaBase(error))
+    return { pronostico: null, error: null, ausente: true };
+  return {
+    pronostico: (data as Pronostico) ?? null,
+    error: error ? mensajeBase(error.message) : null,
+  };
 }
 
 /** Orden fijo de los avisos debajo de los días (sección 2.2). */
-export const AVISOS: readonly { clave: "helada" | "aplicar" | "lluvia"; texto: string }[] = [
+export const AVISOS: readonly {
+  clave: "helada" | "aplicar" | "lluvia";
+  texto: string;
+}[] = [
   { clave: "helada", texto: "Helada" },
   { clave: "aplicar", texto: "Aplicar" },
   { clave: "lluvia", texto: "Lluvia" },
@@ -79,13 +127,22 @@ export const AVISOS: readonly { clave: "helada" | "aplicar" | "lluvia"; texto: s
 /** "13,5" con coma; sin decimales si no hacen falta. */
 export function numero(v: number | null | undefined, decimales = 0): string {
   if (v == null || !Number.isFinite(v)) return "—";
-  return (Math.round(v * 10 ** decimales) / 10 ** decimales).toFixed(decimales).replace(".", ",");
+  return (Math.round(v * 10 ** decimales) / 10 ** decimales)
+    .toFixed(decimales)
+    .replace(".", ",");
 }
 
 /** Hora argentina de la emisión: "del 18/12 a las 7:00". */
 export function horaEmision(iso: string): string {
   const d = new Date(iso);
-  const f = new Intl.DateTimeFormat("es-AR", { timeZone: "America/Argentina/Buenos_Aires", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit", hour12: false }).formatToParts(d);
+  const f = new Intl.DateTimeFormat("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
+    day: "2-digit",
+    month: "2-digit",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(d);
   const p = (t: string) => f.find((x) => x.type === t)?.value ?? "";
   return `del ${p("day")}/${p("month")} a las ${Number(p("hour"))}:${p("minute")}`;
 }
@@ -93,14 +150,44 @@ export function horaEmision(iso: string): string {
 /** Lluvia del día para la franja: null si no vale la pena decirla (menos de 0,5 mm). */
 export function lluviaDia(d: DiaPronostico): string | null {
   if (d.rain_mm == null || d.rain_mm < 0.5) return null;
-  return `${numero(d.rain_mm, d.rain_mm < 10 ? 1 : 0)} mm${d.rain_prob != null ? ` (${numero(d.rain_prob)} %)` : ""}`;
+  return `${numero(d.rain_mm, d.rain_mm < 10 ? 1 : 0)} mm${d.rain_prob != null ? ` · ${numero(d.rain_prob)} %` : ""}`;
+}
+
+/** Nombre corto del día para que la fila entre en una línea: "Hoy", "Mañana", "Dom 20", "Mié 23". */
+export function diaCorto(nombre: string): string {
+  const [dia, ...resto] = nombre.split(" ");
+  if (!resto.length) return nombre;
+  return `${dia.slice(0, 3)} ${resto.join(" ")}`;
+}
+
+export type Medido = {
+  site_id: string;
+  site_name: string;
+  plot_name?: string | null;
+  hours: { t: string; temp: number | null; rh: number | null }[];
+};
+
+/** Los C01 con que se puede comparar el pronóstico: todos los del campo, o el único que daba la versión anterior. */
+export function estaciones(
+  p: Extract<Pronostico, { available: true }>,
+): Medido[] {
+  if (p.measured_sites?.length) return p.measured_sites;
+  return p.measured ? [p.measured] : [];
+}
+
+/** "Clima Pecan (lote Pecan)", o solo el sitio si no está en un lote. */
+export function nombreEstacion(m: Medido): string {
+  return m.plot_name ? `${m.site_name} (lote ${m.plot_name})` : m.site_name;
 }
 
 /**
  * Serie del gráfico de 72 h: lo medido por el C01 (últimas 24 h) y lo pronosticado, en un mismo eje de horas.
  * La banda es el rango entre modelos; con un solo modelo no hay banda.
  */
-export function serieGrafico(p: Extract<Pronostico, { available: true }>): {
+export function serieGrafico(
+  p: Extract<Pronostico, { available: true }>,
+  medido: Medido | null = p.measured,
+): {
   tiempos: number[];
   pronosticada: (number | null)[];
   medida: (number | null)[];
@@ -109,8 +196,16 @@ export function serieGrafico(p: Extract<Pronostico, { available: true }>): {
   conBanda: boolean;
 } {
   const porHora = new Map<number, { p?: HoraPronostico; m?: number | null }>();
-  for (const h of p.hours_72) porHora.set(Date.parse(h.t), { ...(porHora.get(Date.parse(h.t)) ?? {}), p: h });
-  for (const h of p.measured?.hours ?? []) porHora.set(Date.parse(h.t), { ...(porHora.get(Date.parse(h.t)) ?? {}), m: h.temp });
+  for (const h of p.hours_72)
+    porHora.set(Date.parse(h.t), {
+      ...(porHora.get(Date.parse(h.t)) ?? {}),
+      p: h,
+    });
+  for (const h of medido?.hours ?? [])
+    porHora.set(Date.parse(h.t), {
+      ...(porHora.get(Date.parse(h.t)) ?? {}),
+      m: h.temp,
+    });
   const tiempos = [...porHora.keys()].sort((a, b) => a - b);
   const fila = tiempos.map((t) => porHora.get(t)!);
   return {
@@ -146,14 +241,17 @@ export type DiasUmbral = {
 
 /** Nivel de color del aviso "Agua del lote": aviso hasta 3 días, info hasta 7, bien más allá. */
 export function nivelDiasUmbral(d: DiasUmbral | null | undefined): Nivel {
-  if (!d || d.state === "sin_dato" || d.state === "sin_secado_limpio") return "sin_dato";
+  if (!d || d.state === "sin_dato" || d.state === "sin_secado_limpio")
+    return "sin_dato";
   if (d.state === "ya_bajo_umbral") return "grave";
   if (d.days == null) return "bien";
   return d.days <= 3 ? "aviso" : d.days <= 7 ? "info" : "bien";
 }
 
 /** Número para ordenar y exportar: los días, 0 si ya está bajo, el máximo + 1 si es "más de"; null si no se estima. */
-export function valorDiasUmbral(d: DiasUmbral | null | undefined): number | null {
+export function valorDiasUmbral(
+  d: DiasUmbral | null | undefined,
+): number | null {
   if (!d) return null;
   if (d.state === "ya_bajo_umbral") return 0;
   if (d.state !== "estimado") return null;

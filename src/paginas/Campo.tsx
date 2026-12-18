@@ -11,6 +11,8 @@ import {
   Spline,
   Users,
   Waypoints,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -63,9 +65,24 @@ import { NOMBRE_TIPO_CUBIERTA } from "@/datos/cubierta";
 import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
-import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
-import { LeyendaCapa, SelectorCapa, TablaLotes, TarjetasLotes, useCapaLote } from "@/componentes/EstadoLotes";
-import { aguaDeSitio, colorLote, estadoCampo, type EstadoCampo } from "@/datos/estadoCampo";
+import {
+  SelectorDato,
+  useDatoAhora,
+  usePreferencia,
+} from "@/componentes/SelectorDato";
+import {
+  LeyendaCapa,
+  SelectorCapa,
+  TablaLotes,
+  TarjetasLotes,
+  useCapaLote,
+} from "@/componentes/EstadoLotes";
+import {
+  aguaDeSitio,
+  colorLote,
+  estadoCampo,
+  type EstadoCampo,
+} from "@/datos/estadoCampo";
 
 export function BarraAgua({ pct }: { pct: number }) {
   return (
@@ -178,6 +195,10 @@ export function Campo() {
   const estado = c.datos?.estado ?? null;
   const [capa, setCapa] = useCapaLote();
   const [vista, setVista] = useState<"mapa" | "tabla">("mapa");
+  const [sensores, setSensores] = usePreferencia<"si" | "no">(
+    "mapa.sensores",
+    "si",
+  );
   const estadoDe = new Map((estado?.plots ?? []).map((l) => [l.id, l]));
   const atencion = ordenar(salud).filter(
     (e) => nivel(e) === "aviso" || nivel(e) === "grave",
@@ -200,7 +221,8 @@ export function Campo() {
               a: `/campo/${k.id}/lote/${l.id}`,
               color: e ? colorLote(e, capa) : null,
               punteado: capa === "agua" && !!e?.water.dispersed,
-              claro: capa === "agua" && !!e && e.water.t != null && !e.water.fresh,
+              claro:
+                capa === "agua" && !!e && e.water.t != null && !e.water.fresh,
             };
           }),
       ]
@@ -289,7 +311,9 @@ export function Campo() {
                     </Dato>
                   ) : null}
                   {area != null ? (
-                    <Dato icono={Spline}>Superficie del campo: {textoHa(area)}</Dato>
+                    <Dato icono={Spline}>
+                      Superficie del campo: {textoHa(area)}
+                    </Dato>
                   ) : null}
                   {c.datos?.miembros.length ? (
                     <Dato icono={Users}>
@@ -323,11 +347,37 @@ export function Campo() {
                   </div>
                 ) : null}
                 {puntos.length && vista === "mapa" ? (
-                  <div className="mb-2">
-                    <SelectorDato
-                      tipos={(k.sites ?? []).flatMap((s) => (s.device ? [s.device.type] : []))}
-                      dato={dato}
-                    />
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    {sensores === "si" ? (
+                      <SelectorDato
+                        tipos={(k.sites ?? []).flatMap((s) =>
+                          s.device ? [s.device.type] : [],
+                        )}
+                        dato={dato}
+                      />
+                    ) : (
+                      <span className="text-[12.5px] text-texto-3">
+                        Sensores ocultos: se ven los lotes enteros.
+                      </span>
+                    )}
+                    {/* Ocultar los sensores deja ver el área de cada lote, sin íconos encima. */}
+                    <button
+                      type="button"
+                      aria-pressed={sensores === "no"}
+                      onClick={() =>
+                        setSensores(sensores === "si" ? "no" : "si")
+                      }
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-white px-2.5 text-[12.5px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
+                    >
+                      {sensores === "si" ? (
+                        <EyeOff size={14} aria-hidden />
+                      ) : (
+                        <Eye size={14} aria-hidden />
+                      )}
+                      {sensores === "si"
+                        ? "Ocultar sensores"
+                        : "Mostrar sensores"}
+                    </button>
                   </div>
                 ) : null}
                 {vista === "tabla" && estado?.plots.length ? (
@@ -336,18 +386,22 @@ export function Campo() {
                   <div data-guia="mapa">
                     <MapaCampo
                       poligonos={poligonos}
-                      puntos={puntos}
+                      puntos={sensores === "si" ? puntos : []}
                       alto={540}
                       etiqueta={`Mapa de ${k.name}`}
-                      leyenda={estado?.plots.length ? <LeyendaCapa capa={capa} lotes={estado.plots} /> : undefined}
+                      leyenda={
+                        estado?.plots.length ? (
+                          <LeyendaCapa capa={capa} lotes={estado.plots} />
+                        ) : undefined
+                      }
                     />
                   </div>
                 ) : (
                   <Tarjeta>
                     <p className="text-[13px] text-texto-2">
                       Este campo todavía no tiene perímetro, lotes ni sitios
-                      ubicados. El perímetro del campo se dibuja desde Editar; los
-                      lotes, desde Nuevo lote.
+                      ubicados. El perímetro del campo se dibuja desde Editar;
+                      los lotes, desde Nuevo lote.
                     </p>
                   </Tarjeta>
                 )}
@@ -410,7 +464,11 @@ export function Campo() {
                   }
                 >
                   {k.plots.length && estado?.plots.length ? (
-                    <TarjetasLotes campo={k.id} lotes={estado.plots} capa={capa} />
+                    <TarjetasLotes
+                      campo={k.id}
+                      lotes={estado.plots}
+                      capa={capa}
+                    />
                   ) : k.plots.length ? (
                     k.plots.map((l) => {
                       const n = k.sites.filter(
@@ -455,13 +513,15 @@ export function Campo() {
                     })
                   ) : (
                     <p className="text-[13px] text-texto-2">
-                      Sin lotes. Se dibujan en Nuevo lote, o se cargan varios
-                      de un archivo KML, KMZ o GeoJSON.
+                      Sin lotes. Se dibujan en Nuevo lote, o se cargan varios de
+                      un archivo KML, KMZ o GeoJSON.
                     </p>
                   )}
                 </Tarjeta>
                 {k.ended_plots.length ? (
-                  <Tarjeta titulo={`Lotes anteriores (${k.ended_plots.length})`}>
+                  <Tarjeta
+                    titulo={`Lotes anteriores (${k.ended_plots.length})`}
+                  >
                     {k.ended_plots.map((l) => (
                       <Link
                         key={l.id}
