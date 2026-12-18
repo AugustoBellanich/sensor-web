@@ -31,6 +31,7 @@ import {
   type ValoresCuaderno,
 } from "@/datos/cuaderno";
 import { detalleCampo, textoHa, type DetalleCampo } from "@/datos/campos";
+import { estadosFenologicos, type EstadoFenologico } from "@/datos/estadoCampo";
 import { useConsulta } from "@/datos/useConsulta";
 
 const OPCIONES_TIPO = TIPOS_CUADERNO.map((t) => ({ valor: t, texto: NOMBRE_TIPO_CUADERNO[t] }));
@@ -114,6 +115,17 @@ function Formulario({
   const [notas, setNotas] = useState(evento?.notes ?? "");
   const [error, setError] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
+  // Estados fenológicos de la lista del cultivo del primer lote elegido (D-165); con lotes de cultivos
+  // distintos, la base rechaza el que no corresponda.
+  const loteFenologia = evento?.plot_id ?? lotes[0] ?? null;
+  const fenologia = useConsulta(
+    useCallback(
+      async (): Promise<{ estados: EstadoFenologico[]; error: string | null }> =>
+        tipo === "observacion" && loteFenologia ? estadosFenologicos(loteFenologia) : { estados: [], error: null },
+      [tipo, loteFenologia],
+    ),
+  );
+  const opcionesFenologia = (fenologia.datos?.estados ?? []).map((e) => ({ valor: e.code, texto: e.label }));
 
   const clase = tipo === "aplicacion" ? "fitosanitario" : "fertilizante";
   const sugeridos = useMemo(
@@ -192,7 +204,10 @@ function Formulario({
           </Tarjeta>
           <Tarjeta titulo={NOMBRE_TIPO_CUADERNO[tipo]}>
             <div className="grid gap-4 sm:grid-cols-2">
-              {camposVisibles(tipo, valores).map((c) => (
+              {camposVisibles(tipo, valores)
+                .filter((c) => c.clave !== "phenology_code" || opcionesFenologia.length)
+                .map((c) => (c.clave === "phenology_code" ? { ...c, opciones: opcionesFenologia } : c))
+                .map((c) => (
                 <CampoDato
                   key={`${tipo}-${c.clave}`}
                   c={c}

@@ -159,7 +159,9 @@ export const CAMPOS_CUADERNO: Record<TipoCuaderno, CampoCuaderno[]> = {
     { clave: "percent", etiqueta: "Daño estimado (% del lote)", tipo: "numero" },
   ],
   observacion: [
-    { clave: "phenology", etiqueta: "Estado fenológico", tipo: "texto", ejemplo: "Ej.: floración, cuaje" },
+    // Las opciones salen de la lista del cultivo del lote (plot_phenology_stages, D-165): las pone la pantalla.
+    { clave: "phenology_code", etiqueta: "Estado fenológico", tipo: "opcion", opciones: [] },
+    { clave: "phenology", etiqueta: "Otro estado o detalle", tipo: "texto", ejemplo: "Ej.: 50 % de flores abiertas" },
     { clave: "pest", etiqueta: "Plaga o enfermedad vista", tipo: "texto" },
   ],
 };
@@ -276,7 +278,7 @@ export function armarEventoCuaderno(
     data[c.clave] = n;
   }
   const notas = f.notas.trim();
-  if (f.tipo === "observacion" && !data.phenology && !data.pest && !notas)
+  if (f.tipo === "observacion" && !data.phenology && !data.phenology_code && !data.pest && !notas)
     return { ok: false, mensaje: "Cargá el estado fenológico, la plaga o una nota." };
   if (notas.length > 2000) return { ok: false, mensaje: "La nota es demasiado larga." };
   const hora = f.tipo === "aplicacion" && f.hora && /^\d{2}:\d{2}$/.test(f.hora) ? f.hora : null;
@@ -353,7 +355,7 @@ export function resumenEvento(e: Pick<EventoCuaderno, "kind" | "data" | "notes">
           d.percent != null ? `${n(d.percent)} %` : null,
         ];
       case "observacion":
-        return [(d.phenology as string) ?? null, (d.pest as string) ?? null];
+        return [textoEstadoFenologico(d.phenology_code), (d.phenology as string) ?? null, (d.pest as string) ?? null];
     }
   })();
   return [...partes, e.notes].filter(Boolean).join(" · ");
@@ -535,4 +537,11 @@ export function csvCuaderno(eventos: EventoCuaderno[], titulo: string): string {
         e.harvest_kg, e.kg_per_ha, e.created_by_name, e.voided_at ? "sí" : null, e.void_reason,
       ]),
   ]);
+}
+
+/** "inicio_floracion" → "Inicio floracion": el código guardado, legible, cuando no hay a mano la lista. */
+export function textoEstadoFenologico(codigo: unknown): string | null {
+  if (typeof codigo !== "string" || !codigo) return null;
+  const t = codigo.replace(/_/g, " ");
+  return t.charAt(0).toUpperCase() + t.slice(1);
 }
