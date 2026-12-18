@@ -9,13 +9,13 @@ import { Tarjeta } from "@/componentes/ui";
 import { VIGENCIA } from "@/datos/cache";
 import { COLOR_NIVEL } from "@/datos/estadoCampo";
 import {
-  AVISOS,
   diaCorto,
   estaciones,
   etiquetaUmbral,
   nombreEstacion,
   horaEmision,
   lluviaDia,
+  repartirAvisos,
   numero,
   pronosticoCampo,
   serieGrafico,
@@ -79,6 +79,7 @@ export function TarjetaPronostico({
 }) {
   const [abierto, setAbierto] = useState<boolean | null>(null);
   const ver = abierto ?? p.chart.show;
+  const avisos = repartirAvisos(p);
   return (
     <Tarjeta
       titulo="Pronóstico"
@@ -87,8 +88,7 @@ export function TarjetaPronostico({
       className={p.chart.show ? "border-[#f59e0b]" : ""}
     >
       <div className="flex flex-col">
-        {AVISOS.map(({ clave, texto }) => {
-          const a = p.alerts[clave];
+        {avisos.arriba.map(({ clave, texto, aviso: a }) => {
           return (
             <div
               key={clave}
@@ -145,6 +145,26 @@ export function TarjetaPronostico({
           );
         })}
       </div>
+
+      {/* Los avisos sin nada que decir (sin helada ni calor, sin lluvia), en una línea chica (D-174). */}
+      {avisos.abajo.length ? (
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-texto-3">
+          {avisos.abajo.map(({ clave, aviso: a }) => (
+            <span
+              key={clave}
+              className="inline-flex items-center gap-1.5"
+              title={a.detail ?? undefined}
+            >
+              <span
+                className="size-1.5 rounded-full"
+                style={{ background: COLOR_NIVEL[a.level].relleno }}
+                aria-hidden
+              />
+              {a.text}
+            </span>
+          ))}
+        </p>
+      ) : null}
 
       {ver ? (
         <div

@@ -73,6 +73,10 @@ export type Pronostico =
       days: DiaPronostico[];
       alerts: {
         helada: AvisoPronostico;
+        /** Riesgo de la época: helada, calor extremo o tranquilo (D-174; desde la migración del aviso de temperatura). */
+        temperatura?: AvisoPronostico & {
+          kind?: "helada" | "calor" | "normal";
+        };
         aplicar: AvisoPronostico;
         lluvia: AvisoPronostico;
       };
@@ -96,9 +100,7 @@ export function faltaEnLaBase(
   );
 }
 
-export async function pronosticoCampo(
-  id: string,
-): Promise<{
+export async function pronosticoCampo(id: string): Promise<{
   pronostico: Pronostico | null;
   error: string | null;
   ausente?: boolean;
@@ -115,14 +117,44 @@ export async function pronosticoCampo(
 }
 
 /** Orden fijo de los avisos debajo de los días (sección 2.2). */
-export const AVISOS: readonly {
-  clave: "helada" | "aplicar" | "lluvia";
+export type AvisoMostrado = {
+  clave: string;
   texto: string;
-}[] = [
-  { clave: "helada", texto: "Helada" },
-  { clave: "aplicar", texto: "Aplicar" },
-  { clave: "lluvia", texto: "Lluvia" },
-];
+  aviso: AvisoPronostico;
+};
+
+const LLAMAN: readonly Nivel[] = ["grave", "aviso", "info"];
+
+/**
+ * Qué avisos van arriba y cuáles en la línea chica de abajo (D-174). Aplicar va siempre arriba: es una acción.
+ * Temperatura y lluvia suben solo si tienen algo que decir (grave, aviso o info); si no, quedan abajo.
+ * Con la base anterior (sin `temperatura`), el de helada hace de aviso de temperatura.
+ */
+export function repartirAvisos(p: Extract<Pronostico, { available: true }>): {
+  arriba: AvisoMostrado[];
+  abajo: AvisoMostrado[];
+} {
+  const t = p.alerts.temperatura;
+  const temperatura: AvisoMostrado = {
+    clave: "temperatura",
+    texto:
+      !t || t.kind === "helada"
+        ? "Helada"
+        : t.kind === "calor"
+          ? "Calor extremo"
+          : "Temperatura",
+    aviso: t ?? p.alerts.helada,
+  };
+  const todos: AvisoMostrado[] = [
+    temperatura,
+    { clave: "aplicar", texto: "Aplicar", aviso: p.alerts.aplicar },
+    { clave: "lluvia", texto: "Lluvia", aviso: p.alerts.lluvia },
+  ];
+  const arriba = todos.filter(
+    (a) => a.clave === "aplicar" || LLAMAN.includes(a.aviso.level),
+  );
+  return { arriba, abajo: todos.filter((a) => !arriba.includes(a)) };
+}
 
 /** "13,5" con coma; sin decimales si no hacen falta. */
 export function numero(v: number | null | undefined, decimales = 0): string {

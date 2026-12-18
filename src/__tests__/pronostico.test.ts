@@ -10,6 +10,7 @@ import {
   estaciones,
   faltaEnLaBase,
   nombreEstacion,
+  repartirAvisos,
   etiquetaUmbral,
   horaEmision,
   lluviaDia,
@@ -268,5 +269,64 @@ describe("ajustes del pronóstico", () => {
     expect(estaciones(dos).map((m) => m.site_id)).toEqual(["s", "s2"]);
     expect(nombreEstacion(otra)).toBe("Clima Pecan (lote Pecan)");
     expect(serieGrafico(dos, otra).medida).toEqual([33, null]);
+  });
+});
+
+describe("avisos según la época (D-174)", () => {
+  const helada = {
+    level: "bien" as const,
+    text: "Sin riesgo de helada esta semana",
+  };
+  it("arriba aplicar y los que llaman; abajo los tranquilos", () => {
+    const p = pronostico({
+      alerts: {
+        helada,
+        temperatura: {
+          kind: "calor",
+          level: "aviso",
+          text: "Lunes a las 15 h: puede pasar los 38 °C",
+        },
+        aplicar: { level: "bien", text: "Mejor momento: hoy de 16 a 19 h" },
+        lluvia: {
+          level: "neutro",
+          text: "Solo lluvias débiles, de menos de 2 mm por día",
+        },
+      },
+    });
+    const r = repartirAvisos(p);
+    expect(r.arriba.map((a) => a.texto)).toEqual(["Calor extremo", "Aplicar"]);
+    expect(r.abajo.map((a) => a.aviso.text)).toEqual([
+      "Solo lluvias débiles, de menos de 2 mm por día",
+    ]);
+  });
+
+  it("en verano sin riesgo, la temperatura baja a la línea chica", () => {
+    const p = pronostico({
+      alerts: {
+        helada,
+        temperatura: {
+          kind: "normal",
+          level: "bien",
+          text: "Sin helada ni calor extremo esta semana",
+        },
+        aplicar: { level: "neutro", text: "Sin ventana en 48 h" },
+        lluvia: { level: "info", text: "Mañana: 3 mm (80 %)" },
+      },
+    });
+    const r = repartirAvisos(p);
+    expect(r.arriba.map((a) => a.clave)).toEqual(["aplicar", "lluvia"]);
+    expect(r.abajo.map((a) => a.texto)).toEqual(["Temperatura"]);
+  });
+
+  it("con la base anterior, el de helada hace de aviso de temperatura", () => {
+    const p = pronostico({
+      alerts: {
+        helada,
+        aplicar: { level: "bien", text: "x" },
+        lluvia: { level: "neutro", text: "y" },
+      },
+    });
+    const r = repartirAvisos(p);
+    expect(r.abajo[0]).toMatchObject({ texto: "Helada", aviso: helada });
   });
 });
