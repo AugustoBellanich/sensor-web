@@ -11,6 +11,7 @@ import {
   faltaEnLaBase,
   nombreEstacion,
   repartirAvisos,
+  umbralesVisibles,
   etiquetaUmbral,
   horaEmision,
   lluviaDia,
@@ -328,5 +329,17 @@ describe("avisos según la época (D-174)", () => {
     });
     const r = repartirAvisos(p);
     expect(r.abajo[0]).toMatchObject({ texto: "Helada", aviso: helada });
+  });
+});
+
+describe("umbrales del gráfico", () => {
+  it("en verano no dibuja las líneas de helada", () => {
+    expect(umbralesVisibles([0, 2, 35], [22, 30, 37, 38])).toEqual([35]);
+  });
+  it("en invierno, de 0 y 2 °C queda la de helada", () => {
+    expect(umbralesVisibles([0, 2, 35], [1, 4, 12])).toEqual([0]);
+  });
+  it("sin datos, ninguno", () => {
+    expect(umbralesVisibles([0, 35], [null, null])).toEqual([]);
   });
 });

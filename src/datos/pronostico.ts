@@ -250,6 +250,33 @@ export function serieGrafico(
   };
 }
 
+/**
+ * Umbrales que vale la pena dibujar: los que quedan a menos de 4 °C de lo que muestra el gráfico (pronóstico,
+ * franja y medido). Así en verano no aparecen las líneas de helada y la curva no queda aplastada. De dos umbrales a
+ * menos de 3 °C entre sí (0 y 2 °C), queda el más extremo, para que los rótulos no se pisen.
+ */
+export function umbralesVisibles(
+  umbrales: number[],
+  valores: (number | null)[],
+): number[] {
+  const vs = valores.filter(
+    (v): v is number => v != null && Number.isFinite(v),
+  );
+  if (!vs.length) return [];
+  const min = Math.min(...vs);
+  const max = Math.max(...vs);
+  const cerca = [...new Set(umbrales)]
+    .filter((u) => u >= min - 4 && u <= max + 4)
+    .sort((a, b) => a - b);
+  const medio = (min + max) / 2;
+  return cerca.filter((u, i) => {
+    const vecino = cerca.find((o, j) => j !== i && Math.abs(o - u) < 3);
+    if (vecino == null) return true;
+    // El más alejado del medio del gráfico es el más extremo.
+    return Math.abs(u - medio) > Math.abs(vecino - medio);
+  });
+}
+
 /** Etiqueta de cada línea de umbral del gráfico. */
 export function etiquetaUmbral(v: number): string {
   return v <= 0 ? "Helada 0 °C" : `${numero(v)} °C`;

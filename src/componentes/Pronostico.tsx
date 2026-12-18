@@ -1,6 +1,6 @@
 // Tarjeta "Pronóstico" de la ficha del campo (bloque 3, D-172): 7 días con frase, los avisos de helada,
 // aplicar y lluvia, y el gráfico de 72 h con la banda entre modelos y lo medido por el C01 del campo. El
-// gráfico se abre solo y resaltado cuando la banda toca un umbral. Todo viene armado de la base.
+// gráfico se abre solo cuando la banda toca un umbral. Todo viene armado de la base.
 import { Cloud, CloudRain, CloudSun, Sun } from "lucide-react";
 import { useCallback, useState } from "react";
 
@@ -16,6 +16,7 @@ import {
   horaEmision,
   lluviaDia,
   repartirAvisos,
+  umbralesVisibles,
   numero,
   pronosticoCampo,
   serieGrafico,
@@ -85,7 +86,6 @@ export function TarjetaPronostico({
       titulo="Pronóstico"
       guia="pronostico"
       derecha={<span className="text-xs text-texto-3">{p.legend}</span>}
-      className={p.chart.show ? "border-[#f59e0b]" : ""}
     >
       <div className="flex flex-col">
         {avisos.arriba.map(({ clave, texto, aviso: a }) => {
@@ -167,14 +167,7 @@ export function TarjetaPronostico({
       ) : null}
 
       {ver ? (
-        <div
-          className={`mt-3 rounded-lg ${p.chart.show ? "border border-[#f59e0b] p-2.5" : ""}`}
-        >
-          {p.chart.show && p.chart.reason ? (
-            <span className="mb-1.5 inline-block rounded-full bg-[#fef3c7] px-2 py-0.5 text-xs font-bold text-[#b45309]">
-              {p.chart.reason}
-            </span>
-          ) : null}
+        <div className="mt-3">
           <Grafico72 p={p} />
         </div>
       ) : null}
@@ -214,7 +207,7 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
       ? [
           {
             nombre: `Medido (${medido.site_name})`,
-            color: "#0284c7",
+            color: "#2563eb",
             valores: s.medida,
           },
         ]
@@ -257,13 +250,18 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
               }
             : undefined
         }
-        umbrales={p.chart.thresholds.map((v) => ({
+        umbrales={umbralesVisibles(p.chart.thresholds, [
+          ...s.pronosticada,
+          ...s.min,
+          ...s.max,
+          ...s.medida,
+        ]).map((v) => ({
           valor: v,
           etiqueta: etiquetaUmbral(v),
           color: v <= 2 ? "#0284c7" : "#dc2626",
         }))}
         alto={220}
-        nota={`La línea es lo más probable; la franja gris va del modelo más frío al más caliente. El pronóstico es de la zona${lista.length > 1 ? ": es el mismo para todas las estaciones del campo" : ""}.`}
+        nota="Pronóstico de la zona: la línea es lo más probable y la franja va del modelo más frío al más caliente. Lo medido es del sitio."
       />
     </>
   );
