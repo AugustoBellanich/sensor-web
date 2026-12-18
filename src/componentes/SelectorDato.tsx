@@ -10,7 +10,7 @@ const CADA_MS = 5 * 60_000;
 const DEL_AIRE: Variable[] = ["temp_aire", "hum_aire"];
 const DEL_SUELO: Variable[] = ["temp_suelo", "hum_suelo"];
 
-function usePreferencia<T extends string>(clave: string, inicial: T): [T, (v: T) => void] {
+export function usePreferencia<T extends string>(clave: string, inicial: T): [T, (v: T) => void] {
   const [valor, setValor] = useState<T>(() => {
     try {
       return (localStorage.getItem(`pref:${clave}`) as T | null) ?? inicial;

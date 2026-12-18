@@ -2,7 +2,7 @@
 // ícono de su familia y el dato de ahora; el radio de recepción de cada receptor. Encuadra todo.
 import { ZOOM_IMAGEN, ZOOM_MAXIMO } from "@/datos/geo";
 import L from "leaflet";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
 import { Circle, MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { useNavigate } from "react-router";
 
@@ -13,7 +13,20 @@ import type { Familia } from "@/datos/familias";
 
 const CATAMARCA: [number, number] = [-28.47, -65.78];
 
-export type PoligonoMapa = { id: string; puntos: [number, number][]; nombre?: string; a?: string; perimetro?: boolean; cubierta?: TipoCubierta | null };
+export type PoligonoMapa = {
+  id: string;
+  puntos: [number, number][];
+  nombre?: string;
+  a?: string;
+  perimetro?: boolean;
+  cubierta?: TipoCubierta | null;
+  /** Relleno según la capa elegida (estado del campo); sin él, el celeste de siempre. */
+  color?: string | null;
+  /** Borde punteado: los sitios del lote difieren mucho (D-165, 3). */
+  punteado?: boolean;
+  /** Dato de más de 2 horas: más claro. */
+  claro?: boolean;
+};
 export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia | null; nombre: string; a?: string; dato?: string | null; cubierta?: TipoCubierta | null };
 
 function IconoDeCubierta({ tipo }: { tipo: TipoCubierta }) {
@@ -34,11 +47,12 @@ function Encuadrar({ puntos }: { puntos: [number, number][] }) {
   return null;
 }
 
-export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta }: { poligonos: PoligonoMapa[]; puntos: PuntoMapa[]; alto?: number; etiqueta: string }) {
+export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: { poligonos: PoligonoMapa[]; puntos: PuntoMapa[]; alto?: number; etiqueta: string; /** Leyenda en la esquina inferior izquierda. */ leyenda?: ReactNode }) {
   const navegar = useNavigate();
   const todo = useMemo(() => [...poligonos.flatMap((p) => p.puntos), ...puntos.map((p) => [p.lat, p.lng] as [number, number])], [poligonos, puntos]);
   return (
-    <div className="overflow-hidden rounded-xl border border-linea" style={{ height: alto }}>
+    <div className="relative overflow-hidden rounded-xl border border-linea" style={{ height: alto }}>
+      {leyenda ? <div className="pointer-events-none absolute bottom-2 left-2 z-[500]">{leyenda}</div> : null}
       <MapContainer maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-noche" aria-label={etiqueta}>
         <TileLayer
           url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
@@ -54,7 +68,9 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta }: { poligon
             pathOptions={
               p.perimetro
                 ? { color: "#ffffff", weight: 1.5, dashArray: "6 6", fillOpacity: 0 }
-                : { color: "#7dd3fc", weight: 1.5, fillColor: "#38bdf8", fillOpacity: 0.1 }
+                : p.color
+                  ? { color: "#ffffff", weight: 2, dashArray: p.punteado ? "5 5" : undefined, fillColor: p.color, fillOpacity: p.claro ? 0.3 : 0.55 }
+                  : { color: "#7dd3fc", weight: 1.5, fillColor: "#38bdf8", fillOpacity: 0.1 }
             }
             eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}
           >

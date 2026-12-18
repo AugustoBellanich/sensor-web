@@ -1,5 +1,6 @@
 // Un campo, como en la app: mapa satelital con el perímetro, los lotes y los sitios; al lado, cómo
-// está la red del campo, los lotes (con el agua útil de ahora) y los sitios, y quiénes tienen acceso.
+// está la red del campo, los lotes y los sitios, y quiénes tienen acceso. Los lotes se pintan según una
+// capa (Avisos, Agua, Riego, Cultivo, Cuaderno) y se listan por atención, con una tabla (D-165).
 // Debajo del mapa, el resumen de la campaña (D-145); a un costado, los lotes que ya terminaron.
 import {
   ChevronRight,
@@ -11,7 +12,7 @@ import {
   Users,
   Waypoints,
 } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { Accesos } from "@/componentes/Accesos";
@@ -38,6 +39,7 @@ import {
   Aviso,
   Cargando,
   Dato,
+  Segmento,
   Tarjeta,
   Titulo,
 } from "@/componentes/ui";
@@ -54,28 +56,15 @@ import {
   type SitioCampo,
 } from "@/datos/campos";
 import { familiaDeModelo } from "@/datos/familias";
-import { ahoraSitio } from "@/datos/perfil";
 import { fraseResumen, nivel, ordenar, resumen, saludRed } from "@/datos/salud";
-import { infoSitio, type InfoSitio } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { NOMBRE_TIPO_CUBIERTA } from "@/datos/cubierta";
 import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
-
-/** Agua útil promedio de los sitios de suelo de un lote (null si no hay). */
-export function aguaDelLote(
-  lote: string,
-  sitios: SitioCampo[],
-  info: Map<string, InfoSitio>,
-): number | null {
-  const v = sitios
-    .filter((s) => s.plot_id === lote)
-    .map((s) => (info.get(s.id) ? ahoraSitio(info.get(s.id)!).agua : null))
-    .filter((x): x is number => x != null);
-  return v.length ? v.reduce((a, x) => a + x, 0) / v.length : null;
-}
+import { LeyendaCapa, SelectorCapa, TablaLotes, TarjetasLotes, useCapaLote } from "@/componentes/EstadoLotes";
+import { aguaDeSitio, colorLote, estadoCampo, type EstadoCampo } from "@/datos/estadoCampo";
 
 export function BarraAgua({ pct }: { pct: number }) {
   return (
@@ -101,14 +90,14 @@ export function cultivoDe(l: Lote): string {
 
 export function FilaSitio({
   s,
-  info,
+  estado,
 }: {
   s: SitioCampo;
-  info: InfoSitio | undefined;
+  estado: EstadoCampo | null | undefined;
 }) {
   const familia = s.device ? familiaDeModelo(s.device.type) : null;
   const mide = s.device && (s.device.type === "B01" || s.device.type === "C01");
-  const a = info ? ahoraSitio(info) : null;
+  const a = aguaDeSitio(estado, s.id);
   // Sin equipo, el sitio no tiene datos que mostrar: se abre su gestión (ubicar un equipo, cambiarlo,
   // borrarlo o archivarlo).
   const destino = mide
@@ -161,27 +150,21 @@ export function Campo() {
   const grupos = useGruposCultivo();
   const c = useConsulta(
     useCallback(async () => {
-      const [d, h, m] = await Promise.all([
+      // Una sola llamada trae el estado de todos los lotes y el último dato de cada sitio (antes, una
+      // llamada a site_data_info por sitio).
+      const [d, h, m, e] = await Promise.all([
         detalleCampo(id),
         saludRed(id),
         miembrosCampo(id),
+        estadoCampo(id),
       ]);
-      const conDatos = (d.campo?.sites ?? [])
-        .filter(
-          (s) =>
-            s.device && (s.device.type === "B01" || s.device.type === "C01"),
-        )
-        .slice(0, 40);
-      const infos = await Promise.all(conDatos.map((s) => infoSitio(s.id)));
-      const info = new Map<string, InfoSitio>();
-      infos.forEach((r, k) => r.info && info.set(conDatos[k].id, r.info));
       return {
         campo: d.campo,
         salud: h.equipos,
         miembros: m.miembros,
-        info,
+        estado: e.estado,
         error: d.error ?? h.error,
-        incompleto: !!m.error || infos.some((x) => x.error),
+        incompleto: !!m.error || !!e.error,
       };
     }, [id]),
     `campo:${id}`,
@@ -191,7 +174,10 @@ export function Campo() {
   useGuia("campo", !!k);
   const dato = useDatoAhora();
   const salud = c.datos?.salud ?? [];
-  const info = c.datos?.info ?? new Map<string, InfoSitio>();
+  const estado = c.datos?.estado ?? null;
+  const [capa, setCapa] = useCapaLote();
+  const [vista, setVista] = useState<"mapa" | "tabla">("mapa");
+  const estadoDe = new Map((estado?.plots ?? []).map((l) => [l.id, l]));
   const atencion = ordenar(salud).filter(
     (e) => nivel(e) === "aviso" || nivel(e) === "grave",
   );
@@ -203,13 +189,19 @@ export function Campo() {
           : []),
         ...k.plots
           .filter((l) => l.boundary)
-          .map((l) => ({
-            id: l.id,
-            puntos: anillo(l.boundary),
-            nombre: l.name,
-            cubierta: l.cover?.kind ?? null,
-            a: `/campo/${k.id}/lote/${l.id}`,
-          })),
+          .map((l) => {
+            const e = estadoDe.get(l.id);
+            return {
+              id: l.id,
+              puntos: anillo(l.boundary),
+              nombre: l.name,
+              cubierta: l.cover?.kind ?? null,
+              a: `/campo/${k.id}/lote/${l.id}`,
+              color: e ? colorLote(e, capa) : null,
+              punteado: capa === "agua" && !!e?.water.dispersed,
+              claro: capa === "agua" && !!e && e.water.t != null && !e.water.fresh,
+            };
+          }),
       ]
     : [];
   const puntos: PuntoMapa[] = (k?.sites ?? [])
@@ -313,7 +305,23 @@ export function Campo() {
             ) : null}
             <div className="flex flex-wrap items-start gap-4">
               <div className="min-w-0 flex-[3_1_540px]">
-                {puntos.length ? (
+                {estado?.plots.length ? (
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <SelectorCapa capa={capa} alCambiar={setCapa} />
+                    <span data-guia="tabla">
+                      <Segmento
+                        etiqueta="Ver los lotes en"
+                        opciones={[
+                          { valor: "mapa", texto: "Mapa" },
+                          { valor: "tabla", texto: "Tabla" },
+                        ]}
+                        valor={vista}
+                        alCambiar={setVista}
+                      />
+                    </span>
+                  </div>
+                ) : null}
+                {puntos.length && vista === "mapa" ? (
                   <div className="mb-2">
                     <SelectorDato
                       tipos={(k.sites ?? []).flatMap((s) => (s.device ? [s.device.type] : []))}
@@ -321,13 +329,16 @@ export function Campo() {
                     />
                   </div>
                 ) : null}
-                {poligonos.length || puntos.length ? (
+                {vista === "tabla" && estado?.plots.length ? (
+                  <TablaLotes lotes={estado.plots} nombreCampo={k.name} />
+                ) : poligonos.length || puntos.length ? (
                   <div data-guia="mapa">
                     <MapaCampo
                       poligonos={poligonos}
                       puntos={puntos}
                       alto={540}
                       etiqueta={`Mapa de ${k.name}`}
+                      leyenda={estado?.plots.length ? <LeyendaCapa capa={capa} lotes={estado.plots} /> : undefined}
                     />
                   </div>
                 ) : (
@@ -396,9 +407,10 @@ export function Campo() {
                     ) : null
                   }
                 >
-                  {k.plots.length ? (
+                  {k.plots.length && estado?.plots.length ? (
+                    <TarjetasLotes campo={k.id} lotes={estado.plots} capa={capa} />
+                  ) : k.plots.length ? (
                     k.plots.map((l) => {
-                      const agua = aguaDelLote(l.id, k.sites, info);
                       const n = k.sites.filter(
                         (s) => s.plot_id === l.id,
                       ).length;
@@ -431,7 +443,6 @@ export function Campo() {
                                 .join(" · ")}
                             </span>
                           </span>
-                          {agua != null ? <BarraAgua pct={agua} /> : null}
                           <ChevronRight
                             size={15}
                             className="shrink-0 text-[#94a3b8]"
@@ -494,7 +505,7 @@ export function Campo() {
                 >
                   {k.sites.length ? (
                     k.sites.map((s) => (
-                      <FilaSitio key={s.id} s={s} info={info.get(s.id)} />
+                      <FilaSitio key={s.id} s={s} estado={estado} />
                     ))
                   ) : (
                     <p className="text-[13px] text-texto-2">Sin sitios.</p>

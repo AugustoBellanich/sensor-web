@@ -41,7 +41,8 @@ import { NOMBRE_TIPO_CUBIERTA, REGLAS_CUBIERTA, sinLluvia } from "@/datos/cubier
 import { anularEvento } from "@/datos/riego";
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { anularCarga, riegoDelCampo, textoParte, unidadesDelLote } from "@/datos/unidades";
-import { infoSitio, type InfoSitio } from "@/datos/series";
+import { estadoCampo } from "@/datos/estadoCampo";
+import { UmbralLote } from "@/componentes/UmbralLote";
 import { VIGENCIA } from "@/datos/cache";
 import { useConsulta } from "@/datos/useConsulta";
 import { cultivoDe, FilaSitio } from "@/paginas/Campo";
@@ -76,32 +77,27 @@ export function Lote() {
   const navegar = useNavigate();
   const c = useConsulta(
     useCallback(async () => {
-      const [d, f, r, p] = await Promise.all([
+      const [d, f, r, p, e] = await Promise.all([
         detalleCampo(campo),
         historialLote(id),
         sistemasRiego(id),
         medicionesCopa(id),
+        estadoCampo(campo),
       ]);
       const lote = d.campo?.plots.find((l) => l.id === id) ?? null;
       const terminado = lote ? null : (d.campo?.ended_plots.find((l) => l.id === id) ?? null);
       const sitios = (d.campo?.sites ?? []).filter((s) => s.plot_id === id);
-      const conDatos = sitios.filter(
-        (s) => s.device && (s.device.type === "B01" || s.device.type === "C01"),
-      );
-      const infos = await Promise.all(conDatos.map((s) => infoSitio(s.id)));
-      const info = new Map<string, InfoSitio>();
-      infos.forEach((x, k) => x.info && info.set(conDatos[k].id, x.info));
       return {
         campo: d.campo,
         lote,
         terminado,
         sitios,
-        info,
+        estado: e.estado,
         formas: f.formas,
         sistema: r.sistemas[0] ?? null,
         copa: p.mediciones[0] ?? null,
         error: d.error ?? f.error ?? r.error ?? p.error,
-        incompleto: infos.some((x) => x.error),
+        incompleto: !!e.error,
       };
     }, [campo, id]),
     `lote:${campo}:${id}`,
@@ -127,6 +123,7 @@ export function Lote() {
   const sitios = c.datos?.sitios ?? [];
   const dato = useDatoAhora();
   const a = l?.activity ?? null;
+  const estadoLote = c.datos?.estado?.plots.find((x) => x.id === id) ?? null;
   const s = c.datos?.sistema ?? null;
   const eventos = (agua.datos?.eventos ?? [])
     .filter((e) => !e.voided_at)
@@ -211,7 +208,7 @@ export function Lote() {
                       <FilaSitio
                         key={x.id}
                         s={x}
-                        info={c.datos?.info.get(x.id)}
+                        estado={c.datos?.estado}
                       />
                     ))
                   ) : (
@@ -407,6 +404,14 @@ export function Lote() {
                         <FilaDato etiqueta="Estado fenológico">
                           {a.phenological_stage}
                         </FilaDato>
+                      ) : null}
+                      {estadoLote ? (
+                        <UmbralLote
+                          lote={id}
+                          estado={estadoLote}
+                          puedeEditar={!!k?.can_edit}
+                          alCambiar={c.actualizar}
+                        />
                       ) : null}
                     </>
                   ) : (

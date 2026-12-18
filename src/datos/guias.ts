@@ -25,6 +25,10 @@ export const GUIAS = {
   ],
   campo: [
     { ancla: "mapa", titulo: "Mapa del campo", texto: "Perímetro, lotes y sitios. Elegí un lote o un sitio para abrirlo." },
+    { ancla: "capas", titulo: "Capas de los lotes", texto: "Pinta cada lote según lo elegido: avisos, agua útil, riego, cultivo o cuaderno." },
+    { ancla: "leyenda", titulo: "Leyenda", texto: "Qué significa cada color. En gris, los lotes sin dato o con el último dato de más de 24 horas." },
+    { ancla: "tarjetas-lotes", titulo: "Lotes por atención", texto: "Primero los lotes con avisos, cada uno con el motivo. Elegí uno para abrirlo." },
+    { ancla: "tabla", titulo: "Tabla", texto: "Los mismos datos en columnas, para ordenar y descargar como CSV." },
     { ancla: "nuevo-lote", titulo: "Nuevo lote", texto: "Se dibuja por esquinas, como círculo o desde un archivo KML, KMZ o GeoJSON." },
     { ancla: "sitios", titulo: "Sitios", texto: `${AYUDA.sitio} Se puede crear antes de tener el equipo.` },
     { ancla: "cargar-riego", titulo: "Cargar riego", texto: "Para los lotes elegidos o una unidad de riego. La lluvia se puede cargar para todo el campo junto." },
