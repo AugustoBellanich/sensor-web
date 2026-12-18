@@ -35,6 +35,7 @@ export function PronosticoCampo({ campo }: { campo: string }) {
     VIGENCIA.listas,
   );
   const p = c.datos?.pronostico ?? null;
+  if (c.datos?.ausente) return null; // la base todavía no lo tiene (bloque 3 sin aplicar)
   if (c.error && !p) {
     return (
       <Tarjeta titulo="Pronóstico" guia="pronostico">

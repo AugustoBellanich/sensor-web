@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { filasTabla, textoDiasTarjeta, type EstadoLote } from "@/datos/estadoCampo";
 import {
+  faltaEnLaBase,
   etiquetaUmbral,
   horaEmision,
   lluviaDia,
@@ -123,5 +124,13 @@ describe("días hasta el umbral (D-172, 1)", () => {
     const sinBloque3 = { ...l, water: { ...l.water, days_to_threshold: undefined } };
     expect(filasTabla([sinBloque3])[0].diasUmbral).toBeNull();
     expect(textoDiasTarjeta(sinBloque3)).toBeNull();
+  });
+});
+
+describe("antes de aplicar el bloque 3", () => {
+  it("reconoce que la base no tiene la función, y no lo confunde con otro error", () => {
+    expect(faltaEnLaBase({ code: "PGRST202", message: "Could not find the function public.establishment_forecast(p_establishment_id) in the schema cache" })).toBe(true);
+    expect(faltaEnLaBase({ code: "42501", message: "permission denied" })).toBe(false);
+    expect(faltaEnLaBase(null)).toBe(false);
   });
 });

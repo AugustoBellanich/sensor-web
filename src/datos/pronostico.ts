@@ -58,8 +58,14 @@ export type Pronostico =
       generated_at: string;
     };
 
-export async function pronosticoCampo(id: string): Promise<{ pronostico: Pronostico | null; error: string | null }> {
+/** La base todavía no tiene el pronóstico del campo (migración del bloque 3 sin aplicar): no se muestra nada. */
+export function faltaEnLaBase(error: { code?: string; message?: string } | null): boolean {
+  return !!error && (error.code === "PGRST202" || /could not find the function/i.test(error.message ?? ""));
+}
+
+export async function pronosticoCampo(id: string): Promise<{ pronostico: Pronostico | null; error: string | null; ausente?: boolean }> {
   const { data, error } = await supabase.rpc("establishment_forecast", { p_establishment_id: id });
+  if (faltaEnLaBase(error)) return { pronostico: null, error: null, ausente: true };
   return { pronostico: (data as Pronostico) ?? null, error: error ? mensajeBase(error.message) : null };
 }
 

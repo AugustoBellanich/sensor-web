@@ -113,6 +113,9 @@ export function TablaLotes({ lotes, nombreCampo }: { lotes: EstadoLote[]; nombre
     const f = filasTabla(lotes);
     return orden ? ordenarTabla(f, orden.clave, orden.asc) : f;
   }, [lotes, orden]);
+  // Los días hasta el umbral llegan con el bloque 3 de la base: sin él, la columna no se muestra.
+  const conDias = lotes.some((l) => l.water.days_to_threshold !== undefined);
+  const columnas = conDias ? COLUMNAS_TABLA : COLUMNAS_TABLA.filter((c) => c.clave !== "diasUmbral");
   return (
     <div className="flex flex-col gap-2">
       <div className="flex justify-end">
@@ -129,7 +132,7 @@ export function TablaLotes({ lotes, nombreCampo }: { lotes: EstadoLote[]; nombre
         <table className="w-full border-collapse text-[12.5px]">
           <thead>
             <tr>
-              {COLUMNAS_TABLA.map((c) => {
+              {columnas.map((c) => {
                 const activa = orden?.clave === c.clave;
                 return (
                   <th key={c.clave} className={`border-b border-linea px-2.5 py-2 font-semibold text-texto-2 ${c.numero ? "text-right" : "text-left"}`}>
@@ -153,9 +156,11 @@ export function TablaLotes({ lotes, nombreCampo }: { lotes: EstadoLote[]; nombre
                 <td className="px-2.5 py-1.5">{f.cultivo}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.agua)}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.umbral)}</td>
-                <td className="px-2.5 py-1.5 text-right font-mono" title={f.textoUmbral ?? undefined}>
-                  {f.diasUmbral != null && f.textoUmbral?.startsWith("Más de") ? `> ${f.diasUmbral - 1}` : num(f.diasUmbral)}
-                </td>
+                {conDias ? (
+                  <td className="px-2.5 py-1.5 text-right font-mono" title={f.textoUmbral ?? undefined}>
+                    {f.diasUmbral != null && f.textoUmbral?.startsWith("Más de") ? `> ${f.diasUmbral - 1}` : num(f.diasUmbral)}
+                  </td>
+                ) : null}
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.diasRiego)}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.lamina7, 1)}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.minima, 1)}</td>
