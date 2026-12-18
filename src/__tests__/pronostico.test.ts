@@ -6,6 +6,7 @@ import {
   type EstadoLote,
 } from "@/datos/estadoCampo";
 import {
+  colorUmbral,
   diaCorto,
   estaciones,
   faltaEnLaBase,
@@ -117,6 +118,36 @@ describe("pronóstico del campo (D-172)", () => {
     expect(s.min).toEqual([null, 29, 30]);
     expect(s.max).toEqual([null, 32, 33]);
     expect(s.conBanda).toBe(true);
+  });
+
+  it("conserva lo que se había pronosticado para las horas pasadas, junto a lo medido", () => {
+    const pasada = (t: string, temp: number) => ({
+      t,
+      loc: t,
+      temp,
+      temp_min: temp - 2,
+      temp_max: temp + 1,
+      n: 4,
+      issued_at: "2026-12-17T22:00:00Z",
+    });
+    const hours_past = [
+      pasada("2026-12-18T10:00:00Z", 26),
+      pasada("2026-12-18T11:00:00Z", 28),
+    ];
+    const s = serieGrafico(pronostico({ hours_past }));
+    expect(s.pronosticada).toEqual([26, 28, 30, 31]);
+    expect(s.medida).toEqual([null, 29, 30.5, null]);
+    expect(s.min).toEqual([24, 26, 29, 30]);
+    expect(s.max).toEqual([27, 29, 32, 33]);
+    // Sin C01 no hay con qué comparar: solo las horas que vienen.
+    expect(
+      serieGrafico(pronostico({ hours_past, measured: null })).pronosticada,
+    ).toEqual([30, 31]);
+  });
+
+  it("los umbrales no usan el rojo de lo medido", () => {
+    expect(colorUmbral(0)).toBe("#0284c7");
+    expect(colorUmbral(35)).toBe("#7c3aed");
   });
 
   it("con un solo modelo (respaldo) no hay banda", () => {

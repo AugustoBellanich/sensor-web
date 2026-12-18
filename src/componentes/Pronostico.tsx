@@ -9,6 +9,7 @@ import { Tarjeta } from "@/componentes/ui";
 import { VIGENCIA } from "@/datos/cache";
 import { COLOR_NIVEL } from "@/datos/estadoCampo";
 import {
+  colorUmbral,
   diaCorto,
   estaciones,
   etiquetaUmbral,
@@ -200,14 +201,14 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
   const series = [
     {
       nombre: "Pronóstico (mediana)",
-      color: "#0f172a",
+      color: "#475569",
       valores: s.pronosticada,
     },
     ...(medido
       ? [
           {
             nombre: `Medido (${medido.site_name})`,
-            color: "#2563eb",
+            color: "#dc2626",
             valores: s.medida,
           },
         ]
@@ -258,10 +259,10 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
         ]).map((v) => ({
           valor: v,
           etiqueta: etiquetaUmbral(v),
-          color: v <= 2 ? "#0284c7" : "#dc2626",
+          color: colorUmbral(v),
         }))}
         alto={220}
-        nota="Pronóstico de la zona: la línea es lo más probable y la franja va del modelo más frío al más caliente. Lo medido es del sitio."
+        nota="Pronóstico de la zona: la línea es lo más probable y la franja va del modelo más frío al más caliente. Lo medido es del sitio, sobre lo que se había pronosticado."
       />
     </>
   );

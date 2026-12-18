@@ -103,6 +103,22 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
   const lluvias = suma("lluvia");
   const formato = (v: number | null | undefined) => (v == null || !Number.isFinite(v) ? "—" : v.toFixed(decimales).replace(".", ","));
 
+  /** Dónde poner el rótulo de un umbral para que no tape las curvas: el lugar con más aire, con preferencia por el extremo derecho. */
+  function lugarRotulo(largo: number, centroY: number): number {
+    const derecha = ancho - DER - 2 - largo;
+    let mejor = { px: derecha, aire: -1 };
+    for (let px = derecha; px >= IZQ + 2; px -= 12) {
+      let aire = Infinity;
+      tiempos.forEach((t, i) => {
+        if (x(t) < px - 6 || x(t) > px + largo + 6) return;
+        for (const s of series) if (s.valores[i] != null) aire = Math.min(aire, Math.abs(y(s.valores[i]!) - centroY));
+      });
+      if (aire >= 14) return px;
+      if (aire > mejor.aire) mejor = { px, aire };
+    }
+    return mejor.px;
+  }
+
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -192,18 +208,23 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
             })}
             {(umbrales ?? []).map((u) =>
               y(u.valor) >= ARRIBA && y(u.valor) <= ARRIBA + altoUtil ? (
-                <g key={`u${u.valor}`}>
-                  <line x1={IZQ} x2={ancho - DER} y1={y(u.valor)} y2={y(u.valor)} stroke={u.color} strokeDasharray="5 4" strokeWidth={1.2} />
-                  <text x={ancho - DER - 2} y={y(u.valor) - 4 < ARRIBA + 8 ? y(u.valor) + 12 : y(u.valor) - 4} fontSize={10} fill={u.color} textAnchor="end" fontWeight={700}>
-                    {u.etiqueta}
-                  </text>
-                </g>
+                <line key={`u${u.valor}`} x1={IZQ} x2={ancho - DER} y1={y(u.valor)} y2={y(u.valor)} stroke={u.color} strokeDasharray="4 4" strokeWidth={1.2} />
               ) : null,
             )}
             {banda ? <path d={trazoBanda(tiempos, banda.min, banda.max, x, y, huecoMs)} fill={banda.color} opacity={0.18} /> : null}
             {series.map((s) => (
               <path key={s.nombre} d={trazo(tiempos, s.valores, x, y, huecoMs)} stroke={s.color} strokeWidth={1.6} fill="none" strokeLinejoin="round" />
             ))}
+            {(umbrales ?? []).map((u) => {
+              if (y(u.valor) < ARRIBA || y(u.valor) > ARRIBA + altoUtil) return null;
+              const base = y(u.valor) - 4 < ARRIBA + 8 ? y(u.valor) + 12 : y(u.valor) - 4;
+              const px = lugarRotulo(u.etiqueta.length * 6 + 6, base - 4);
+              return (
+                <text key={`r${u.valor}`} x={px} y={base} fontSize={11} fill={u.color} fontWeight={700} stroke="#fff" strokeWidth={3} paintOrder="stroke">
+                  {u.etiqueta}
+                </text>
+              );
+            })}
             {puntosSueltos
               ? series.map((s) => s.valores.map((v, i) => (v == null ? null : <circle key={`${s.nombre}${i}`} cx={x(tiempos[i])} cy={y(v)} r={2.5} fill={s.color} />)))
               : null}

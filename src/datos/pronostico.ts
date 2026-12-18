@@ -44,6 +44,12 @@ export type HoraPronostico = {
   delta_t: number | null;
 };
 
+/** Una hora ya pasada: la mediana y el rango de la última emisión anterior a esa hora. */
+export type HoraPasada = Pick<
+  HoraPronostico,
+  "t" | "loc" | "temp" | "temp_min" | "temp_max"
+> & { n: number; issued_at: string };
+
 export type Pronostico =
   | {
       available: false;
@@ -81,6 +87,8 @@ export type Pronostico =
         lluvia: AvisoPronostico;
       };
       hours_72: HoraPronostico[];
+      /** Lo que se había pronosticado para las últimas 24 h, con emisiones anteriores a cada hora (desde la migración del pronóstico pasado). */
+      hours_past?: HoraPasada[];
       chart: { thresholds: number[]; show: boolean; reason: string | null };
       measured: Medido | null;
       /** Todos los C01 del campo (desde la migración de ajustes); el primero es `measured`. */
@@ -215,6 +223,7 @@ export function nombreEstacion(m: Medido): string {
 /**
  * Serie del gráfico de 72 h: lo medido por el C01 (últimas 24 h) y lo pronosticado, en un mismo eje de horas.
  * La banda es el rango entre modelos; con un solo modelo no hay banda.
+ * El pronóstico de las horas pasadas se conserva para compararlo con lo medido; sin C01 no hay con qué, y no va.
  */
 export function serieGrafico(
   p: Extract<Pronostico, { available: true }>,
@@ -227,8 +236,14 @@ export function serieGrafico(
   max: (number | null)[];
   conBanda: boolean;
 } {
-  const porHora = new Map<number, { p?: HoraPronostico; m?: number | null }>();
-  for (const h of p.hours_72)
+  const porHora = new Map<
+    number,
+    {
+      p?: Pick<HoraPronostico, "temp" | "temp_min" | "temp_max">;
+      m?: number | null;
+    }
+  >();
+  for (const h of [...(medido ? (p.hours_past ?? []) : []), ...p.hours_72])
     porHora.set(Date.parse(h.t), {
       ...(porHora.get(Date.parse(h.t)) ?? {}),
       p: h,
@@ -275,6 +290,11 @@ export function umbralesVisibles(
     // El más alejado del medio del gráfico es el más extremo.
     return Math.abs(u - medio) > Math.abs(vecino - medio);
   });
+}
+
+/** Color de cada umbral: celeste los de frío, violeta los de calor (el rojo es de la temperatura medida). */
+export function colorUmbral(v: number): string {
+  return v <= 2 ? "#0284c7" : "#7c3aed";
 }
 
 /** Etiqueta de cada línea de umbral del gráfico. */
