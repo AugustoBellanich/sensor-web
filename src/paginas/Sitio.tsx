@@ -3,6 +3,7 @@
 // en una columna angosta a la izquierda y el período ocupa el resto. La serie es del sitio: si se
 // cambia el equipo, sigue. Cada uno ve lo que sus permisos le dejan (D-11).
 import {
+  Bell,
   ChevronRight,
   Cpu,
   FileSpreadsheet,
@@ -121,7 +122,11 @@ type Falla = { serie: string | null; dias: string | null; agua: string | null };
 
 export function Sitio() {
   const { id = "" } = useParams();
-  const c = useConsulta(useCallback(() => infoSitio(id), [id]), `sitio:${id}`, VIGENCIA.ahora);
+  const c = useConsulta(
+    useCallback(() => infoSitio(id), [id]),
+    `sitio:${id}`,
+    VIGENCIA.ahora,
+  );
   const info = c.datos?.info ?? null;
   const [periodo, setPeriodo] = useState<Periodo>("7d");
   const [dias, setDias] = useState<Dias | null>(null);
@@ -171,7 +176,11 @@ export function Sitio() {
   const s = useConsulta(
     cargarPeriodo,
     `sitio:${id}:${periodo}${periodo === "fechas" && dias ? `:${dias.desde}:${dias.hasta}` : ""}`,
-    vigenciaPeriodo(periodo, dias ? [dias.desde, dias.hasta].sort()[1] : null, hoyArg),
+    vigenciaPeriodo(
+      periodo,
+      dias ? [dias.desde, dias.hasta].sort()[1] : null,
+      hoyArg,
+    ),
   );
   const r = s.datos?.r ?? null;
   const hayDatos = !!(info?.b01 || info?.c01);
@@ -181,7 +190,8 @@ export function Sitio() {
   const ultimo = info?.last_b01 ?? info?.last_c01 ?? null;
   const ultimoAire = info?.last_c01 ?? null;
   const hoy = hoyConUltima(
-    (s.datos?.dias ?? []).find((x) => x.family === "C01" && x.dia === hoyArg) ?? null,
+    (s.datos?.dias ?? []).find((x) => x.family === "C01" && x.dia === hoyArg) ??
+      null,
     ultimoAire,
     !!ultimoAire && diaArg(Date.parse(ultimoAire.t)) === hoyArg,
   );
@@ -222,7 +232,22 @@ export function Sitio() {
             Equipo
           </Link>
         ) : null}
-        {info && hayDatos ? <Descarga info={info} rangoActual={() => rango(periodo, Date.now(), primero, dias)} /> : null}
+        {info?.establishment_id ? (
+          <Link
+            to={`/alertas/nueva?sitio=${info.id}&campo=${info.establishment_id}`}
+            title="Armar una alerta para este sitio"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+          >
+            <Bell size={15} strokeWidth={1.9} aria-hidden />
+            Avisarme
+          </Link>
+        ) : null}
+        {info && hayDatos ? (
+          <Descarga
+            info={info}
+            rangoActual={() => rango(periodo, Date.now(), primero, dias)}
+          />
+        ) : null}
       </Barra>
       <Contenido>
         <AvisoLectura consultas={[c, s]} />
@@ -307,23 +332,27 @@ export function Sitio() {
             <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div data-guia="periodo">
-                <SelectorPeriodo
-                  opciones={PERIODOS}
-                  periodo={periodo}
-                  dias={dias}
-                  minimo={primero ? diaArg(Date.parse(primero)) : undefined}
-                  alCambiar={(p, d) => {
-                    setPeriodo(p);
-                    setDias(d);
-                  }}
-                />
+                  <SelectorPeriodo
+                    opciones={PERIODOS}
+                    periodo={periodo}
+                    dias={dias}
+                    minimo={primero ? diaArg(Date.parse(primero)) : undefined}
+                    alCambiar={(p, d) => {
+                      setPeriodo(p);
+                      setDias(d);
+                    }}
+                  />
                 </div>
                 {s.cambiando ? (
                   <span
                     role="status"
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-texto-2"
                   >
-                    <LoaderCircle size={14} className="animate-spin" aria-hidden />
+                    <LoaderCircle
+                      size={14}
+                      className="animate-spin"
+                      aria-hidden
+                    />
                     Actualizando el período…
                   </span>
                 ) : r ? (
@@ -345,7 +374,9 @@ export function Sitio() {
                   />
                   {s.datos.falla.serie ? (
                     <Tarjeta>
-                      <p className="text-[13px] text-texto-2">No se pudieron leer los gráficos del período.</p>
+                      <p className="text-[13px] text-texto-2">
+                        No se pudieron leer los gráficos del período.
+                      </p>
                     </Tarjeta>
                   ) : null}
                   {info.b01 && !s.datos.falla.serie ? (
@@ -367,7 +398,11 @@ export function Sitio() {
                     />
                   ) : null}
                   {info.c01 ? (
-                    <ClimaCubierta sitio={info.id} desde={r.desde} hasta={r.hasta} />
+                    <ClimaCubierta
+                      sitio={info.id}
+                      desde={r.desde}
+                      hasta={r.hasta}
+                    />
                   ) : null}
                   {s.datos.carcasa.length ? (
                     <Tarjeta>
@@ -399,7 +434,12 @@ export function Sitio() {
                   ) : null}
                   {s.datos.senal.length ? (
                     <Tarjeta>
-                      <GraficoSenal puntos={s.datos.senal} desde={r.desde} hasta={r.hasta} intervalo={r.intervalo} />
+                      <GraficoSenal
+                        puntos={s.datos.senal}
+                        desde={r.desde}
+                        hasta={r.hasta}
+                        intervalo={r.intervalo}
+                      />
                     </Tarjeta>
                   ) : null}
                   {s.datos.falla.serie ? null : (
@@ -408,8 +448,8 @@ export function Sitio() {
                         titulo="Batería"
                         unidad="%"
                         alto={110}
-                        tiempos={(conSuelo ? s.datos.b01 : s.datos.c01).map((p) =>
-                          Date.parse(p.t),
+                        tiempos={(conSuelo ? s.datos.b01 : s.datos.c01).map(
+                          (p) => Date.parse(p.t),
                         )}
                         series={[
                           {
@@ -445,7 +485,17 @@ export function Sitio() {
  * SNR de la señal LoRa por intervalo (F36, H17), con las líneas de los niveles y la franja en la que el
  * receptor ya casi no entiende los paquetes. Al lado del título, el nivel del período (mediana).
  */
-function GraficoSenal({ puntos, desde, hasta, intervalo }: { puntos: PuntoSenal[]; desde: number; hasta: number; intervalo: number }) {
+function GraficoSenal({
+  puntos,
+  desde,
+  hasta,
+  intervalo,
+}: {
+  puntos: PuntoSenal[];
+  desde: number;
+  hasta: number;
+  intervalo: number;
+}) {
   const m = mediana(puntos.map((p) => p.snr));
   const nv = nivelSenal({ rssi: mediana(puntos.map((p) => p.rssi)), snr: m });
   const info = nv ? NIVELES_SENAL[nv] : null;
@@ -457,7 +507,11 @@ function GraficoSenal({ puntos, desde, hasta, intervalo }: { puntos: PuntoSenal[
       decimales={1}
       alto={150}
       nota={NOTA_GRAFICO_SNR}
-      accion={info ? <Estado tipo={tipo}>{`${info.nombre}: ${info.explicacion}`}</Estado> : undefined}
+      accion={
+        info ? (
+          <Estado tipo={tipo}>{`${info.nombre}: ${info.explicacion}`}</Estado>
+        ) : undefined
+      }
       tiempos={puntos.map((p) => Date.parse(p.t))}
       series={[
         {
@@ -516,7 +570,10 @@ function Descarga({
   return (
     <span className="inline-flex items-center gap-2">
       {mensaje ? <span className="text-xs text-texto-3">{mensaje}</span> : null}
-      <span data-guia="descarga" className="inline-flex overflow-hidden rounded-lg border border-linea bg-white">
+      <span
+        data-guia="descarga"
+        className="inline-flex overflow-hidden rounded-lg border border-linea bg-white"
+      >
         <button
           type="button"
           disabled={!!bajando}
@@ -663,7 +720,9 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
             </span>
           ) : (
             <span className="flex flex-col">
-              <span className="text-[13px] text-texto-3">Faltan PMP y CC del suelo</span>
+              <span className="text-[13px] text-texto-3">
+                Faltan PMP y CC del suelo
+              </span>
               {conCalibracion(info) ? (
                 <EnlaceCalibracion id={info.id} texto="Cargar umbrales" />
               ) : null}
@@ -682,7 +741,9 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
         </div>
       </div>
       {unidad !== "mv" ? (
-        <span className="mt-2 block text-xs text-texto-3">Humedad del suelo</span>
+        <span className="mt-2 block text-xs text-texto-3">
+          Humedad del suelo
+        </span>
       ) : null}
       {capas.map((k, n) => (
         <div
@@ -717,7 +778,9 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
               <span className="text-xs text-texto-3">
                 {unidad === "mv"
                   ? `${num(k.mv, 0)} mV`
-                  : ESTADO_CORTO[estadoDeMarcas(ult.qc_flags, k.i) ?? "calibrado"]}
+                  : ESTADO_CORTO[
+                      estadoDeMarcas(ult.qc_flags, k.i) ?? "calibrado"
+                    ]}
               </span>
             )}
           </div>
@@ -1108,7 +1171,9 @@ function Periodo({
       que: "tempSuelo",
       titulo: "Temp. del suelo",
       valor: `${num(rs.media)} °C`,
-      nota: rs.dias ? `promedio de ${rs.dias} ${rs.dias === 1 ? "día" : "días"}` : undefined,
+      nota: rs.dias
+        ? `promedio de ${rs.dias} ${rs.dias === 1 ? "día" : "días"}`
+        : undefined,
     });
     celdas.push({
       que: "amplitud",

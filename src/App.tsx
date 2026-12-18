@@ -30,6 +30,8 @@ import { Lote } from "@/paginas/Lote";
 import { Mapa } from "@/paginas/Mapa";
 import { RiegoLote } from "@/paginas/RiegoLote";
 import { MiCuenta } from "@/paginas/MiCuenta";
+import { Alertas } from "@/paginas/Alertas";
+import { NuevaAlerta } from "@/paginas/NuevaAlerta";
 import { Sitio } from "@/paginas/Sitio";
 import { SueloSitio } from "@/paginas/SueloSitio";
 import { Vincular } from "@/paginas/Vincular";
@@ -57,43 +59,276 @@ export function App() {
   return (
     <ProveedorDeSesion>
       <BrowserRouter>
-       <ProveedorDeGuias>
-        <Routes>
-          <Route path="/ingresar" element={<SinSesion><Ingresar /></SinSesion>} />
-          <Route path="/crear-cuenta" element={<SinSesion><CrearCuenta /></SinSesion>} />
-          <Route path="/recuperar" element={<Recuperar />} />
-          <Route path="/" element={<ConSesion><Equipos /></ConSesion>} />
-          <Route path="/equipo/:id" element={<ConSesion><Equipo /></ConSesion>} />
-          <Route path="/mapa" element={<ConSesion><Mapa /></ConSesion>} />
-          <Route path="/campos" element={<ConSesion><Campos /></ConSesion>} />
-          <Route path="/campos/nuevo" element={<ConSesion><NuevoCampo /></ConSesion>} />
-          <Route path="/campo/:id/editar" element={<ConSesion><EditarCampo /></ConSesion>} />
-          <Route path="/campo/:id" element={<ConSesion><Campo /></ConSesion>} />
-          <Route path="/campo/:campo/lote/:id" element={<ConSesion><Lote /></ConSesion>} />
-          <Route path="/campo/:campo/agua" element={<ConSesion><CargarAgua /></ConSesion>} />
-          <Route path="/campo/:id/unidades" element={<ConSesion><UnidadesRiego /></ConSesion>} />
-          <Route path="/campo/:campo/cuaderno/cargar" element={<ConSesion><CargarCuaderno /></ConSesion>} />
-          <Route path="/campo/:id/cuaderno" element={<ConSesion><CuadernoCampo /></ConSesion>} />
-          <Route path="/campo/:campo/dibujar" element={<ConSesion><DibujarLote /></ConSesion>} />
-          <Route path="/campo/:campo/lote/:id/cultivo" element={<ConSesion><CultivoLote /></ConSesion>} />
-          <Route path="/campo/:campo/lote/:id/copa" element={<ConSesion><CopaLote /></ConSesion>} />
-          <Route path="/campo/:campo/lote/:id/dividir" element={<ConSesion><DividirLote /></ConSesion>} />
-          <Route path="/campo/:campo/unir" element={<ConSesion><UnirLotes /></ConSesion>} />
-          <Route path="/campo/:campo/lote/:id/riego" element={<ConSesion><RiegoLote /></ConSesion>} />
-          <Route path="/campo/:campo/lote/:id/cubierta" element={<ConSesion><CubiertaLote /></ConSesion>} />
-          <Route path="/campo/:campo/sitio/nuevo" element={<ConSesion><NuevoSitio /></ConSesion>} />
-          <Route path="/sitio/:id/gestion" element={<ConSesion><GestionSitio /></ConSesion>} />
-          <Route path="/sitio/:id" element={<ConSesion><Sitio /></ConSesion>} />
-          <Route path="/sitio/:id/calibracion/punto" element={<ConSesion><PuntoCalibracion /></ConSesion>} />
-          <Route path="/sitio/:id/calibracion/suelo" element={<ConSesion><SueloElectrodo /></ConSesion>} />
-          <Route path="/sitio/:id/calibracion" element={<ConSesion><Calibracion /></ConSesion>} />
-          <Route path="/sitio/:id/suelo" element={<ConSesion><SueloSitio /></ConSesion>} />
-          <Route path="/admin/:seccion?" element={<ConSesion><Admin /></ConSesion>} />
-          <Route path="/vincular" element={<ConSesion><Vincular /></ConSesion>} />
-          <Route path="/cuenta" element={<ConSesion><MiCuenta /></ConSesion>} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-       </ProveedorDeGuias>
+        <ProveedorDeGuias>
+          <Routes>
+            <Route
+              path="/ingresar"
+              element={
+                <SinSesion>
+                  <Ingresar />
+                </SinSesion>
+              }
+            />
+            <Route
+              path="/crear-cuenta"
+              element={
+                <SinSesion>
+                  <CrearCuenta />
+                </SinSesion>
+              }
+            />
+            <Route path="/recuperar" element={<Recuperar />} />
+            <Route
+              path="/"
+              element={
+                <ConSesion>
+                  <Equipos />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/equipo/:id"
+              element={
+                <ConSesion>
+                  <Equipo />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/mapa"
+              element={
+                <ConSesion>
+                  <Mapa />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campos"
+              element={
+                <ConSesion>
+                  <Campos />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campos/nuevo"
+              element={
+                <ConSesion>
+                  <NuevoCampo />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:id/editar"
+              element={
+                <ConSesion>
+                  <EditarCampo />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:id"
+              element={
+                <ConSesion>
+                  <Campo />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id"
+              element={
+                <ConSesion>
+                  <Lote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/agua"
+              element={
+                <ConSesion>
+                  <CargarAgua />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:id/unidades"
+              element={
+                <ConSesion>
+                  <UnidadesRiego />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/cuaderno/cargar"
+              element={
+                <ConSesion>
+                  <CargarCuaderno />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:id/cuaderno"
+              element={
+                <ConSesion>
+                  <CuadernoCampo />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/dibujar"
+              element={
+                <ConSesion>
+                  <DibujarLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id/cultivo"
+              element={
+                <ConSesion>
+                  <CultivoLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id/copa"
+              element={
+                <ConSesion>
+                  <CopaLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id/dividir"
+              element={
+                <ConSesion>
+                  <DividirLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/unir"
+              element={
+                <ConSesion>
+                  <UnirLotes />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id/riego"
+              element={
+                <ConSesion>
+                  <RiegoLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id/cubierta"
+              element={
+                <ConSesion>
+                  <CubiertaLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/sitio/nuevo"
+              element={
+                <ConSesion>
+                  <NuevoSitio />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/sitio/:id/gestion"
+              element={
+                <ConSesion>
+                  <GestionSitio />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/sitio/:id"
+              element={
+                <ConSesion>
+                  <Sitio />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/sitio/:id/calibracion/punto"
+              element={
+                <ConSesion>
+                  <PuntoCalibracion />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/sitio/:id/calibracion/suelo"
+              element={
+                <ConSesion>
+                  <SueloElectrodo />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/sitio/:id/calibracion"
+              element={
+                <ConSesion>
+                  <Calibracion />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/sitio/:id/suelo"
+              element={
+                <ConSesion>
+                  <SueloSitio />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/admin/:seccion?"
+              element={
+                <ConSesion>
+                  <Admin />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/vincular"
+              element={
+                <ConSesion>
+                  <Vincular />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/cuenta"
+              element={
+                <ConSesion>
+                  <MiCuenta />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/alertas"
+              element={
+                <ConSesion>
+                  <Alertas />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/alertas/nueva"
+              element={
+                <ConSesion>
+                  <NuevaAlerta />
+                </ConSesion>
+              }
+            />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </ProveedorDeGuias>
       </BrowserRouter>
     </ProveedorDeSesion>
   );
