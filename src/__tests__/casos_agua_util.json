@@ -1,15 +1,181 @@
 {
-  "nota": "Casos de agua útil del perfil (D-84, D-171). Los corren la prueba SQL (_agua_util_perfil) y las de sensor-app y sensor-web (aguaUtilPerfil), con una copia de este archivo; si cambia uno, cambian los tres. refs = null cuando falta pmp, cc o sat o sat = pmp, como referencias() de agro.ts. pct con 4 decimales.",
+  "nota": "Casos de agua \u00fatil del perfil (D-84, D-171). Los corren la prueba SQL (_agua_util_perfil) y las de sensor-app y sensor-web (aguaUtilPerfil), con una copia de este archivo; si cambia uno, cambian los tres. refs = null cuando falta pmp, cc o sat o sat = pmp, como referencias() de agro.ts. pct con 4 decimales.",
   "casos": [
-    {"nombre": "una capa en hv", "capas": [{"valor": 25, "pmp": 10, "cc": 30, "sat": 45, "profundidad": 20}], "pct": 75, "over_cc": []},
-    {"nombre": "dos capas pesadas por capacidad, una sobre CC", "capas": [{"valor": 20, "pmp": 10, "cc": 30, "sat": 45, "profundidad": 20}, {"valor": 35, "pmp": 15, "cc": 25, "sat": 40, "profundidad": 40}], "pct": 66.6667, "over_cc": [40]},
-    {"nombre": "bajo PMP cuenta 0", "capas": [{"valor": 5, "pmp": 10, "cc": 30, "sat": 45, "profundidad": 20}], "pct": 0, "over_cc": []},
-    {"nombre": "sin calibrar", "capas": [{"valor": 25, "pmp": null, "cc": null, "sat": null, "profundidad": 20}], "pct": null, "over_cc": []},
-    {"nombre": "mV, escala invertida", "capas": [{"valor": 1750, "pmp": 2000, "cc": 1500, "sat": 1200, "profundidad": 20}], "pct": 50, "over_cc": []},
-    {"nombre": "mV sobre CC", "capas": [{"valor": 1300, "pmp": 2000, "cc": 1500, "sat": 1200, "profundidad": 60}], "pct": 100, "over_cc": [60]},
-    {"nombre": "SAT igual a PMP: sin referencias", "capas": [{"valor": 25, "pmp": 10, "cc": 30, "sat": 10, "profundidad": 20}], "pct": null, "over_cc": []},
-    {"nombre": "saturado", "capas": [{"valor": 50, "pmp": 10, "cc": 30, "sat": 45, "profundidad": 20}], "pct": 100, "over_cc": [20]},
-    {"nombre": "una capa sin valor", "capas": [{"valor": null, "pmp": 10, "cc": 30, "sat": 45, "profundidad": 20}, {"valor": 25, "pmp": 10, "cc": 30, "sat": 45, "profundidad": 40}], "pct": 75, "over_cc": []},
-    {"nombre": "tres capas mezcladas", "capas": [{"valor": 18, "pmp": 8, "cc": 28, "sat": 42, "profundidad": 20}, {"valor": 12, "pmp": 12, "cc": 32, "sat": 46, "profundidad": 40}, {"valor": 40, "pmp": 14, "cc": 34, "sat": 48, "profundidad": 60}], "pct": 50, "over_cc": [60]}
+    {
+      "nombre": "una capa en hv",
+      "capas": [
+        {
+          "valor": 25,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 45,
+          "profundidad": 20
+        }
+      ],
+      "pct": 75,
+      "over_cc": []
+    },
+    {
+      "nombre": "dos capas pesadas por capacidad, una sobre CC",
+      "capas": [
+        {
+          "valor": 20,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 45,
+          "profundidad": 20
+        },
+        {
+          "valor": 35,
+          "pmp": 15,
+          "cc": 25,
+          "sat": 40,
+          "profundidad": 40
+        }
+      ],
+      "pct": 66.6667,
+      "over_cc": [
+        40
+      ]
+    },
+    {
+      "nombre": "bajo PMP cuenta 0",
+      "capas": [
+        {
+          "valor": 5,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 45,
+          "profundidad": 20
+        }
+      ],
+      "pct": 0,
+      "over_cc": []
+    },
+    {
+      "nombre": "sin calibrar",
+      "capas": [
+        {
+          "valor": 25,
+          "pmp": null,
+          "cc": null,
+          "sat": null,
+          "profundidad": 20
+        }
+      ],
+      "pct": null,
+      "over_cc": []
+    },
+    {
+      "nombre": "mV, escala invertida",
+      "capas": [
+        {
+          "valor": 1750,
+          "pmp": 2000,
+          "cc": 1500,
+          "sat": 1200,
+          "profundidad": 20
+        }
+      ],
+      "pct": 50,
+      "over_cc": []
+    },
+    {
+      "nombre": "mV sobre CC",
+      "capas": [
+        {
+          "valor": 1300,
+          "pmp": 2000,
+          "cc": 1500,
+          "sat": 1200,
+          "profundidad": 60
+        }
+      ],
+      "pct": 100,
+      "over_cc": [
+        60
+      ]
+    },
+    {
+      "nombre": "SAT igual a PMP: sin referencias",
+      "capas": [
+        {
+          "valor": 25,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 10,
+          "profundidad": 20
+        }
+      ],
+      "pct": null,
+      "over_cc": []
+    },
+    {
+      "nombre": "saturado",
+      "capas": [
+        {
+          "valor": 50,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 45,
+          "profundidad": 20
+        }
+      ],
+      "pct": 100,
+      "over_cc": [
+        20
+      ]
+    },
+    {
+      "nombre": "una capa sin valor",
+      "capas": [
+        {
+          "valor": null,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 45,
+          "profundidad": 20
+        },
+        {
+          "valor": 25,
+          "pmp": 10,
+          "cc": 30,
+          "sat": 45,
+          "profundidad": 40
+        }
+      ],
+      "pct": 75,
+      "over_cc": []
+    },
+    {
+      "nombre": "tres capas mezcladas",
+      "capas": [
+        {
+          "valor": 18,
+          "pmp": 8,
+          "cc": 28,
+          "sat": 42,
+          "profundidad": 20
+        },
+        {
+          "valor": 12,
+          "pmp": 12,
+          "cc": 32,
+          "sat": 46,
+          "profundidad": 40
+        },
+        {
+          "valor": 40,
+          "pmp": 14,
+          "cc": 34,
+          "sat": 48,
+          "profundidad": 60
+        }
+      ],
+      "pct": 50,
+      "over_cc": [
+        60
+      ]
+    }
   ]
 }
