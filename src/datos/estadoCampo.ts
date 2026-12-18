@@ -2,6 +2,7 @@
 // Los niveles y las razones los calcula la base (una sola vez, igual para app, web y alertas); acá solo
 // se eligen colores, se ordena y se arma la tabla. Igual en la app (sensor-app/src/datos/estadoCampo.ts).
 import { mensajeBase } from "./errores";
+import { valorDiasUmbral, type DiasUmbral } from "./pronostico";
 import { supabase } from "./supabase";
 
 export type Nivel = "grave" | "aviso" | "info" | "bien" | "neutro" | "sin_dato";
@@ -70,6 +71,8 @@ export type EstadoLote = {
     p: number;
     p_source: "lote" | "cultivo" | "general";
     threshold: number;
+    /** Días hasta el umbral (bloque 3, D-172); falta si la base todavía no tiene el bloque 3. */
+    days_to_threshold?: DiasUmbral | null;
   };
   irrigation: {
     last_irrigation_at: string | null;
@@ -95,6 +98,7 @@ export type EstadoCampo = {
   establishment_id: string;
   generated_at: string;
   rules: Record<string, number>;
+  forecast_rules_version?: number;
   counts: Partial<Record<Nivel, number>> | null;
   plots: EstadoLote[];
   loose_sites: SitioEstado[];
@@ -232,6 +236,8 @@ export type FilaTabla = {
   agua: number | null;
   umbral: number;
   estadoAgua: string;
+  diasUmbral: number | null;
+  textoUmbral: string | null;
   diasRiego: number | null;
   lamina7: number;
   minima: number | null;
@@ -249,6 +255,8 @@ export function filasTabla(lotes: EstadoLote[]): FilaTabla[] {
     agua: l.water.pct,
     umbral: l.water.threshold,
     estadoAgua: l.layers.agua.reason,
+    diasUmbral: valorDiasUmbral(l.water.days_to_threshold),
+    textoUmbral: l.water.days_to_threshold?.text ?? null,
     diasRiego: l.irrigation.days,
     lamina7: l.irrigation.mm_7d,
     minima: l.climate?.min_24h ?? null,
@@ -263,6 +271,7 @@ export const COLUMNAS_TABLA: readonly { clave: keyof FilaTabla; texto: string; n
   { clave: "cultivo", texto: "Cultivo" },
   { clave: "agua", texto: "Agua útil (%)", numero: true },
   { clave: "umbral", texto: "Umbral (%)", numero: true },
+  { clave: "diasUmbral", texto: "Días hasta el umbral", numero: true },
   { clave: "diasRiego", texto: "Días sin riego ni lluvia", numero: true },
   { clave: "lamina7", texto: "Lámina 7 días (mm)", numero: true },
   { clave: "minima", texto: "Mínima 24 h (°C)", numero: true },
@@ -304,7 +313,7 @@ export function datosTarjeta(l: EstadoLote, capa: CapaLote): string[] {
   const d: (string | null)[] = (() => {
     switch (capa) {
       case "agua":
-        return [l.water.n ? `Umbral ${l.water.threshold} %` : null, l.water.p_source === "lote" ? "p propio del lote" : null];
+        return [l.water.n ? `Umbral ${l.water.threshold} %` : null, textoDiasTarjeta(l), l.water.p_source === "lote" ? "p propio del lote" : null];
       case "riego":
         return [l.irrigation.last_rain_mm != null && l.irrigation.last_rain_at ? `Última lluvia ${fecha(l.irrigation.last_rain_at)}: ${String(l.irrigation.last_rain_mm).replace(".", ",")} mm` : null];
       case "cultivo":
@@ -312,8 +321,16 @@ export function datosTarjeta(l: EstadoLote, capa: CapaLote): string[] {
       case "cuaderno":
         return [l.notebook.last_application ? `Última aplicación ${fecha(l.notebook.last_application.on)}` : null];
       case "avisos":
-        return [textoAgua(l.water.pct) ? `Agua útil ${textoAgua(l.water.pct)}` : null, l.layers.cultivo.level !== "sin_dato" ? (l.crop?.name ?? null) : null];
+        return [textoAgua(l.water.pct) ? `Agua útil ${textoAgua(l.water.pct)}` : null, textoDiasTarjeta(l), l.layers.cultivo.level !== "sin_dato" ? (l.crop?.name ?? null) : null];
     }
   })();
   return d.filter((x): x is string => !!x);
+}
+
+/** "Umbral en unos 4 días" para la tarjeta del lote; null si no se estima. */
+export function textoDiasTarjeta(l: EstadoLote): string | null {
+  const d = l.water.days_to_threshold;
+  if (!d?.text || d.state === "sin_dato" || d.state === "ya_bajo_umbral") return null;
+  if (d.state === "sin_secado_limpio") return "Días hasta el umbral: se estima con 2 días sin riego";
+  return `Umbral: ${d.text.charAt(0).toLowerCase()}${d.text.slice(1)}`;
 }

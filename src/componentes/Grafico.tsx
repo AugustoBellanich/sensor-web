@@ -26,6 +26,8 @@ type Props = {
   /** Tocar el nombre de una serie la deja sola (y muestra su referencia). */
   aislable?: boolean;
   agua?: { t: number; mm: number | null; tipo: "riego" | "lluvia" }[];
+  /** Líneas de umbral (por ejemplo, 0, 2 y 35 °C del pronóstico): se dibujan si caen cerca de los datos. */
+  umbrales?: { valor: number; etiqueta: string; color: string }[];
 };
 
 const COLOR = { grilla: "#e2e8f0", ejes: "#64748b", riego: "#0891b2", lluvia: "#6366f1", guia: "#64748b" };
@@ -35,7 +37,7 @@ const DER = 12;
 const ARRIBA = 10;
 const ABAJO = 24;
 
-export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, intervaloS, series: todas, banda, alto = 240, nota, aislable, agua, accion }: Props) {
+export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, intervaloS, series: todas, banda, alto = 240, nota, aislable, agua, accion, umbrales }: Props) {
   const caja = useRef<HTMLDivElement>(null);
   const [ancho, setAncho] = useState(0);
   const [elegido, setElegido] = useState<number | null>(null);
@@ -59,11 +61,12 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
 
   const rango = useMemo(() => {
     const r = extremos(...series.map((s) => s.valores), ...(banda ? [banda.min, banda.max] : []));
-    if (!r || !referencia) return r;
+    if (!r) return r;
     const margen = (r.max - r.min) * 1.5 + 1;
-    const cerca = referencia.lineas.map((l) => l.valor).filter((v) => v >= r.min - margen && v <= r.max + margen);
+    const lineas = [...(referencia?.lineas.map((l) => l.valor) ?? []), ...(umbrales?.map((u) => u.valor) ?? [])];
+    const cerca = lineas.filter((v) => v >= r.min - margen && v <= r.max + margen);
     return { min: Math.min(r.min, ...cerca), max: Math.max(r.max, ...cerca) };
-  }, [series, banda, referencia]);
+  }, [series, banda, referencia, umbrales]);
   const marcasY = useMemo(() => (rango ? marcasEje(rango.min, rango.max) : []), [rango]);
   const yMin = marcasY[0] ?? 0;
   const yMax = marcasY[marcasY.length - 1] ?? 1;
@@ -187,6 +190,16 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
                 />
               );
             })}
+            {(umbrales ?? []).map((u) =>
+              y(u.valor) >= ARRIBA && y(u.valor) <= ARRIBA + altoUtil ? (
+                <g key={`u${u.valor}`}>
+                  <line x1={IZQ} x2={ancho - DER} y1={y(u.valor)} y2={y(u.valor)} stroke={u.color} strokeDasharray="5 4" strokeWidth={1.2} />
+                  <text x={ancho - DER - 2} y={y(u.valor) - 4 < ARRIBA + 8 ? y(u.valor) + 12 : y(u.valor) - 4} fontSize={10} fill={u.color} textAnchor="end" fontWeight={700}>
+                    {u.etiqueta}
+                  </text>
+                </g>
+              ) : null,
+            )}
             {banda ? <path d={trazoBanda(tiempos, banda.min, banda.max, x, y, huecoMs)} fill={banda.color} opacity={0.18} /> : null}
             {series.map((s) => (
               <path key={s.nombre} d={trazo(tiempos, s.valores, x, y, huecoMs)} stroke={s.color} strokeWidth={1.6} fill="none" strokeLinejoin="round" />

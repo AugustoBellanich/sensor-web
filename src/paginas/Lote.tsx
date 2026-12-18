@@ -413,6 +413,13 @@ export function Lote() {
                           alCambiar={c.actualizar}
                         />
                       ) : null}
+                      {estadoLote?.water.days_to_threshold?.text ? (
+                        <FilaDato etiqueta="Días hasta el umbral">
+                          <span title="Estimado con lo que se secó el suelo en los días sin riego ni lluvia y la evapotranspiración pronosticada. Se recalcula con cada lectura.">
+                            {estadoLote.water.days_to_threshold.text}
+                          </span>
+                        </FilaDato>
+                      ) : null}
                     </>
                   ) : (
                     <p className="text-[13px] text-texto-2">

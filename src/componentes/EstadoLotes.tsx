@@ -153,6 +153,9 @@ export function TablaLotes({ lotes, nombreCampo }: { lotes: EstadoLote[]; nombre
                 <td className="px-2.5 py-1.5">{f.cultivo}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.agua)}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.umbral)}</td>
+                <td className="px-2.5 py-1.5 text-right font-mono" title={f.textoUmbral ?? undefined}>
+                  {f.diasUmbral != null && f.textoUmbral?.startsWith("Más de") ? `> ${f.diasUmbral - 1}` : num(f.diasUmbral)}
+                </td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.diasRiego)}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.lamina7, 1)}</td>
                 <td className="px-2.5 py-1.5 text-right font-mono">{num(f.minima, 1)}</td>

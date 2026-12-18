@@ -29,6 +29,7 @@ import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Archivados } from "@/componentes/Archivados";
+import { PronosticoCampo } from "@/componentes/Pronostico";
 import { ResumenCampo } from "@/componentes/ResumenCampo";
 import { textoContinuacion } from "@/datos/lotes";
 import { IconoCultivo } from "@/componentes/IconoCultivo";
@@ -357,6 +358,7 @@ export function Campo() {
                 ) : null}
               </div>
               <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
+                <PronosticoCampo campo={k.id} />
                 <Tarjeta titulo="Red del campo" guia="red">
                   <p className="text-[13px] text-texto-2">
                     <span className="font-medium text-tinta">

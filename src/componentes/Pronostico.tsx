@@ -1,0 +1,151 @@
+// Tarjeta "Pronóstico" de la ficha del campo (bloque 3, D-172): 7 días con frase, los avisos de helada,
+// aplicar y lluvia, y el gráfico de 72 h con la banda entre modelos y lo medido por el C01 del campo. El
+// gráfico se abre solo y resaltado cuando la banda toca un umbral. Todo viene armado de la base.
+import { Cloud, CloudRain, CloudSun, Sun } from "lucide-react";
+import { useCallback, useState } from "react";
+
+import { Grafico } from "@/componentes/Grafico";
+import { Tarjeta } from "@/componentes/ui";
+import { VIGENCIA } from "@/datos/cache";
+import { COLOR_NIVEL } from "@/datos/estadoCampo";
+import {
+  AVISOS,
+  etiquetaUmbral,
+  horaEmision,
+  lluviaDia,
+  numero,
+  pronosticoCampo,
+  serieGrafico,
+  type IconoDia,
+  type Pronostico,
+} from "@/datos/pronostico";
+import { useConsulta } from "@/datos/useConsulta";
+
+const ICONO: Record<IconoDia, { Icono: typeof Sun; color: string; nombre: string }> = {
+  sol: { Icono: Sun, color: "#f59e0b", nombre: "Soleado" },
+  sol_nube: { Icono: CloudSun, color: "#64748b", nombre: "Parcialmente nublado" },
+  nube: { Icono: Cloud, color: "#94a3b8", nombre: "Nublado" },
+  lluvia: { Icono: CloudRain, color: "#0284c7", nombre: "Lluvia" },
+};
+
+export function PronosticoCampo({ campo }: { campo: string }) {
+  const c = useConsulta(
+    useCallback(async () => pronosticoCampo(campo), [campo]),
+    `pronostico:${campo}`,
+    VIGENCIA.listas,
+  );
+  const p = c.datos?.pronostico ?? null;
+  if (c.error && !p) {
+    return (
+      <Tarjeta titulo="Pronóstico" guia="pronostico">
+        <p className="text-[13px] text-texto-2">No se pudo traer el pronóstico: {c.error}</p>
+      </Tarjeta>
+    );
+  }
+  if (!p) {
+    return (
+      <Tarjeta titulo="Pronóstico" guia="pronostico">
+        <p className="text-[13px] text-texto-3">Cargando…</p>
+      </Tarjeta>
+    );
+  }
+  if (!p.available) {
+    return (
+      <Tarjeta titulo="Pronóstico" guia="pronostico">
+        <p className="text-[13px] text-texto-2">{p.reason}.</p>
+      </Tarjeta>
+    );
+  }
+  return <TarjetaPronostico p={p} />;
+}
+
+export function TarjetaPronostico({ p }: { p: Extract<Pronostico, { available: true }> }) {
+  const [abierto, setAbierto] = useState<boolean | null>(null);
+  const ver = abierto ?? p.chart.show;
+  return (
+    <Tarjeta
+      titulo="Pronóstico"
+      guia="pronostico"
+      derecha={<span className="text-xs text-texto-3">{p.legend}</span>}
+      className={p.chart.show ? "border-[#f59e0b]" : ""}
+    >
+      <div className="flex flex-col">
+        {AVISOS.map(({ clave, texto }) => {
+          const a = p.alerts[clave];
+          return (
+            <div key={clave} className="flex gap-2.5 border-t border-separador py-2 first:border-t-0">
+              <span className="w-1.5 shrink-0 rounded-full" style={{ background: COLOR_NIVEL[a.level].relleno }} aria-hidden />
+              <div className="min-w-0">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-texto-3">{texto}</div>
+                <div className="text-[13.5px] text-tinta">{a.text}</div>
+                {a.detail ? <div className="text-xs text-texto-3">{a.detail}</div> : null}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="mt-3 flex flex-col">
+        {p.days.map((d) => {
+          const i = ICONO[d.icon] ?? ICONO.sol_nube;
+          const lluvia = lluviaDia(d);
+          return (
+            <div key={d.date} className="grid grid-cols-[64px_22px_1fr_auto] items-center gap-2 border-t border-separador py-1.5 text-[13px] first:border-t-0">
+              <span className="font-semibold text-tinta">{d.name}</span>
+              <i.Icono size={18} strokeWidth={1.9} color={i.color} aria-label={i.nombre} />
+              <span className="min-w-0 text-texto-2">
+                {d.text}
+                {lluvia ? <span className="block text-xs text-[#0369a1]">{lluvia}</span> : null}
+              </span>
+              <span className="whitespace-nowrap text-right tabular-nums">
+                <b className="text-tinta">{numero(d.tmax.med)}°</b> / {numero(d.tmin.med)}°
+              </span>
+            </div>
+          );
+        })}
+      </div>
+
+      {ver ? (
+        <div className={`mt-3 rounded-lg ${p.chart.show ? "border border-[#f59e0b] p-2.5" : ""}`}>
+          {p.chart.show && p.chart.reason ? (
+            <span className="mb-1.5 inline-block rounded-full bg-[#fef3c7] px-2 py-0.5 text-xs font-bold text-[#b45309]">{p.chart.reason}</span>
+          ) : null}
+          <Grafico72 p={p} />
+        </div>
+      ) : null}
+      <button type="button" onClick={() => setAbierto(!ver)} className="mt-2 text-[13px] font-medium text-acento-oscuro hover:underline">
+        {ver ? "Ocultar el detalle" : "Ver detalle (72 h)"}
+      </button>
+
+      <p className="mt-2 text-[11.5px] text-texto-3">
+        Pronóstico {horaEmision(p.issued_at)}, consenso de {p.n_models} {p.n_models === 1 ? "modelo" : "modelos"}
+        {p.is_fallback ? " (fuente de respaldo)" : ""}. {(p.sources ?? []).map((s) => s.attribution).join(" · ")}
+      </p>
+    </Tarjeta>
+  );
+}
+
+function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
+  const s = serieGrafico(p);
+  if (!s.tiempos.length) return <p className="text-[13px] text-texto-2">Sin horas para graficar.</p>;
+  const series = [
+    { nombre: "Pronóstico (mediana)", color: "#0f172a", valores: s.pronosticada },
+    ...(p.measured ? [{ nombre: `Medido (${p.measured.site_name})`, color: "#0284c7", valores: s.medida }] : []),
+  ];
+  return (
+    <Grafico
+      titulo="Temperatura"
+      unidad="°C"
+      decimales={1}
+      tiempos={s.tiempos}
+      desde={s.tiempos[0]}
+      hasta={s.tiempos[s.tiempos.length - 1]}
+      intervaloS={3600}
+      series={series}
+      banda={s.conBanda ? { nombre: "Entre modelos", color: "#64748b", min: s.min, max: s.max } : undefined}
+      umbrales={p.chart.thresholds.map((v) => ({ valor: v, etiqueta: etiquetaUmbral(v), color: v <= 2 ? "#0284c7" : "#dc2626" }))}
+      alto={220}
+      nota="La línea es lo más probable; la franja gris va del modelo más frío al más caliente."
+    />
+  );
+}
