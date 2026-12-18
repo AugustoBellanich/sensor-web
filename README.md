@@ -43,3 +43,8 @@ npm run typecheck && npm run lint && npm test && npm run build
 6. En Supabase (SensorDB) → Authentication → URL configuration: agregar la dirección de Pages
    (`https://<proyecto>.pages.dev`) en Site URL o Redirect URLs, para que funcionen la confirmación
    de correo y el cambio de contraseña.
+
+## Licencia
+
+Copyright © 2026 INTA. Todos los derechos reservados: ver `LICENSE`. Las dependencias de terceros
+conservan sus propias licencias.
