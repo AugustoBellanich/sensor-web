@@ -1,7 +1,7 @@
 // Tarjeta "Pronóstico" de la ficha del campo (bloque 3, D-172): 7 días con frase, los avisos de helada,
 // aplicar y lluvia, y el gráfico de 72 h con la banda entre modelos y lo medido por el C01 del campo. El
 // gráfico se abre solo cuando la banda toca un umbral. Todo viene armado de la base.
-import { Cloud, CloudRain, CloudSun, Sun } from "lucide-react";
+import { Cloud, CloudRain, CloudSun, Droplet, Sun } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { Grafico } from "@/componentes/Grafico";
@@ -11,6 +11,7 @@ import { COLOR_NIVEL } from "@/datos/estadoCampo";
 import {
   colorUmbral,
   diaCorto,
+  extrasDia,
   estaciones,
   etiquetaUmbral,
   nombreEstacion,
@@ -21,6 +22,7 @@ import {
   numero,
   pronosticoCampo,
   serieGrafico,
+  type DiaPronostico,
   type IconoDia,
   type Pronostico,
 } from "@/datos/pronostico";
@@ -114,38 +116,7 @@ export function TarjetaPronostico({
         })}
       </div>
 
-      <div className="mt-3 flex flex-col">
-        {p.days.map((d) => {
-          const i = ICONO[d.icon] ?? ICONO.sol_nube;
-          const lluvia = lluviaDia(d);
-          return (
-            <div
-              key={d.date}
-              className="grid grid-cols-[56px_20px_minmax(0,1fr)_88px_64px] items-center gap-2 whitespace-nowrap border-t border-separador py-1.5 text-[13px] first:border-t-0"
-            >
-              <span className="font-semibold text-tinta" title={d.name}>
-                {diaCorto(d.name)}
-              </span>
-              <i.Icono
-                size={18}
-                strokeWidth={1.9}
-                color={i.color}
-                aria-label={i.nombre}
-              />
-              <span className="truncate text-texto-2" title={d.text}>
-                {d.text}
-              </span>
-              <span className="text-right text-xs tabular-nums text-[#0369a1]">
-                {lluvia ?? ""}
-              </span>
-              <span className="text-right tabular-nums">
-                <b className="text-tinta">{numero(d.tmax.med)}°</b> /{" "}
-                {numero(d.tmin.med)}°
-              </span>
-            </div>
-          );
-        })}
-      </div>
+      <ListaDias dias={p.days} />
 
       {/* Los avisos sin nada que decir (sin helada ni calor, sin lluvia), en una línea chica (D-174). */}
       {avisos.abajo.length ? (
@@ -187,6 +158,96 @@ export function TarjetaPronostico({
         {(p.sources ?? []).map((s) => s.attribution).join(" · ")}
       </p>
     </Tarjeta>
+  );
+}
+
+function Lluvia({ texto }: { texto: string }) {
+  return (
+    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-[#0369a1]">
+      <Droplet size={12} strokeWidth={2.2} aria-label="Lluvia" />
+      {texto}
+    </span>
+  );
+}
+
+/** Hoy destacado y mañana un poco menos, con la frase entera y la lluvia debajo; los demás días, chicos y en una línea. */
+function ListaDias({ dias }: { dias: DiaPronostico[] }) {
+  return (
+    <div className="mt-3 flex flex-col">
+      {dias.map((d, n) => {
+        const i = ICONO[d.icon] ?? ICONO.sol_nube;
+        const lluvia = lluviaDia(d);
+        if (n < 2) {
+          const hoy = n === 0;
+          return (
+            <div
+              key={d.date}
+              className={`grid items-center gap-3 px-3 ${hoy ? "grid-cols-[34px_minmax(0,1fr)_auto] rounded-xl bg-superficie py-3" : "grid-cols-[34px_minmax(0,1fr)_auto] py-2.5"}`}
+            >
+              <i.Icono
+                size={hoy ? 34 : 26}
+                strokeWidth={1.7}
+                color={i.color}
+                aria-label={i.nombre}
+                className="justify-self-center"
+              />
+              <div className="min-w-0">
+                <div
+                  className={`font-semibold text-tinta ${hoy ? "text-[16px]" : "text-[14px]"}`}
+                >
+                  {d.name}
+                </div>
+                <div
+                  className={`text-texto-2 ${hoy ? "text-[13.5px]" : "text-[13px]"}`}
+                >
+                  {d.text}
+                </div>
+                {lluvia ? (
+                  <div className="text-[12.5px]">
+                    <Lluvia texto={lluvia} />
+                  </div>
+                ) : null}
+              </div>
+              <span
+                className={`whitespace-nowrap text-right tabular-nums text-texto-2 ${hoy ? "text-[16px]" : "text-[14px]"}`}
+              >
+                <b className={`text-tinta ${hoy ? "text-[24px]" : "text-[18px]"}`}>
+                  {numero(d.tmax.med)}°
+                </b>{" "}
+                / {numero(d.tmin.med)}°
+              </span>
+            </div>
+          );
+        }
+        return (
+          <div
+            key={d.date}
+            title={d.text}
+            className="grid grid-cols-[50px_18px_minmax(0,1fr)_auto] items-center gap-2 border-t border-separador px-3 py-1.5 text-[12.5px]"
+          >
+            <span className="whitespace-nowrap font-medium text-texto">
+              {diaCorto(d.name)}
+            </span>
+            <i.Icono
+              size={16}
+              strokeWidth={1.9}
+              color={i.color}
+              aria-label={i.nombre}
+            />
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 text-xs text-texto-2">
+              {extrasDia(d).map((t) => (
+                <span key={t}>{t}</span>
+              ))}
+              {lluvia ? <Lluvia texto={lluvia} /> : null}
+            </span>
+            <span className="whitespace-nowrap text-right tabular-nums text-texto-2">
+              <b className="font-semibold text-tinta">{numero(d.tmax.med)}°</b>{" "}
+              / {numero(d.tmin.med)}°
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 

@@ -8,6 +8,7 @@ import {
 import {
   colorUmbral,
   diaCorto,
+  extrasDia,
   estaciones,
   faltaEnLaBase,
   nombreEstacion,
@@ -372,5 +373,14 @@ describe("umbrales del gráfico", () => {
   });
   it("sin datos, ninguno", () => {
     expect(umbralesVisibles([0, 35], [null, null])).toEqual([]);
+  });
+});
+
+describe("días en una línea", () => {
+  it("de la frase queda solo lo que el ícono y los grados no dicen", () => {
+    expect(extrasDia({ text: "Caluroso y parcialmente nublado" })).toEqual([]);
+    expect(
+      extrasDia({ text: "Fresco y con lluvia, ventoso, riesgo de helada" }),
+    ).toEqual(["Ventoso", "Riesgo de helada"]);
   });
 });

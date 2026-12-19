@@ -193,6 +193,17 @@ export function lluviaDia(d: DiaPronostico): string | null {
   return `${numero(d.rain_mm, d.rain_mm < 10 ? 1 : 0)} mm${d.rain_prob != null ? ` · ${numero(d.rain_prob)} %` : ""}`;
 }
 
+/**
+ * Lo que la frase agrega además del cielo y la temperatura ("Ventoso", "Riesgo de helada"), para los días que van en
+ * una sola línea: el resto de la frase ya lo dicen el ícono y los grados.
+ */
+export function extrasDia(d: Pick<DiaPronostico, "text">): string[] {
+  return d.text
+    .split(", ")
+    .slice(1)
+    .map((t) => t.charAt(0).toUpperCase() + t.slice(1));
+}
+
 /** Nombre corto del día para que la fila entre en una línea: "Hoy", "Mañana", "Dom 20", "Mié 23". */
 export function diaCorto(nombre: string): string {
   const [dia, ...resto] = nombre.split(" ");
