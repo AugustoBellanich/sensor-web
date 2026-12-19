@@ -163,6 +163,14 @@ export function trazo(
   return d.trim();
 }
 
+/** Índices de los datos aislados, sin otro a menos de un hueco: el trazo no los dibuja y van como punto. */
+export function aislados(tiempos: number[], valores: (number | null)[], huecoMs: number): number[] {
+  const con = tiempos.map((_, i) => i).filter((i) => valores[i] != null && Number.isFinite(valores[i]));
+  // Igual que el trazo: solo se une con el vecino inmediato; un valor vacío en el medio corta.
+  const unidos = (a: number, b: number) => con.includes(a) && con.includes(b) && tiempos[b] - tiempos[a] <= huecoMs;
+  return con.filter((i) => !unidos(i - 1, i) && !unidos(i, i + 1));
+}
+
 /** Área entre mínimo y máximo (temperatura): un polígono por tramo continuo. */
 export function banda(
   tiempos: number[],

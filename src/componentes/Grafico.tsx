@@ -4,7 +4,7 @@
 // mouse (o tocar) se ven los valores de ese momento; si no, los últimos.
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-import { banda as trazoBanda, etiquetaCorta, extremos, marcasEje, marcasTiempo, masCercano, soloHora, trazo } from "@/datos/grafico";
+import { aislados, banda as trazoBanda, etiquetaCorta, extremos, marcasEje, marcasTiempo, masCercano, soloHora, trazo } from "@/datos/grafico";
 
 export type Referencia = { desde: number; hasta: number; color: string; lineas: { valor: number; etiqueta: string }[] };
 export type Serie = { nombre: string; color: string; valores: (number | null)[]; referencia?: Referencia | null };
@@ -76,9 +76,6 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
   const y = (v: number) => ARRIBA + (1 - (v - yMin) / (yMax - yMin || 1)) * altoUtil;
   const marcasX = marcasTiempo(desde, hasta, ancho > 700 ? 7 : ancho > 420 ? 5 : 4);
   const conHora = hasta - desde <= 3 * 86400e3;
-
-  const validos = series.reduce((n, s) => n + s.valores.filter((v) => v != null).length, 0);
-  const puntosSueltos = validos > 0 && validos <= 40 * series.length;
 
   const indice = useMemo(() => {
     if (elegido != null) return elegido;
@@ -225,9 +222,9 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
                 </text>
               );
             })}
-            {puntosSueltos
-              ? series.map((s) => s.valores.map((v, i) => (v == null ? null : <circle key={`${s.nombre}${i}`} cx={x(tiempos[i])} cy={y(v)} r={2.5} fill={s.color} />)))
-              : null}
+            {series.map((s) =>
+              aislados(tiempos, s.valores, huecoMs).map((i) => <circle key={`${s.nombre}${i}`} cx={x(tiempos[i])} cy={y(s.valores[i]!)} r={2.5} fill={s.color} />),
+            )}
             {elegido != null && tiempos[elegido] != null ? (
               <g>
                 <line x1={x(tiempos[elegido])} x2={x(tiempos[elegido])} y1={ARRIBA} y2={ARRIBA + altoUtil} stroke={COLOR.guia} />

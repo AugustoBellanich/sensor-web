@@ -15,6 +15,7 @@ import {
   rangoDias,
   textoDias,
   textoIntervalo,
+  aislados,
   trazo,
 } from "@/datos/grafico";
 
@@ -87,6 +88,16 @@ describe("escalas", () => {
     const m = marcasTiempo(desde, hasta, 4);
     expect(m.length).toBeGreaterThan(0);
     for (const t of m) expect(fechaHoraArg(t).slice(11)).toBe("00:00:00");
+  });
+});
+
+describe("datos aislados", () => {
+  it("solo los que el trazo no puede unir con otro", () => {
+    const t = [0, 10, 20, 30, 100];
+    expect(aislados(t, [1, 2, null, 4, 5], 15)).toEqual([3, 4]);
+    expect(aislados(t, [1, 2, 3, 4, null], 15)).toEqual([]);
+    expect(aislados([0], [7], 15)).toEqual([0]);
+    expect(aislados(t, [null, null, null, null, null], 15)).toEqual([]);
   });
 });
 
