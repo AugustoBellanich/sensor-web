@@ -1,31 +1,19 @@
-// Símbolo de cada lote en el mapa (D-178): uno por grupo de cultivo, con el color del grupo (el mismo de la capa
-// Cultivo). Sin cultivo pero bajo cubierta, el ícono de la cubierta; sin ninguno de los dos, no lleva símbolo.
+// Símbolo de cada lote en el mapa (D-178): el ícono y el color de su grupo de cultivo, los mismos de las listas
+// (IconoCultivo). Sin cultivo pero bajo cubierta, el ícono de la cubierta; sin ninguno de los dos, no lleva símbolo.
 import L from "leaflet";
-import { Amphora, Apple, Carrot, Cherry, Citrus, Clover, Grape, Leaf, Nut, Wheat, type LucideIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
+import { GRUPOS_CULTIVO } from "@/componentes/IconoCultivo";
 import type { TipoCubierta } from "@/datos/cubierta";
-import { COLOR_GRUPO } from "@/datos/estadoCampo";
 import { SIMBOLO_PX, type Rotulo } from "@/datos/rotulos";
-
-export const ICONO_GRUPO: Record<string, LucideIcon> = {
-  "Frutos secos": Nut,
-  Olivo: Amphora,
-  Vid: Grape,
-  "Carozo y pepita": Cherry,
-  Cítricos: Citrus,
-  "Otros frutales": Apple,
-  "Hortalizas y aromáticas": Carrot,
-  Extensivos: Wheat,
-  Forrajes: Clover,
-  Otros: Leaf,
-};
 
 export type SimboloLote = { Icono: LucideIcon; color: string };
 
 export function simboloLote(grupo: string | null | undefined, cubierta: TipoCubierta | null | undefined): SimboloLote | null {
-  if (grupo) return { Icono: ICONO_GRUPO[grupo] ?? ICONO_GRUPO.Otros, color: COLOR_GRUPO[grupo] ?? COLOR_GRUPO.Otros };
+  const g = grupo ? (GRUPOS_CULTIVO[grupo] ?? GRUPOS_CULTIVO.Otros) : null;
+  if (g) return { Icono: g.icono, color: g.color };
   if (cubierta) return { Icono: ICONO_CUBIERTA[cubierta], color: "#475569" };
   return null;
 }

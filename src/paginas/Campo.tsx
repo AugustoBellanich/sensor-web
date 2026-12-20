@@ -224,7 +224,7 @@ export function Campo() {
               nombre: l.name,
               cubierta: l.cover?.kind ?? null,
               a: `/campo/${k.id}/lote/${l.id}`,
-              grupo: e?.crop?.group ?? null,
+              grupo: grupoDeLote(l, grupos),
               prioridad: e ? PRIORIDAD[e.layers[capa].level] : 0,
               color: e ? colorLote(e, capa) : null,
               punteado: capa === "agua" && !!e?.water.dispersed,

@@ -18,7 +18,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-const GRUPOS_CULTIVO: Record<string, { icono: LucideIcon; color: string }> = {
+// También son los símbolos de los lotes en el mapa (simboloLote.tsx, D-178).
+// eslint-disable-next-line react-refresh/only-export-components
+export const GRUPOS_CULTIVO: Record<string, { icono: LucideIcon; color: string }> = {
   "Frutos secos": { icono: Nut, color: "#92400e" },
   Olivo: { icono: Leaf, color: "#4d7c0f" },
   Vid: { icono: Grape, color: "#7e22ce" },
