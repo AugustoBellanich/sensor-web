@@ -87,16 +87,17 @@
   .nodo-aparece { opacity: 1; }
 }
 
-/* Nombre de un lote sobre el mapa: texto claro sin globo. */
-.leaflet-tooltip.etiqueta-lote {
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  color: #f1f5f9;
-  font: 500 12px var(--font-sans);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+/* Símbolo y nombre de un lote en el mapa (componentes/simboloLote.tsx): el símbolo queda centrado en el lote. */
+.rotulo-lote { position: absolute; transform: translate(-50%, -13px); display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.rotulo-lote.solo-nombre { transform: translate(-50%, -50%); }
+.rotulo-simbolo {
+  display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: #ffffff; border: 2px solid currentColor;
 }
-.leaflet-tooltip.etiqueta-lote::before { display: none; }
+.rotulo-nombre {
+  white-space: nowrap; padding: 1px 6px; border-radius: 6px;
+  background: rgba(255, 255, 255, 0.92); color: #0f172a; font: 600 12px/16px var(--font-sans);
+}
 
 /* Marca de un sitio en el mapa (componentes/marcas.tsx). */
 .marca-sitio { position: relative; width: var(--tam); height: var(--tam); }

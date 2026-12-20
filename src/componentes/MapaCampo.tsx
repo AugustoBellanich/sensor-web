@@ -1,15 +1,18 @@
-// Mapa satelital de un campo o un lote: perímetro, lotes (polígonos con su nombre) y sitios con el
-// ícono de su familia y el dato de ahora; el radio de recepción de cada receptor. Encuadra todo.
+// Mapa de un campo o un lote: perímetro, lotes pintados y sitios con el ícono de su familia y el dato de
+// ahora; el radio de recepción de cada receptor. Encuadra todo. El fondo es un mapa claro, para que se destaquen
+// los lotes, y se puede pasar a satélite. El símbolo y el nombre de cada lote aparecen al acercarse (D-178).
 import { ZOOM_IMAGEN, ZOOM_MAXIMO } from "@/datos/geo";
 import L from "leaflet";
-import { useEffect, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 import { Circle, MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { useNavigate } from "react-router";
 
 import { marcaSitio, RADIO_RECEPTOR_M } from "@/componentes/marcas";
-import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
+import { usePreferencia } from "@/componentes/SelectorDato";
+import { marcaLote, simboloLote } from "@/componentes/simboloLote";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import type { Familia } from "@/datos/familias";
+import { decidirRotulos, type Caja } from "@/datos/rotulos";
 
 const CATAMARCA: [number, number] = [-28.47, -65.78];
 
@@ -20,6 +23,10 @@ export type PoligonoMapa = {
   a?: string;
   perimetro?: boolean;
   cubierta?: TipoCubierta | null;
+  /** Grupo del cultivo: da el símbolo. */
+  grupo?: string | null;
+  /** Si dos rótulos no entran, queda el de más prioridad. */
+  prioridad?: number;
   /** Relleno según la capa elegida (estado del campo); sin él, el celeste de siempre. */
   color?: string | null;
   /** Borde punteado: los sitios del lote difieren mucho (D-165, 3). */
@@ -29,9 +36,58 @@ export type PoligonoMapa = {
 };
 export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia | null; nombre: string; a?: string; dato?: string | null; cubierta?: TipoCubierta | null };
 
-function IconoDeCubierta({ tipo }: { tipo: TipoCubierta }) {
-  const Icono = ICONO_CUBIERTA[tipo];
-  return <Icono size={12} strokeWidth={2.2} aria-label={NOMBRE_TIPO_CUBIERTA[tipo]} />;
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
+const FONDO = {
+  mapa: { url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: ZOOM_MAXIMO, linea: "#334155" },
+  satelite: { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, credito: "Imagen: Esri, Maxar, Earthstar Geographics", zoom: ZOOM_IMAGEN, linea: "#ffffff" },
+} as const;
+type Fondo = keyof typeof FONDO;
+
+/** Símbolo y nombre de los lotes, según lo que ocupan en la pantalla. Se recalcula al cambiar el zoom. */
+function Rotulos({ lotes, puntos }: { lotes: PoligonoMapa[]; puntos: PuntoMapa[] }) {
+  const navegar = useNavigate();
+  const mapa = useMap();
+  // Se lee del mapa y no de un estado propio: el encuadre inicial cambia el zoom antes de que haya quien escuche.
+  const zoom = useSyncExternalStore(
+    useCallback((avisar) => {
+      mapa.on("zoomend", avisar);
+      return () => void mapa.off("zoomend", avisar);
+    }, [mapa]),
+    () => mapa.getZoom(),
+  );
+  const marcas = useMemo(() => {
+    const px = (p: [number, number]) => mapa.project(p, zoom);
+    const medidas = lotes.map((l) => {
+      const caja = L.bounds(l.puntos.map(px));
+      const centro = caja.getCenter();
+      const tam = caja.getSize();
+      return { lote: l, simbolo: simboloLote(l.grupo, l.cubierta), centro, tam };
+    });
+    const sensores: Caja[] = puntos.map((s) => {
+      const c = px([s.lat, s.lng]);
+      return { x1: c.x - 16, y1: c.y - 16, x2: c.x + 16, y2: c.y + (s.dato || s.cubierta ? 34 : 16) };
+    });
+    const rotulos = decidirRotulos(
+      medidas.map((m) => ({
+        id: m.lote.id,
+        nombre: m.lote.nombre!,
+        x: m.centro.x,
+        y: m.centro.y,
+        ancho: m.tam.x,
+        alto: m.tam.y,
+        simbolo: !!m.simbolo,
+        prioridad: m.lote.prioridad,
+      })),
+      sensores,
+    );
+    return medidas.flatMap((m) => {
+      const icono = marcaLote(m.lote.nombre!, m.simbolo, rotulos.get(m.lote.id)!);
+      return icono ? [{ lote: m.lote, icono, en: mapa.unproject(m.centro, zoom) }] : [];
+    });
+  }, [lotes, puntos, mapa, zoom]);
+  return marcas.map(({ lote, icono, en }) => (
+    <Marker key={lote.id} position={en} icon={icono} zIndexOffset={-500} title={lote.nombre} eventHandlers={lote.a ? { click: () => navegar(lote.a!) } : undefined} />
+  ));
 }
 
 function Encuadrar({ puntos }: { puntos: [number, number][] }) {
@@ -50,15 +106,32 @@ function Encuadrar({ puntos }: { puntos: [number, number][] }) {
 export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: { poligonos: PoligonoMapa[]; puntos: PuntoMapa[]; alto?: number; etiqueta: string; /** Leyenda en la esquina inferior izquierda. */ leyenda?: ReactNode }) {
   const navegar = useNavigate();
   const todo = useMemo(() => [...poligonos.flatMap((p) => p.puntos), ...puntos.map((p) => [p.lat, p.lng] as [number, number])], [poligonos, puntos]);
+  const [fondo, setFondo] = usePreferencia<Fondo>("fondo-mapa", "mapa");
+  const f = FONDO[fondo] ?? FONDO.mapa;
+  const conNombre = useMemo(() => poligonos.filter((p) => p.nombre && !p.perimetro), [poligonos]);
   return (
     <div className="relative overflow-hidden rounded-xl border border-linea" style={{ height: alto }}>
       {leyenda ? <div className="pointer-events-none absolute bottom-2 left-2 z-[500]">{leyenda}</div> : null}
-      <MapContainer maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-noche" aria-label={etiqueta}>
+      <div className="absolute right-2 top-2 z-[500] flex rounded-lg border border-linea bg-white p-0.5 text-xs shadow-sm" role="group" aria-label="Fondo del mapa">
+        {(["mapa", "satelite"] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={fondo === v}
+            onClick={() => setFondo(v)}
+            className={`rounded-md px-2.5 py-1 ${fondo === v ? "bg-noche font-semibold text-white" : "text-texto-2 hover:bg-superficie"}`}
+          >
+            {v === "mapa" ? "Mapa" : "Satélite"}
+          </button>
+        ))}
+      </div>
+      <MapContainer maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-superficie" aria-label={etiqueta}>
         <TileLayer
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"
-          attribution="Imagen: Esri, Maxar, Earthstar Geographics"
+          key={fondo}
+          url={f.url}
+          attribution={f.credito}
           maxZoom={ZOOM_MAXIMO}
-          maxNativeZoom={ZOOM_IMAGEN}
+          maxNativeZoom={f.zoom}
         />
         <Encuadrar puntos={todo} />
         {poligonos.map((p) => (
@@ -67,23 +140,22 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
             positions={p.puntos}
             pathOptions={
               p.perimetro
-                ? { color: "#ffffff", weight: 1.5, dashArray: "6 6", fillOpacity: 0 }
+                ? { color: f.linea, weight: 2, fillOpacity: 0 }
                 : p.color
-                  ? { color: "#ffffff", weight: 2, dashArray: p.punteado ? "5 5" : undefined, fillColor: p.color, fillOpacity: p.claro ? 0.3 : 0.55 }
-                  : { color: "#7dd3fc", weight: 1.5, fillColor: "#38bdf8", fillOpacity: 0.1 }
+                  ? { color: fondo === "mapa" ? p.color : "#ffffff", weight: 2, dashArray: p.punteado ? "5 5" : undefined, fillColor: p.color, fillOpacity: p.claro ? 0.3 : 0.55 }
+                  : { color: fondo === "mapa" ? "#0284c7" : "#7dd3fc", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.15 }
             }
             eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}
           >
             {p.nombre ? (
-              <Tooltip permanent direction="center" className="etiqueta-lote">
-                <span className="inline-flex items-center gap-1">
-                  {p.cubierta ? <IconoDeCubierta tipo={p.cubierta} /> : null}
-                  {p.nombre}
-                </span>
+              <Tooltip sticky>
+                {p.nombre}
+                {p.cubierta ? ` · ${NOMBRE_TIPO_CUBIERTA[p.cubierta].toLowerCase()}` : ""}
               </Tooltip>
             ) : null}
           </Polygon>
         ))}
+        <Rotulos lotes={conNombre} puntos={puntos} />
         {puntos
           .filter((p) => p.familia === "gateway")
           .map((p) => (

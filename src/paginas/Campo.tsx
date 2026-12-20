@@ -1,4 +1,4 @@
-// Un campo, como en la app: mapa satelital con el perímetro, los lotes y los sitios; al lado, cómo
+// Un campo, como en la app: mapa con el perímetro, los lotes y los sitios; al lado, cómo
 // está la red del campo, los lotes y los sitios, y quiénes tienen acceso. Los lotes se pintan según una
 // capa (Avisos, Agua, Riego, Cultivo, Cuaderno) y se listan por atención, con una tabla (D-165).
 // Debajo del mapa, el resumen de la campaña (D-145); a un costado, los lotes que ya terminaron.
@@ -83,6 +83,7 @@ import {
   colorLote,
   estadoCampo,
   type EstadoCampo,
+  type Nivel,
 } from "@/datos/estadoCampo";
 
 export function BarraAgua({ pct }: { pct: number }) {
@@ -162,6 +163,9 @@ export function FilaSitio({
   );
 }
 
+/** Si dos rótulos del mapa no entran, queda el del lote que más llama (capa elegida). */
+const PRIORIDAD: Record<Nivel, number> = { grave: 3, aviso: 2, info: 1, bien: 0, neutro: 0, sin_dato: 0 };
+
 export function Campo() {
   const { id = "" } = useParams();
   const { esAdmin, sesion } = useSesion();
@@ -220,6 +224,8 @@ export function Campo() {
               nombre: l.name,
               cubierta: l.cover?.kind ?? null,
               a: `/campo/${k.id}/lote/${l.id}`,
+              grupo: e?.crop?.group ?? null,
+              prioridad: e ? PRIORIDAD[e.layers[capa].level] : 0,
               color: e ? colorLote(e, capa) : null,
               punteado: capa === "agua" && !!e?.water.dispersed,
               claro:
