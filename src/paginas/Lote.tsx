@@ -14,6 +14,7 @@ import { Barra, Contenido } from "@/componentes/Marco";
 import {
   Aviso,
   Boton,
+  Campo,
   Cargando,
   Dato,
   FilaDato,
@@ -31,10 +32,12 @@ import {
   NOMBRE_ACTIVIDAD,
   NOMBRE_CUBIERTA,
   NOMBRE_METODO,
+  renombrarLote,
   sistemasRiego,
   textoDuracion,
   textoHa,
 } from "@/datos/campos";
+import { loteConNombre } from "@/datos/nombreLote";
 import { familiaDeModelo } from "@/datos/familias";
 import { fechaHoraArg } from "@/datos/grafico";
 import { NOMBRE_TIPO_CUBIERTA, REGLAS_CUBIERTA, sinLluvia } from "@/datos/cubierta";
@@ -72,6 +75,7 @@ const PERIODOS = [
 export function Lote() {
   const { campo = "", id = "" } = useParams();
   const [dias, setDias] = useState<"30" | "90" | "365">("90");
+  const [renombrando, setRenombrando] = useState(false);
   const grupos = useGruposCultivo();
   const { esAdmin } = useSesion();
   const navegar = useNavigate();
@@ -199,7 +203,25 @@ export function Lote() {
                   <Dato icono={Spline}>{textoHa(l.area_ha)}</Dato>
                 </>
               }
+              acciones={
+                k?.can_edit && !renombrando ? (
+                  <Boton variante="texto" onClick={() => setRenombrando(true)}>
+                    Cambiar nombre
+                  </Boton>
+                ) : null
+              }
             />
+            {k && renombrando ? (
+              <Renombrar
+                lote={l}
+                lotes={k.plots}
+                alCancelar={() => setRenombrando(false)}
+                alGuardar={() => {
+                  setRenombrando(false);
+                  c.actualizar();
+                }}
+              />
+            ) : null}
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
                 <Tarjeta titulo={`Sitios del lote (${sitios.length})`} guia="sitios">
@@ -651,5 +673,58 @@ function Anular({
         <span className="w-full text-xs text-error">{error}</span>
       ) : null}
     </form>
+  );
+}
+
+/** Cambiar el nombre del lote sin redibujarlo. El nombre no se repite entre los lotes vigentes del campo. */
+function Renombrar({
+  lote,
+  lotes,
+  alCancelar,
+  alGuardar,
+}: {
+  lote: { id: string; name: string };
+  lotes: { id: string; name: string }[];
+  alCancelar: () => void;
+  alGuardar: () => void;
+}) {
+  const [nombre, setNombre] = useState(lote.name);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  async function guardar() {
+    setError(null);
+    if (!nombre.trim()) return setError("Escribí un nombre.");
+    if (nombre.trim() === lote.name) return alCancelar();
+    if (loteConNombre(lotes, nombre, lote.id))
+      return setError(`Ya hay un lote «${nombre.trim()}» en el campo: elegí otro nombre.`);
+    setGuardando(true);
+    const r = await renombrarLote(lote.id, nombre);
+    setGuardando(false);
+    if (!r.ok) return setError(r.mensaje);
+    alGuardar();
+  }
+
+  return (
+    <Tarjeta titulo="Cambiar nombre">
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void guardar();
+        }}
+      >
+        <Aviso mensaje={error} />
+        <Campo etiqueta="Nombre del lote" value={nombre} onChange={(e) => setNombre(e.target.value)} autoFocus />
+        <div className="flex flex-wrap gap-2">
+          <Boton type="submit" cargando={guardando}>
+            Guardar nombre
+          </Boton>
+          <Boton variante="secundario" onClick={alCancelar} disabled={guardando}>
+            Cancelar
+          </Boton>
+        </div>
+      </form>
+    </Tarjeta>
   );
 }
