@@ -209,9 +209,8 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
                 ))}
               </select>
               <p className="text-xs text-texto-3">
-                Vale para todo el campo y solo agrupa sus registros: cambiar el mes no modifica ningún dato. Conviene uno
-                entre el fin de la cosecha y la brotación o siembra siguiente: julio para la mayoría de los cultivos;
-                agosto si hay olivo.
+                Vale para todo el campo y solo agrupa sus registros: cambiar el mes no modifica ningún dato. Elegí uno
+                entre el fin de la cosecha y la brotación o siembra siguiente del cultivo principal.
               </p>
             </div>
           </Tarjeta>

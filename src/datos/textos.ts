@@ -7,7 +7,7 @@ export const AYUDA = {
   rocio: "Temperatura a la que el aire se satura y el agua se condensa. A menos de 2 °C de distancia, es probable que las hojas se mojen (rocío o escarcha).",
   carcasa: "Temperatura dentro de la caja, medida por el reloj (±3 °C); no es un dato del aire. Arriba de 45 °C se daña la batería.",
   resumenClima: "Medido a la altura del sensor: a nivel del suelo la helada puede ser más fuerte. Los cortes de más de 3 h no suman horas.",
-  horasFrio: "Cada cultivo pide sus horas de frío para brotar y florecer parejo, y cambian mucho entre variedades (nogal, pecán, almendro, olivo). Compará con lo que pide la variedad del lote.",
+  horasFrio: "Cada cultivo pide sus horas de frío para brotar y florecer parejo, y cambian mucho entre variedades. Compará con lo que pide la variedad del lote.",
   wifiGateway: "Solo redes de 2,4 GHz. No sirven las que piden ingresar en una página (hoteles, bares).",
   baseGateway: "Carga la dirección de la base y un token nuevo; el anterior deja de valer. El token no se guarda en el teléfono.",
   subidaGateway: "Más seguido: los datos llegan antes a la app, con más uso de datos del WiFi.",
