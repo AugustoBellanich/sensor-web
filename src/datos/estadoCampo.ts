@@ -331,6 +331,7 @@ export function datosTarjeta(l: EstadoLote, capa: CapaLote): string[] {
 export function textoDiasTarjeta(l: EstadoLote): string | null {
   const d = l.water.days_to_threshold;
   if (!d?.text || d.state === "sin_dato" || d.state === "ya_bajo_umbral") return null;
-  if (d.state === "sin_secado_limpio") return "Días hasta el umbral: se estima con 2 días sin riego";
+  // Con `since` ya pasaron esos días y el suelo no se secó: vale el texto de la base.
+  if (d.state === "sin_secado_limpio") return d.since ? d.text : "Días hasta el umbral: se estima con 2 días sin riego ni lluvia";
   return `Umbral: ${d.text.charAt(0).toLowerCase()}${d.text.slice(1)}`;
 }

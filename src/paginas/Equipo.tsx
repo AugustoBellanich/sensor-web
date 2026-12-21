@@ -284,8 +284,8 @@ export function Equipo() {
               </div>
             </div>
             <p className="text-xs text-texto-3">
-              Conectar por Bluetooth, bajar la tarjeta SD y calibrar se hacen
-              desde la app, en el campo.
+              Conectar por Bluetooth y bajar la tarjeta SD se hacen desde la
+              app, en el campo.
             </p>
           </>
         ) : null}

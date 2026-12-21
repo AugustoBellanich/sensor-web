@@ -4,14 +4,14 @@
 
 export const AYUDA = {
   dpv: "Déficit de presión de vapor: demanda de transpiración que el aire ejerce sobre la planta. Bajo: hojas húmedas y riesgo de enfermedades; alto: la planta cierra estomas.",
-  rocio: "Temperatura a la que el aire se satura y el agua se condensa. A menos de 2 °C de distancia, las hojas se mojan (rocío o escarcha).",
+  rocio: "Temperatura a la que el aire se satura y el agua se condensa. A menos de 2 °C de distancia, es probable que las hojas se mojen (rocío o escarcha).",
   carcasa: "Temperatura dentro de la caja, medida por el reloj (±3 °C); no es un dato del aire. Arriba de 45 °C se daña la batería.",
   resumenClima: "Medido a la altura del sensor: a nivel del suelo la helada puede ser más fuerte. Los cortes de más de 3 h no suman horas.",
-  horasFrio: "Nogal y manzano piden entre 600 y 1000 horas; la mayoría de los frutales, entre 600 y 1400 según la variedad.",
+  horasFrio: "Cada cultivo pide sus horas de frío para brotar y florecer parejo, y cambian mucho entre variedades. Compará con lo que pide la variedad del lote.",
   wifiGateway: "Solo redes de 2,4 GHz. No sirven las que piden ingresar en una página (hoteles, bares).",
   baseGateway: "Carga la dirección de la base y un token nuevo; el anterior deja de valer. El token no se guarda en el teléfono.",
   subidaGateway: "Más seguido: los datos llegan antes a la app, con más uso de datos del WiFi.",
-  ubicacionCampo: "Centra el mapa al abrirlo. Si la dejás vacía, se centra en el primer lote.",
+  ubicacionCampo: "Es el punto del pronóstico; si la dejás vacía, se usa el centro de los sitios. También centra el mapa al dibujar, mientras no haya perímetro ni lotes.",
   altaEquipo: "Se da de alta cuando el equipo sale del taller, ya probado.",
   sitio: "El punto exacto donde va un equipo, dentro de un lote.",
   miembros: "Los miembros ven los lotes y sitios del campo y los datos de sus equipos.",
