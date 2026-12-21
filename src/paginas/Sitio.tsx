@@ -796,7 +796,7 @@ const ESTADO_CORTO: Record<EstadoValor, string> = {
   calibrado: "Calibrado",
   provisional: "Calibración provisional",
   extrapolado: "Extrapolado",
-  extrapolado_lejos: "Extrapolado, muy incierto",
+  extrapolado_lejos: "Extrapolado, alta incertidumbre",
   fuera_de_rango: "Fuera de rango",
   sin_calibracion: "Sin curva",
 };
