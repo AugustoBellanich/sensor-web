@@ -216,7 +216,7 @@ function Formulario({
       return setError("Escribí qué cultivo es.");
     if (!inicio)
       return setError(
-        "Poné la fecha de inicio (siembra, implantación o inicio de la campaña).",
+        "Poné la fecha de inicio (siembra o implantación).",
       );
     if (fin && fin < inicio)
       return setError("La fecha de fin tiene que ser posterior al inicio.");
@@ -437,7 +437,7 @@ function Formulario({
             type="date"
             value={inicio}
             onChange={(e) => setInicio(e.target.value)}
-            ayuda="Siembra, implantación o inicio de la campaña."
+            ayuda="Siembra o implantación. No se renueva en cada campaña."
           />
           <Campo
             etiqueta="Fin (opcional)"

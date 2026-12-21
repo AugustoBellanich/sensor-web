@@ -276,8 +276,8 @@ function Electrodo({
               <p className="mt-2 text-xs text-texto-3">
                 ● punto medido · ○ desactivado · ◯ blanco: punto de la
                 calibración anterior · línea cortada: extrapolado (fuera del
-                rango medido, con más error; más clara lejos del rango, muy
-                incierta).
+                rango medido, con más error; más clara fuera del margen, alta
+                incertidumbre).
               </p>
             ) : null}
             {curva?.candidates && curva.candidates.length > 1 ? (

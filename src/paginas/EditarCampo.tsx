@@ -209,9 +209,9 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
                 ))}
               </select>
               <p className="text-xs text-texto-3">
-                Solo agrupa el resumen del campo (riegos, lluvias y lotes de cada campaña). Julio por defecto, como la
-                campaña agrícola; un campo de frutales con riego puede preferir agosto u octubre. Se cambia cuando se
-                quiera: no cambia ningún dato.
+                Vale para todo el campo y solo agrupa sus registros: cambiar el mes no modifica ningún dato. Conviene uno
+                entre el fin de la cosecha y la brotación o siembra siguiente: julio para la mayoría de los cultivos;
+                agosto si hay olivo.
               </p>
             </div>
           </Tarjeta>
