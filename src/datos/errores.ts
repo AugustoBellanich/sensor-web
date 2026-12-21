@@ -114,6 +114,7 @@ const MENSAJES: Record<string, string> = {
   invalid_reference: "En agua la sonda tiene que dar menos mV que al aire.",
   request_id_in_use: "No se pudo guardar el punto. Volvé a intentarlo.",
   name_required: "Escribí un nombre.",
+  plot_name_taken: "Ya hay un lote con ese nombre en el campo: elegí otro.",
   invalid_polygon:
     "El lote no es válido: revisá que tenga al menos 3 puntos y que el borde no se cruce.",
   vigencia_anterior:

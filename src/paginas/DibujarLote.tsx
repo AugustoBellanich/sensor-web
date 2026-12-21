@@ -33,6 +33,7 @@ import {
   textoHa,
   type DetalleCampo,
 } from "@/datos/campos";
+import { loteConNombre } from "@/datos/nombreLote";
 import { aGeoJson, areaHa, dentro, desdeGeoJson, seCruza, type Punto } from "@/datos/geo";
 import { fechaHoraArg } from "@/datos/grafico";
 import type { PoligonoImportado } from "@/datos/importarPoligono";
@@ -178,6 +179,8 @@ function Editor({
       return setError(forma.modo === "circulo" ? "Marcá el centro y el borde del círculo." : "Marcá al menos tres esquinas.");
     if (cruzado)
       return setError("Dos lados se cruzan: mové o borrá una esquina.");
+    if (!esPerimetro && nombre.trim() && loteConNombre(campo.plots, nombre, lote?.id))
+      return setError(`Ya hay un lote «${nombre.trim()}» en el campo: elegí otro nombre.`);
     setGuardando(true);
     const borde = aGeoJson(puntos);
     if (esPerimetro) {
@@ -417,6 +420,10 @@ function ImportarVarios({
     setError(null);
     const sinNombre = elegidos.find((x) => !x.nombre.trim());
     if (sinNombre) return setError("Todos los lotes necesitan un nombre.");
+    const repetido = elegidos.find(
+      (x, i) => loteConNombre(campo.plots, x.nombre) || loteConNombre(elegidos.slice(0, i).map((y, j) => ({ id: String(j), name: y.nombre })), x.nombre),
+    );
+    if (repetido) return setError(`El nombre «${repetido.nombre.trim()}» se repite o ya lo usa un lote del campo: cambialo.`);
     setGuardando(true);
     const r = await crearLotes(
       campo.id,
