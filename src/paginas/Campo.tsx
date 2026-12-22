@@ -22,6 +22,7 @@ import { ConAyuda } from "@/componentes/Ayuda";
 
 import { IconoEstado } from "@/componentes/EstadoEquipo";
 import { FamiliaYCodigo, HaceCorto, IconoFam } from "@/componentes/familia";
+import { ExportarLotes } from "@/componentes/ExportarLotes";
 import {
   MapaCampo,
   type PoligonoMapa,
@@ -208,6 +209,8 @@ export function Campo() {
   const atencion = ordenar(salud).filter(
     (e) => nivel(e) === "aviso" || nivel(e) === "grave",
   );
+
+  const [exportando, setExportando] = useState(false);
 
   const poligonos: PoligonoMapa[] = k
     ? [
@@ -450,16 +453,26 @@ export function Campo() {
                 <Tarjeta
                   titulo={`Lotes (${k.plots.length})`}
                   derecha={
-                    k.can_edit ? (
-                      <span className="flex gap-3">
-                        {k.plots.length >= 2 ? (
-                          <Link
-                            to={`/campo/${k.id}/unir`}
-                            className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
-                          >
-                            Unir lotes
-                          </Link>
-                        ) : null}
+                    <span className="flex flex-wrap gap-3">
+                      {k.plots.some((l) => l.boundary) ? (
+                        <button
+                          type="button"
+                          aria-expanded={exportando}
+                          onClick={() => setExportando(!exportando)}
+                          className="text-[13px] font-medium text-acento-oscuro hover:underline"
+                        >
+                          Descargar KML
+                        </button>
+                      ) : null}
+                      {k.can_edit && k.plots.length >= 2 ? (
+                        <Link
+                          to={`/campo/${k.id}/unir`}
+                          className="text-[13px] font-medium text-acento-oscuro no-underline hover:underline"
+                        >
+                          Unir lotes
+                        </Link>
+                      ) : null}
+                      {k.can_edit ? (
                         <Link
                           to={`/campo/${k.id}/dibujar`}
                           data-guia="nuevo-lote"
@@ -467,10 +480,17 @@ export function Campo() {
                         >
                           Nuevo lote
                         </Link>
-                      </span>
-                    ) : null
+                      ) : null}
+                    </span>
                   }
                 >
+                  {exportando ? (
+                    <ExportarLotes
+                      campo={k}
+                      cultivoDe={cultivoDe}
+                      alCerrar={() => setExportando(false)}
+                    />
+                  ) : null}
                   {k.plots.length && estado?.plots.length ? (
                     <TarjetasLotes
                       campo={k.id}
