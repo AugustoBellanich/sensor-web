@@ -106,6 +106,10 @@ describe("esEscritura", () => {
     expect(esEscritura("https://b.supabase.co/rest/v1/readings_c01?select=*", "GET")).toBe(false);
     expect(esEscritura("https://b.supabase.co/auth/v1/token?grant_type=refresh_token", "POST")).toBe(false);
   });
+  it("el estado de los campos, el pronóstico y las plantillas de alertas solo leen (I39)", () => {
+    for (const f of ["establishment_status", "my_establishments_status", "establishment_forecast", "plot_phenology_stages", "alert_templates", "alert_backtest"])
+      expect(rpc(f), f).toBe(false);
+  });
   it("cargar, corregir o borrar sí, y también una función desconocida", () => {
     expect(rpc("add_calibration_point")).toBe(true);
     expect(rpc("void_water_event")).toBe(true);
