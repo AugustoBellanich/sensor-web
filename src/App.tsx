@@ -26,6 +26,7 @@ import { EditarCampo, NuevoCampo } from "@/paginas/EditarCampo";
 import { Equipo } from "@/paginas/Equipo";
 import { GestionSitio, NuevoSitio } from "@/paginas/GestionSitio";
 import { Equipos } from "@/paginas/Equipos";
+import { InformeLote } from "@/paginas/InformeLote";
 import { Lote } from "@/paginas/Lote";
 import { Mapa } from "@/paginas/Mapa";
 import { RiegoLote } from "@/paginas/RiegoLote";
@@ -179,6 +180,14 @@ export function App() {
               element={
                 <ConSesion>
                   <DibujarLote />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/campo/:campo/lote/:id/informe"
+              element={
+                <ConSesion>
+                  <InformeLote />
                 </ConSesion>
               }
             />

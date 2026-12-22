@@ -3,7 +3,7 @@
 // lluvias, se cambia el sistema de riego y se anula un evento mal cargado; redibujar y editar el
 // cultivo, en sus pantallas. La historia del lote (de dónde viene, dividir, terminar) va a un costado;
 // un lote terminado se muestra con LoteTerminado.
-import { Ban, CloudRain, Download, Droplets, NotebookPen, Pencil, Spline } from "lucide-react";
+import { Ban, CloudRain, Download, Droplets, FileText, NotebookPen, Pencil, Spline } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -208,6 +208,9 @@ export function Lote() {
               }
               acciones={
                 <>
+                  <Boton variante="texto" icono={FileText} onClick={() => navegar(`/campo/${campo}/lote/${id}/informe`)}>
+                    Informe
+                  </Boton>
                   {k && poligono ? (
                     <Boton
                       variante="texto"
