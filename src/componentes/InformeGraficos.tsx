@@ -1,154 +1,239 @@
 // Gráficos del informe del lote: SVG fijos, pensados para imprimir (sin nada que dependa del mouse).
-import { aislados, trazo } from "@/datos/grafico";
-import type { FormaLote } from "@/datos/campos";
-import { diaCorto, inicioMs, num, sumarDias, type Fechas, type GrupoAire, type InformeSitio } from "@/datos/informe";
-import { eje, marcasDeTiempo, nombreSonda } from "@/datos/informeEjes";
+// Todos tienen el mismo ancho y los mismos márgenes: el mismo día cae siempre en la misma vertical y la humedad del
+// suelo, el agua y el clima se comparan bajando la vista.
+import type { ReactNode } from "react";
+
+import { aislados, banda, trazo } from "@/datos/grafico";
+import { inicioMs, largo, MAX_DIAS_DETALLE, num, sumarDias, type Fechas, type GrupoAire, type Informe, type InformeSitio, type Tramo } from "@/datos/informe";
+import { cortes, eje, marcasDeTiempo, nombreSonda } from "@/datos/informeEjes";
+import type { PuntoSerie } from "@/datos/series";
 import { COLOR_SONDA } from "@/datos/sondas";
 
 const HORA = 3600e3;
+const DIA = 24 * HORA;
+const [ANCHO, X0, X1, Y0] = [640, 34, 560, 12];
 const GRILLA = "#e2e8f0";
-const TINTA = "#0f172a";
+const COLOR_AGUA = { riego: "#0284c7", lluvia: "#4f46e5", bajo: "#b45309" } as const;
+const TEMP = "#dc2626";
+const HUM = "#2563eb";
 
-type Linea = { nombre: string; color: string; valores: (number | null)[] };
+type Eje = ReturnType<typeof eje>;
+type Escalas = { X: (t: number) => number; Y: (v: number) => number; y1: number };
 
-function Lineas({ ancho, tiempos, paso, lineas, eje: e, periodo, etiqueta, sucesos = [] }: {
-  ancho: number; tiempos: number[]; paso: number; lineas: Linea[]; eje: ReturnType<typeof eje>; periodo: Fechas; etiqueta: string;
-  sucesos?: { t: number; letra: string }[];
+/** Ejes, grilla y días. */
+function Panel({ alto, eje: e, periodo, etiqueta, unidad = "", y0 = Y0, children }: {
+  alto: number; eje: Eje; periodo: Fechas; etiqueta: string; unidad?: string; y0?: number; children: (s: Escalas) => ReactNode;
 }) {
-  const [x0, x1, y0, y1] = [30, ancho - (lineas.length > 1 ? 68 : 14), 14, 164];
   const ini = inicioMs(periodo.desde);
   const fin = inicioMs(sumarDias(periodo.hasta, 1));
-  const X = (t: number) => x0 + ((t - ini) / (fin - ini)) * (x1 - x0);
+  const y1 = alto - 20;
+  const X = (t: number) => X0 + ((t - ini) / (fin - ini)) * (X1 - X0);
   const Y = (v: number) => y1 - ((v - e.lo) / (e.hi - e.lo)) * (y1 - y0);
   const decimales = e.marcas.some((v) => Math.abs(v - Math.round(v)) > 1e-6) ? 1 : 0;
-  // Los nombres van al final de cada línea; si quedan encimados, se separan.
-  const finales = lineas.map((l) => ({ l, y: Y(l.valores.findLast((v) => v != null) ?? e.lo) })).sort((a, b) => a.y - b.y);
-  finales.forEach((f, i) => {
-    if (i && f.y - finales[i - 1]!.y < 11) f.y = finales[i - 1]!.y + 11;
+  return (
+    <svg viewBox={`0 0 ${ANCHO} ${alto}`} role="img" aria-label={etiqueta}>
+      {cortes(periodo).map((t) => <line key={t} x1={X(t)} x2={X(t)} y1={y0} y2={y1} stroke="#eef2f6" />)}
+      {e.marcas.map((v, i) => (
+        <g key={v}>
+          <line x1={X0} x2={X1} y1={Y(v)} y2={Y(v)} stroke={i ? GRILLA : "#94a3b8"} />
+          <text x={X0 - 6} y={Y(v) + 3.5} textAnchor="end">{num(v, decimales)}{i === e.marcas.length - 1 ? unidad : ""}</text>
+        </g>
+      ))}
+      {marcasDeTiempo(periodo).map((m) => <text key={m.t} x={X(m.t)} y={y1 + 15} textAnchor="middle">{m.texto}</text>)}
+      {children({ X, Y, y1 })}
+    </svg>
+  );
+}
+
+/** Rótulos al final de las líneas; si quedan encimados, se separan. */
+function Finales({ lineas, s }: { lineas: { nombre: string; color: string; v: number }[]; s: Escalas }) {
+  const l = lineas.map((x) => ({ ...x, y: s.Y(x.v) })).sort((a, b) => a.y - b.y);
+  l.forEach((f, i) => {
+    if (i && f.y - l[i - 1]!.y < 13) f.y = l[i - 1]!.y + 13;
   });
-  return (
-    <svg viewBox={`0 0 ${ancho} 184`} role="img" aria-label={etiqueta}>
-      {e.marcas.map((v) => (
-        <g key={v}>
-          <line x1={x0} x2={x1} y1={Y(v)} y2={Y(v)} stroke={GRILLA} />
-          <text x={x0 - 5} y={Y(v) + 3} textAnchor="end">{num(v, decimales)}</text>
-        </g>
-      ))}
-      {marcasDeTiempo(periodo).map((m) => (
-        <text key={m.t} x={X(m.t)} y={y1 + 14} textAnchor="middle">{m.texto}</text>
-      ))}
-      {sucesos.map((s) => (
-        <g key={`${s.letra}${s.t}`}>
-          <line x1={X(s.t)} x2={X(s.t)} y1={y0} y2={y1} stroke="#94a3b8" strokeDasharray="2 3" />
-          <text x={X(s.t)} y={y0 - 4} textAnchor="middle" className="f">{s.letra}</text>
-        </g>
-      ))}
-      {lineas.map((l) => (
-        <path key={l.nombre} d={trazo(tiempos, l.valores, (t) => X(t + paso / 2), Y, paso * 2.5)} fill="none" stroke={l.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-      ))}
-      {/* Un tramo suelto entre dos cortes no hace línea: se marca con un punto. */}
-      {lineas.flatMap((l) => aislados(tiempos, l.valores, paso * 2.5).map((i) => (
-        <circle key={`${l.nombre}${i}`} cx={X(tiempos[i]! + paso / 2)} cy={Y(l.valores[i]!)} r={1.8} fill={l.color} />
-      )))}
-      {lineas.length > 1 ? finales.map(({ l, y }) => (
-        <g key={l.nombre}>
-          <circle cx={x1 + 8} cy={y} r={3} fill={l.color} />
-          <text x={x1 + 14} y={y + 3} className="f">{l.nombre}</text>
-        </g>
-      )) : null}
-    </svg>
-  );
+  const sobra = l.length ? Math.max(0, l.at(-1)!.y - s.y1) : 0;
+  return l.map((f) => (
+    <g key={f.nombre}>
+      <circle cx={X1 + 10} cy={f.y - sobra} r={3.4} fill={f.color} />
+      <text x={X1 + 17} y={f.y - sobra + 3.8} className="f">{f.nombre}</text>
+    </g>
+  ));
 }
 
-export function GraficoSuelo({ sitio, periodo, rango, horas, sucesos }: {
-  sitio: InformeSitio; periodo: Fechas; rango: ReturnType<typeof eje>; horas: number; sucesos: { t: number; letra: string }[];
+/** Una línea con sus cortes; un tramo suelto entre dos cortes no hace línea y va como punto. */
+function Trazo({ t, v, color, paso, s, grosor = 2, opacidad = 1 }: {
+  t: number[]; v: (number | null)[]; color: string; paso: number; s: Escalas; grosor?: number; opacidad?: number;
 }) {
-  const lineas = sitio.sondas.filter((s) => s.media != null).map((s) => ({
-    nombre: nombreSonda(s), color: COLOR_SONDA[s.indice - 1]!, valores: sitio.tramos.map((t) => t.v[s.indice - 1] ?? null),
-  }));
-  return <Lineas ancho={330} tiempos={sitio.tramos.map((t) => t.t)} paso={horas * HORA} lineas={lineas} eje={rango} periodo={periodo} etiqueta={`Humedad del suelo en ${sitio.nombre}`} sucesos={sucesos} />;
+  const medio = (x: number) => s.X(x + paso / 2);
+  return (
+    <g opacity={opacidad}>
+      <path d={trazo(t, v, medio, s.Y, paso * 2.5)} fill="none" stroke={color} strokeWidth={grosor} strokeLinejoin="round" strokeLinecap="round" />
+      {aislados(t, v, paso * 2.5).map((i) => <circle key={i} cx={medio(t[i]!)} cy={s.Y(v[i]!)} r={grosor} fill={color} />)}
+    </g>
+  );
 }
 
-export function GraficoHoras({ horas, periodo }: { horas: { t: string; air_temp: number | null }[]; periodo: Fechas }) {
-  const v = horas.map((h) => h.air_temp).filter((x): x is number => x != null);
+/** Humedad de las tres profundidades: el promedio en línea gruesa y, si hay, cada hora en línea fina detrás. */
+export function GraficoSuelo({ sitio, fina, periodo, rango, horas }: {
+  sitio: InformeSitio; fina: Tramo[]; periodo: Fechas; rango: Eje; horas: number;
+}) {
+  const sondas = sitio.sondas.filter((x) => x.media != null);
+  const t = sitio.tramos.map((x) => x.t);
+  const tf = fina.map((x) => x.t);
+  return (
+    <Panel alto={182} eje={rango} periodo={periodo} etiqueta={`Humedad del suelo en ${sitio.nombre}`}>
+      {(s) => (
+        <>
+          {sondas.map((x) => <Trazo key={`f${x.indice}`} t={tf} v={fina.map((y) => y.v[x.indice - 1] ?? null)} color={COLOR_SONDA[x.indice - 1]!} paso={HORA} s={s} grosor={0.9} opacidad={0.45} />)}
+          {sondas.map((x) => <Trazo key={x.indice} t={t} v={sitio.tramos.map((y) => y.v[x.indice - 1] ?? null)} color={COLOR_SONDA[x.indice - 1]!} paso={horas * HORA} s={s} grosor={2.4} />)}
+          <Finales s={s} lineas={sondas.map((x) => ({ nombre: nombreSonda(x), color: COLOR_SONDA[x.indice - 1]!, v: sitio.tramos.findLast((y) => y.v[x.indice - 1] != null)!.v[x.indice - 1]! }))} />
+        </>
+      )}
+    </Panel>
+  );
+}
+
+/** Agua útil de cada día, con el umbral del lote: los días por debajo cambian de color. */
+export function GraficoAguaUtil({ serie, umbral, periodo, nombre }: { serie: { t: number; pct: number }[]; umbral: number | null; periodo: Fechas; nombre: string }) {
+  const e = { lo: 0, hi: Math.max(100, Math.ceil(Math.max(...serie.map((x) => x.pct)) / 50) * 50), marcas: [] as number[] };
+  e.marcas = Array.from({ length: e.hi / 50 + 1 }, (_, i) => i * 50);
+  const dias = largo(periodo);
+  return (
+    <Panel alto={90} eje={e} periodo={periodo} etiqueta={`Agua útil en ${nombre}`} unidad=" %">
+      {(s) => {
+        const w = Math.min(26, ((X1 - X0) / dias) * (dias > 62 ? 1.03 : 0.62)); // en un año, las barras se tocan: si no, se ve un rayado
+        return (
+          <>
+            {serie.map((x) => {
+              const cx = s.X(x.t + DIA / 2);
+              const y = Math.min(s.Y(x.pct), s.y1 - 1);
+              const bajo = umbral != null && x.pct < umbral;
+              return (
+                <g key={x.t}>
+                  <rect x={cx - w / 2} y={y} width={w} height={s.y1 - y} rx={Math.min(3, w / 3)} fill={bajo ? COLOR_AGUA.bajo : COLOR_AGUA.riego} />
+                  {dias <= MAX_DIAS_DETALLE ? <text x={cx} y={s.y1 - y < 18 ? y - 3 : s.y1 - 5} textAnchor="middle" className={s.y1 - y < 18 ? "f" : "b"}>{num(x.pct, 0)}</text> : null}
+                </g>
+              );
+            })}
+            {umbral != null ? (
+              <>
+                <line x1={X0} x2={X1} y1={s.Y(umbral)} y2={s.Y(umbral)} stroke="#0f172a" strokeDasharray="5 3" />
+                <text x={X1 + 6} y={s.Y(umbral) + 3.8} className="f">Umbral {num(umbral, 0)} %</text>
+              </>
+            ) : null}
+          </>
+        );
+      }}
+    </Panel>
+  );
+}
+
+/** Milímetros cargados por día: riego y lluvia, uno al lado del otro. */
+export function GraficoAgua({ dias, periodo }: { dias: Informe["aguaDias"]; periodo: Fechas }) {
+  const n = largo(periodo);
+  const e = eje([0, ...dias.flatMap((d) => [d.riego, d.lluvia])], 10);
+  const tipos = (["riego", "lluvia"] as const).filter((k) => dias.some((d) => d[k] > 0));
+  return (
+    <Panel alto={104} eje={{ ...e, lo: 0, marcas: e.marcas.filter((m) => m >= 0) }} periodo={periodo} etiqueta="Riego y lluvia cargados por día">
+      {(s) => {
+        const w = Math.max(1.6, Math.min(20, ((X1 - X0) / n) * 0.36));
+        return (
+          <>
+            {dias.flatMap((d) => tipos.filter((k) => d[k] > 0).map((k) => {
+              const juntos = tipos.every((x) => d[x] > 0) && tipos.length === 2;
+              const cx = s.X(inicioMs(d.dia) + DIA / 2) + (juntos ? (k === "riego" ? -1 : 1) * (w / 2 + 1) : 0);
+              return (
+                <g key={`${d.dia}${k}`}>
+                  <rect x={cx - w / 2} y={s.Y(d[k])} width={w} height={s.y1 - s.Y(d[k])} rx={Math.min(3, w / 3)} fill={COLOR_AGUA[k]} />
+                  {dias.length <= 14 ? <text x={cx} y={s.Y(d[k]) - 3} textAnchor="middle" className="f">{num(d[k], d[k] % 1 ? 1 : 0)}</text> : null}
+                </g>
+              );
+            }))}
+            {tipos.map((k, i) => (
+              <g key={k}>
+                <rect x={X1 + 7} y={Y0 + 4 + i * 15} width={7} height={7} rx={1.5} fill={COLOR_AGUA[k]} />
+                <text x={X1 + 18} y={Y0 + 11 + i * 15} className="f">{k === "riego" ? "Riego" : "Lluvia"}</text>
+              </g>
+            ))}
+          </>
+        );
+      }}
+    </Panel>
+  );
+}
+
+type Franja = { t: number; min: number | null; med: number | null; max: number | null };
+
+/** Una variable del aire: franja de la mínima a la máxima y la media en línea. */
+function PanelAire({ filas, paso, periodo, color, rango, alto, etiqueta, topes, extremos = [] }: {
+  filas: Franja[]; paso: number; periodo: Fechas; color: string; rango: number; alto: number; etiqueta: string; topes?: [number, number];
+  extremos?: { t: number; v: number; arriba: boolean }[];
+}) {
+  const v = filas.flatMap((f) => [f.min, f.med, f.max]).filter((x): x is number => x != null);
   if (!v.length) return null;
+  // Lugar para el rótulo de la mínima, que va debajo de la línea.
+  const holgura = extremos.length ? 2 : 0;
+  const e = topes ? { lo: topes[0], hi: topes[1], marcas: [0, 1, 2].map((i) => topes[0] + (i * (topes[1] - topes[0])) / 2) } : eje([Math.min(...v) - holgura, Math.max(...v)], rango);
+  const t = filas.map((f) => f.t);
   return (
-    <Lineas ancho={680} tiempos={horas.map((h) => Date.parse(h.t))} paso={HORA} eje={eje(v, 10)} periodo={periodo} etiqueta="Temperatura del aire por hora"
-      lineas={[{ nombre: "Temperatura", color: "#dc2626", valores: horas.map((h) => h.air_temp) }]} />
+    <Panel alto={alto} eje={e} periodo={periodo} etiqueta={etiqueta} y0={extremos.length ? 20 : Y0}>
+      {(s) => (
+        <>
+          <path d={banda(t, filas.map((f) => f.min), filas.map((f) => f.max), (x) => s.X(x + paso / 2), s.Y, paso * 2.5)} fill={color} fillOpacity={0.2} />
+          <Trazo t={t} v={filas.map((f) => f.med)} color={color} paso={paso} s={s} grosor={1.8} />
+          {extremos.map((x) => {
+            const [cx, cy] = [s.X(x.t + paso / 2), s.Y(x.v)];
+            // Dos rótulos seguidos muy juntos se abren hacia los costados.
+            const lado = extremos.reduce((a, o) => {
+              const d = s.X(o.t + paso / 2) - cx;
+              return o !== x && o.arriba === x.arriba && Math.abs(d) < 30 ? -Math.sign(d) : a;
+            }, 0);
+            return (
+              <g key={`${x.t}${x.arriba}`}>
+                <circle cx={cx} cy={cy} r={2.4} fill="#fff" stroke={color} strokeWidth={1.4} />
+                <text x={Math.min(Math.max(cx + lado * 8, X0 + 10), X1 - 4)} y={cy + (x.arriba ? -6 : 13)} textAnchor="middle" className="f">{num(x.v)}</text>
+              </g>
+            );
+          })}
+        </>
+      )}
+    </Panel>
   );
 }
 
-/** Mínima, media y máxima de cada día (o mes): barra de la mínima a la máxima y una línea en la media. */
-export function GraficoAire({ grupos }: { grupos: GrupoAire[] }) {
-  const con = grupos.filter((g) => g.tmin != null && g.tmax != null);
-  if (!con.length) return null;
-  const e = eje(con.flatMap((g) => [g.tmin!, g.tmax!]), 10);
-  const [x0, x1, y0, y1] = [28, 674, 16, 146];
-  const Y = (v: number) => y1 - ((v - e.lo) / (e.hi - e.lo)) * (y1 - y0);
-  const paso = (x1 - x0) / con.length;
-  const barra = Math.min(14, paso * 0.55);
-  const todos = con.length <= 14;
-  const maxima = con.reduce((a, g) => (g.tmax! > a.tmax! ? g : a));
-  const minima = con.reduce((a, g) => (g.tmin! < a.tmin! ? g : a));
-  const cada = Math.ceil(con.length / 12);
+/**
+ * Temperatura y humedad del aire, una sobre la otra. Hasta 14 días, hora por hora con la máxima y la mínima de cada
+ * día; más largo, un punto por día.
+ */
+export function GraficoClima({ horas, dias, periodo }: { horas: PuntoSerie[]; dias: GrupoAire[]; periodo: Fechas }) {
+  const porHora = largo(periodo) <= MAX_DIAS_DETALLE && horas.length > 0;
+  const paso = porHora ? HORA : DIA;
+  const temp: Franja[] = porHora
+    ? horas.map((h) => ({ t: Date.parse(h.t), min: h.air_temp_min ?? h.air_temp, med: h.air_temp, max: h.air_temp_max ?? h.air_temp }))
+    : dias.map((d) => ({ t: inicioMs(d.clave), min: d.tmin, med: d.tmed, max: d.tmax }));
+  const hum: Franja[] = porHora
+    ? horas.map((h) => ({ t: Date.parse(h.t), min: null, med: h.humidity, max: null }))
+    : dias.map((d) => ({ t: inicioMs(d.clave), min: d.hmin, med: null, max: d.hmax }));
+  const extremos = porHora
+    ? dias.flatMap((d) => {
+        const del = temp.filter((f) => f.t >= inicioMs(d.clave) && f.t < inicioMs(d.clave) + DIA && f.max != null && f.min != null);
+        if (!del.length) return [];
+        const x = del.reduce((a, f) => (f.max! > a.max! ? f : a));
+        const n = del.reduce((a, f) => (f.min! < a.min! ? f : a));
+        return [{ t: x.t, v: d.tmax ?? x.max!, arriba: true }, { t: n.t, v: d.tmin ?? n.min!, arriba: false }];
+      })
+    : (["tmax", "tmin"] as const).flatMap((k) => {
+        const c = dias.filter((d) => d[k] != null);
+        if (!c.length) return [];
+        const g = c.reduce((a, d) => ((k === "tmax" ? d[k]! > a[k]! : d[k]! < a[k]!) ? d : a));
+        return [{ t: inicioMs(g.clave), v: g[k]!, arriba: k === "tmax" }];
+      });
   return (
-    <svg viewBox="0 0 680 170" role="img" aria-label="Temperatura mínima, media y máxima del aire">
-      {e.marcas.map((v) => (
-        <g key={v}>
-          <line x1={x0} x2={x1} y1={Y(v)} y2={Y(v)} stroke={GRILLA} />
-          <text x={x0 - 5} y={Y(v) + 3} textAnchor="end">{num(v, 0)}</text>
-        </g>
-      ))}
-      {con.map((g, i) => {
-        const x = x0 + (i + 0.5) * paso;
-        return (
-          <g key={g.clave}>
-            <rect x={x - barra / 2} y={Y(g.tmax!)} width={barra} height={Math.max(1, Y(g.tmin!) - Y(g.tmax!))} rx={Math.min(4, barra / 2)} fill="#94a3b8" />
-            {g.tmed != null ? <line x1={x - barra * 0.8} x2={x + barra * 0.8} y1={Y(g.tmed)} y2={Y(g.tmed)} stroke={TINTA} strokeWidth={todos ? 2 : 1.5} /> : null}
-            {todos || g === maxima ? <text x={x} y={Y(g.tmax!) - 4} textAnchor="middle" className="f">{num(g.tmax)}</text> : null}
-            {todos || g === minima ? <text x={x} y={Y(g.tmin!) + 10} textAnchor="middle" className="f">{num(g.tmin)}</text> : null}
-            {i % cada === 0 ? <text x={x} y={164} textAnchor="middle">{g.clave.length > 7 && todos ? diaCorto(g.clave) : g.clave.length > 7 ? `${Number(g.clave.slice(8))}/${Number(g.clave.slice(5, 7))}` : g.texto}</text> : null}
-          </g>
-        );
-      })}
-    </svg>
-  );
-}
-
-/** Forma del lote con sus sitios numerados, el norte y la escala. Sin coordenadas: el PDF circula. */
-export function Croquis({ forma, marcas }: { forma: FormaLote; marcas: { lat: number; lng: number }[] }) {
-  const anillos = forma.boundary.coordinates;
-  const [lng0, lat0] = anillos[0]![0]!;
-  const kx = 111320 * Math.cos((lat0! * Math.PI) / 180);
-  const m = (lng: number, lat: number): [number, number] => [(lng - lng0!) * kx, -(lat - lat0!) * 110850];
-  const borde = anillos[0]!.map(([x, y]) => m(x!, y!));
-  const minX = Math.min(...borde.map((q) => q[0]));
-  const minY = Math.min(...borde.map((q) => q[1]));
-  const ancho = Math.max(...borde.map((q) => q[0])) - minX;
-  const alto = Math.max(...borde.map((q) => q[1])) - minY;
-  const esc = 100 / Math.max(ancho, alto, 1);
-  const dx = (100 - ancho * esc) / 2;
-  const u = ([x, y]: [number, number]): [number, number] => [(x - minX) * esc + dx, (y - minY) * esc];
-  const base = alto * esc;
-  const crudo = 30 / esc;
-  const pot = 10 ** Math.floor(Math.log10(crudo));
-  const metros = [5, 2, 1].map((x) => x * pot).find((x) => x <= crudo)!;
-  return (
-    <svg viewBox={`-6 -4 126 ${base + 18}`} className="croquis" role="img" aria-label="Forma del lote y sus sitios">
-      <path d={anillos.map((a) => `M${a.map(([x, y]) => u(m(x!, y!)).map((v) => v.toFixed(1)).join(" ")).join("L")}Z`).join("")} fill="#f8fafc" fillRule="evenodd" stroke={TINTA} strokeWidth={1} />
-      {marcas.map((s, i) => {
-        const [x, y] = u(m(s.lng, s.lat));
-        return (
-          <g key={i}>
-            <circle cx={x} cy={y} r={4.2} fill="#0284c7" stroke="#fff" />
-            <text x={x} y={y + 1.9} textAnchor="middle" className="n">{i + 1}</text>
-          </g>
-        );
-      })}
-      <path d="M112 6l3 8l-3 -2.2l-3 2.2z" fill={TINTA} />
-      <text x={112} y={3.5} textAnchor="middle" className="c">N</text>
-      <path d={`M0 ${base + 7}v2h${(metros * esc).toFixed(1)}v-2`} fill="none" stroke="#64748b" strokeWidth={0.8} />
-      <text x={metros * esc + 3} y={base + 10} className="c">{num(metros, 0)} m</text>
-    </svg>
+    <>
+      <p className="rotulo"><b>Temperatura del aire (°C)</b>{porHora ? ", hora por hora, con la máxima y la mínima de cada día" : ": media de cada día y franja de la mínima a la máxima"}</p>
+      <PanelAire filas={temp} paso={paso} periodo={periodo} color={TEMP} rango={10} alto={184} etiqueta="Temperatura del aire" extremos={extremos} />
+      <p className="rotulo"><b>Humedad relativa (%)</b>{porHora ? ", hora por hora" : ": franja de la mínima a la máxima de cada día"}</p>
+      <PanelAire filas={hum} paso={paso} periodo={periodo} color={HUM} rango={100} alto={92} etiqueta="Humedad relativa del aire" topes={[0, 100]} />
+    </>
   );
 }

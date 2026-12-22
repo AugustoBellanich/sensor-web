@@ -35,7 +35,7 @@ const sitio = (f: (h: number) => number, d: Partial<SitioSuelo> = {}): SitioSuel
   mojados: [], curvas: { total: 900, sondas: [0, 26, 1].map((provisional) => ({ estandar: 900 - provisional, provisional, extrapolada: 0, sinCurva: 0 })) }, ...d,
 });
 const crudo = (d: Partial<Crudo> = {}): Crudo => ({
-  periodo: semana, ahora: Date.parse("2026-12-22T15:00:00Z"), campo: { nombre: "Prueba" },
+  periodo: semana, ahora: Date.parse("2026-12-22T15:00:00Z"), campo: { nombre: "Prueba" }, lugar: null, copa: [], pozos: [],
   lote: { nombre: "L1", cultivo: "Almendro", fenologia: null, umbral: 50 },
   formas: [], actividades: [], sistemas: [], cubiertas: [], agua: [], cuaderno: [], suelo: [], otrosSitios: [], clima: null, ...d,
 });
@@ -104,7 +104,7 @@ describe("ejes y distancias", () => {
   });
   it("rótulos según el largo", () => {
     expect(marcasDeTiempo(periodoDe("dia", "2026-12-20")).map((m) => m.texto)).toEqual(["0 h", "6 h", "12 h", "18 h", "24 h"]);
-    expect(marcasDeTiempo(semana).map((m) => m.texto)).toEqual(["14", "15", "16", "17", "18", "19", "20"]);
+    expect(marcasDeTiempo(semana).map((m) => m.texto)).toEqual(["lun 14", "mar 15", "mié 16", "jue 17", "vie 18", "sáb 19", "dom 20"]);
     expect(marcasDeTiempo(periodoDe("campana", "2026-12-20"))).toHaveLength(12);
   });
   it("metros entre dos puntos: 0,001° de latitud son 111 m", () => {
@@ -189,5 +189,21 @@ describe("informe", () => {
     const d = dias("2026-12-14", 7).map((x, i) => aire(x, i === 0 ? { tmin: -1.5, horas_helada: 3 } : i === 3 ? { tmax: 38.1 } : {}));
     const sitios = ["A", "B", "C", "D"].map((nombre) => sitio((h) => 15 + h / 48, { id: nombre, nombre }));
     expect(titulos(crudo({ clima: clima(d), suelo: sitios }))).toEqual(["Helada", "Calor extremo", "Suelo, A", "Suelo, B", "A completar"]);
+  });
+});
+
+describe("para los gráficos", () => {
+  it("suma los milímetros por día y separa riego de lluvia; sin cantidad no suma", () => {
+    const i = armarInforme(crudo({ agua: [
+      evento({ id: "a" }), evento({ id: "b", gross_mm: 3 }), evento({ id: "c", kind: "lluvia", gross_mm: 4.5 }), evento({ id: "d", started_at: "2026-12-18T10:00:00Z", gross_mm: null }),
+    ] }));
+    expect(i.aguaDias).toEqual([{ dia: "2026-12-16", riego: 15, lluvia: 4.5 }]);
+  });
+  it("el agua útil de cada día es la misma serie que da la media y los días bajo el umbral", () => {
+    const i = armarInforme(crudo({ suelo: [sitio((h) => (h < 48 ? 15 : 25), { electrodos: [1, 2, 3].map((k) => electrodo(k, true)) })] }));
+    const a = i.suelo[0]!.aguaUtil!;
+    expect(a.serie.map((x) => Math.round(x.pct))).toEqual([25, 25, 75, 75, 75, 75, 75]);
+    expect(a.bajoUmbral).toBe(2);
+    expect(a.media).toBeCloseTo(a.serie.reduce((s, x) => s + x.pct, 0) / 7, 9);
   });
 });

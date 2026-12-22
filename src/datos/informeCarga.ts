@@ -3,18 +3,20 @@
 import {
   aguaLote, detalleCampo, historialLote, historialSitio, sistemasRiego, type DetalleCampo, type SitioCampo,
 } from "./campos";
+import { medicionesCopa } from "./copa";
 import { cuadernoLote } from "./cuaderno";
 import { cubiertasLote } from "./cubierta";
 import { mensajeBase } from "./errores";
 import { estadoCampo } from "./estadoCampo";
 import { centro, dentro, desdeGeoJson, type Punto } from "./geo";
 import {
-  COBERTURA_MINIMA, diaDe, formaVigente, heredaClima, inicioMs, largo, MAX_DIAS_POR_HORA, mover, sumarDias, toca,
+  COBERTURA_MINIMA, diaDe, formaVigente, heredaClima, inicioMs, largo, MAX_DIAS_DETALLE, MAX_DIAS_POR_HORA, mover, sumarDias, toca,
   type ConteoCurvas, type Crudo, type FuenteClima, type Periodo, type SitioSuelo,
 } from "./informe";
 import { actividadesLote } from "./lotes";
 import { inicioDelDia } from "./fechas";
 import { diarioSitio, infoSitio, mojadosSitio, serieSitio, type PuntoSerie } from "./series";
+import { sueloLote } from "./suelo";
 import { supabase } from "./supabase";
 
 const HORA = 3600e3;
@@ -83,13 +85,14 @@ export async function cargarInforme(campoId: string, loteId: string, p: Periodo,
   const desde = inicioMs(p.desde);
   const hasta = Math.min(inicioMs(sumarDias(p.hasta, 1)), ahora);
   const manana = sumarDias(p.hasta, 1);
-  const [d, h, act, sis, cub, est, agua, cuad] = await Promise.all([
+  const [d, h, act, sis, cub, est, agua, cuad, copa, pozos] = await Promise.all([
     detalleCampo(campoId), historialLote(loteId), actividadesLote(loteId), sistemasRiego(loteId), cubiertasLote(loteId), estadoCampo(campoId),
     // Un día de más a cada lado: un riego de la noche anterior explica una subida de la madrugada.
     aguaLote(loteId, inicioDelDia(sumarDias(p.desde, -1)), inicioDelDia(sumarDias(manana, 1))),
     cuadernoLote(loteId, sumarDias(p.desde, -DIAS_CARENCIA), manana),
+    medicionesCopa(loteId), sueloLote(loteId),
   ]);
-  const error = d.error ?? h.error ?? act.error ?? sis.error ?? cub.error ?? est.error ?? agua.error ?? cuad.error;
+  const error = d.error ?? h.error ?? act.error ?? sis.error ?? cub.error ?? est.error ?? agua.error ?? cuad.error ?? copa.error ?? pozos.error;
   if (error) return falla(error, d.campo);
   const campo = d.campo;
   const lote = campo?.plots.find((x) => x.id === loteId) ?? campo?.ended_plots.find((x) => x.id === loteId);
@@ -142,6 +145,9 @@ export async function cargarInforme(campoId: string, loteId: string, p: Periodo,
       periodo: p,
       ahora,
       campo: { nombre: campo.name },
+      lugar: campo,
+      copa: copa.mediciones,
+      pozos: pozos.sitios,
       lote: {
         nombre: lote.name,
         cultivo: e?.crop?.name ?? null,
@@ -155,7 +161,8 @@ export async function cargarInforme(campoId: string, loteId: string, p: Periodo,
       agua: agua.eventos,
       cuaderno: cuad.eventos,
       suelo: suelo.map((x) => x.sitio),
-      otrosSitios: propios.filter((s) => !conSuelo.some((x) => x.s.id === s.id)).map((s) => ({ nombre: s.name, lat: s.lat, lng: s.lng })),
+      otrosSitios: propios.filter((s) => !conSuelo.some((x) => x.s.id === s.id))
+        .map((s) => ({ nombre: s.name, lat: s.lat, lng: s.lng, equipo: s.device?.id ?? null, tipo: s.device?.type ?? null })),
       clima: clima.fuente,
     },
   };
@@ -197,11 +204,11 @@ async function buscarClima(
 
   const antes = mover(p, -1, campo.season_start_month);
   const comparar = p.hasta < diaDe(hasta); // con el período en curso no se compara
-  const unDia = p.desde === p.hasta;
+  const detalle = largo(p) <= MAX_DIAS_DETALLE;
   const [eq, prev, ser] = await Promise.all([
     equiposDe(mejor.s.id, "C01", desde, hasta),
     comparar ? diarioSitio(mejor.s.id, antes.desde, antes.hasta) : { dias: [], error: null },
-    unDia ? serie(mejor.s.id, desde, hasta, true) : { c01: [], error: null },
+    detalle ? serie(mejor.s.id, desde, hasta, true) : { c01: [], error: null },
   ]);
   return {
     fuente: { id: mejor.s.id, nombre: mejor.s.name, equipos: eq.equipos, metros: mejor.metros, dias: mejor.dias, previos: prev.dias, horas: ser.c01 },

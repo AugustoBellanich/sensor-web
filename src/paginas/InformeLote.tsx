@@ -30,10 +30,22 @@ function leerPeriodo(q: URLSearchParams, hoy: string, mes: number): Periodo {
   return fecha && ES_FECHA.test(fecha) && fecha <= hoy ? periodoDe(t, fecha, mes) : periodoInicial(t, hoy, mes);
 }
 
+/** Espera la imagen satelital: si se imprime antes, sale el cuadro gris. Con mala señal sigue igual a los 10 segundos. */
+async function imagenesListas() {
+  const urls = [...document.querySelectorAll<SVGImageElement>(".hoja image")].map((x) => x.href.baseVal);
+  const carga = Promise.all(urls.map((u) => {
+    const i = new Image();
+    i.src = u;
+    return i.decode().catch(() => {});
+  }));
+  await Promise.race([carga, new Promise((r) => setTimeout(r, 10_000))]);
+}
+
 export function InformeLote() {
   const { campo = "", id = "" } = useParams();
   const [q, setQ] = useSearchParams();
   const [conAutor, setConAutor] = useState(false);
+  const [preparando, setPreparando] = useState(false);
   const [calendario, setCalendario] = useState(false);
   const hoy = fechaArgHoy();
   // El mes en que empieza la campaña es del campo: hace falta antes de elegir el período.
@@ -65,6 +77,12 @@ export function InformeLote() {
   const ir = (x: Periodo) =>
     setQ(x.tipo === "fechas" ? { tipo: x.tipo, desde: x.desde, hasta: x.hasta } : { tipo: x.tipo, fecha: x.desde }, { replace: true });
   const siguiente = mover(p, 1, mes);
+  const imprimir = async () => {
+    setPreparando(true);
+    await imagenesListas();
+    setPreparando(false);
+    window.print();
+  };
 
   return (
     <>
@@ -76,8 +94,8 @@ export function InformeLote() {
           { texto: "Informe" },
         ]}
       >
-        <Boton icono={Printer} disabled={!informe} onClick={() => window.print()}>
-          Guardar PDF o imprimir
+        <Boton icono={Printer} disabled={!informe || preparando} onClick={() => void imprimir()}>
+          {preparando ? "Cargando las imágenes…" : "Guardar PDF o imprimir"}
         </Boton>
       </Barra>
       <Contenido ancho={860}>

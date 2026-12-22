@@ -3,19 +3,24 @@
 // una regla, se sube VERSION_INFORME y se anota en la propuesta (D-168: valores publicados reproducibles).
 import { aguaUtilPerfil, referencias, resumenClima, unidadesDisponibles, type Dia, type Electrodo, type Unidad } from "./agro";
 import {
-  NOMBRE_ACTIVIDAD, NOMBRE_CUBIERTA, NOMBRE_METODO, textoDuracion, textoHa,
+  NOMBRE_ACTIVIDAD, NOMBRE_CUBIERTA, textoDuracion, textoHa,
   type EventoAgua, type FormaLote, type SistemaRiego,
 } from "./campos";
 import { carenciaVigente, NOMBRE_TIPO_CUADERNO, resumenEvento, textoCarencia, type EventoCuaderno } from "./cuaderno";
 import { NOMBRE_TIPO_CUBIERTA, REGLAS_CUBIERTA, type Cubierta } from "./cubierta";
+import type { MedicionCopa } from "./copa";
+import { familiaDe, filaSitio, textoCopa, textoSistema, type FamiliaSitio, type FilaSitio, type Lugar } from "./informeLugar";
 import { inicioCampana, MESES, nombreCampana, type ActividadDelLote } from "./lotes";
 import { explicada, totalMm } from "./riego";
 import type { Mojado, PuntoSerie } from "./series";
+import type { SueloDeLote } from "./suelo";
 
 export const VERSION_INFORME = 1;
 
 /** Tope de site_daily y site_wetting. */
 export const MAX_DIAS = 400;
+/** Hasta este largo los gráficos muestran cada hora; más largo, cada día. */
+export const MAX_DIAS_DETALLE = 14;
 /** Hasta este largo se leen promedios por hora y se revisan las subidas sin registro. */
 export const MAX_DIAS_POR_HORA = 62;
 /** Cambio de humedad (puntos de % vol) desde el que se cuenta en el resumen. */
@@ -172,6 +177,10 @@ export type Crudo = {
   periodo: Periodo;
   ahora: number;
   campo: { nombre: string };
+  /** El establecimiento como está hoy. */
+  lugar: Lugar | null;
+  copa: MedicionCopa[];
+  pozos: SueloDeLote;
   lote: { nombre: string; cultivo: string | null; fenologia: { fecha: string; texto: string } | null; umbral: number | null };
   formas: FormaLote[];
   actividades: ActividadDelLote[];
@@ -182,8 +191,8 @@ export type Crudo = {
   /** Desde 180 días antes, por las carencias. */
   cuaderno: EventoCuaderno[];
   suelo: SitioSuelo[];
-  /** Otros sitios del lote (para el croquis). */
-  otrosSitios: { nombre: string; lat: number | null; lng: number | null }[];
+  /** Otros sitios del lote. */
+  otrosSitios: { nombre: string; lat: number | null; lng: number | null; equipo: string | null; tipo: string | null }[];
   clima: FuenteClima | null;
 };
 
@@ -251,7 +260,7 @@ export type InformeSitio = {
   sondas: ResumenSonda[];
   temp: { media: number; min: number; max: number } | null;
   /** null si ninguna profundidad tiene niveles cargados. */
-  aguaUtil: { media: number; min: number; dias: number; bajoUmbral: number | null; capas: number } | null;
+  aguaUtil: { media: number; min: number; dias: number; bajoUmbral: number | null; capas: number; serie: { t: number; pct: number }[] } | null;
   subidas: { t: number; sonda: number; puntos: number }[];
   cobertura: number;
   curvas: string | null;
@@ -307,11 +316,12 @@ function informeSitio(s: SitioSuelo, c: Crudo, dias: number, horas: number): Inf
   });
   const refs = [1, 2, 3].map((i) => referencias(s.electrodos.find((x) => x.index === i), unidad));
   const capas = refs.filter(Boolean).length;
-  const pcts = capas
+  const porDia = capas
     ? agrupar(s.serie, unidad, 24, c.periodo.desde)
-        .map((d) => aguaUtilPerfil(refs.map((r, i) => ({ valor: d.v[i], refs: r }))).pct)
-        .filter((v): v is number => v != null)
+        .map((d) => ({ t: d.t, pct: aguaUtilPerfil(refs.map((r, i) => ({ valor: d.v[i], refs: r }))).pct }))
+        .filter((x): x is { t: number; pct: number } => x.pct != null)
     : [];
+  const pcts = porDia.map((x) => x.pct);
   const d = s.dias.filter((x) => x.family === "B01");
   const med = d.filter((x) => x.tmed != null);
   const umbral = c.lote.umbral;
@@ -336,6 +346,7 @@ function informeSitio(s: SitioSuelo, c: Crudo, dias: number, horas: number): Inf
           dias: pcts.length,
           bajoUmbral: umbral == null ? null : pcts.filter((v) => v < umbral).length,
           capas,
+          serie: porDia,
         }
       : null,
     subidas: s.mojados.flatMap((m) => {
@@ -405,10 +416,13 @@ export type Informe = {
   frases: Frase[];
   lote: { etiqueta: string; valor: string }[];
   forma: FormaLote | null;
-  marcas: { nombre: string; lat: number; lng: number }[];
+  marcas: { nombre: string; lat: number; lng: number; familia: FamiliaSitio }[];
+  sitios: FilaSitio[];
   suelo: InformeSitio[];
   agua: FilaAgua[];
   textoAgua: string;
+  /** Milímetros brutos por día, para el gráfico. */
+  aguaDias: { dia: string; riego: number; lluvia: number }[];
   revisar: string | null;
   climaDe: string | null;
   sinClima: string | null;
@@ -532,7 +546,7 @@ export function armarInforme(c: Crudo): Informe {
     ...(marco.length ? [{ etiqueta: "Marco", valor: marco.join("; ") }] : []),
     { etiqueta: "Superficie", valor: `${textoHa(forma?.area_ha)}${redibujado.length ? `, redibujado el ${dmy(redibujado[0]!.valid_from)}` : ""}` },
     ...(entre.length ? [{ etiqueta: "Entre hileras", valor: entre.join("; ") }] : []),
-    { etiqueta: "Riego", valor: sistema ? NOMBRE_METODO[sistema.method] : "Sin sistema cargado" },
+    { etiqueta: "Riego", valor: sistema ? textoSistema(sistema) : "Sin sistema cargado" },
     {
       etiqueta: "Cubierta",
       valor: cubierta.length
@@ -540,7 +554,23 @@ export function armarInforme(c: Crudo): Informe {
         : "A cielo abierto",
     },
   ];
-  const marcas = [...c.suelo, ...c.otrosSitios].flatMap((s) => (s.lat != null && s.lng != null ? [{ nombre: s.nombre, lat: s.lat, lng: s.lng }] : []));
+  const copa = textoCopa(c.copa, p.hasta);
+  if (copa) lote.push({ etiqueta: "Copa", valor: copa });
+  if (c.lote.umbral != null) lote.push({ etiqueta: "Umbral", valor: `${num(c.lote.umbral, 0)}\u00a0% de agua útil` });
+  const marcas = [...c.suelo.map((s) => ({ ...s, tipo: "B01" })), ...c.otrosSitios]
+    .flatMap((s) => (s.lat != null && s.lng != null ? [{ nombre: s.nombre, lat: s.lat, lng: s.lng, familia: familiaDe(s.tipo) }] : []));
+  const sitios: FilaSitio[] = [
+    ...c.suelo.map((s) => filaSitio(s, c.pozos)),
+    ...c.otrosSitios.map((s) => ({ nombre: s.nombre, equipo: s.equipo ?? "Sin equipo", sondas: "—", suelo: "—", niveles: "—" })),
+  ];
+  const aguaDias = new Map<string, { dia: string; riego: number; lluvia: number }>();
+  for (const e of eventos) {
+    if (e.gross_mm == null) continue;
+    const dia = diaDe(e.started_at);
+    const x = aguaDias.get(dia) ?? { dia, riego: 0, lluvia: 0 };
+    x[e.kind === "riego" ? "riego" : "lluvia"] += e.gross_mm;
+    aguaDias.set(dia, x);
+  }
 
   // ---- subidas sin registro
   const subidas = suelo.flatMap((s) => s.subidas.map((x) => `${s.nombre}, S${x.sonda}, ${diaTabla(diaDe(x.t))} a las ${horaDe(x.t)}`));
@@ -560,6 +590,7 @@ export function armarInforme(c: Crudo): Informe {
     lote,
     forma,
     marcas,
+    sitios,
     suelo,
     agua: eventos.map((e) => ({
       id: e.id,
@@ -575,13 +606,14 @@ export function armarInforme(c: Crudo): Informe {
       cargo: e.created_by_name,
     })),
     textoAgua: [mmTotal == null ? null : `${num(mmTotal)} mm brutos`, sinMm ? `${sinMm} sin cantidad` : null].filter(Boolean).join(", "),
+    aguaDias: [...aguaDias.values()],
     revisar,
     climaDe: cl && aire.length
       ? `Medido en ${cl.nombre}${cl.equipos.length ? ` (${cl.equipos.join(", ")})` : ""}, ${cl.metros == null ? "en el lote" : `a unos ${cl.metros < 1000 ? `${num(Math.round(cl.metros / 10) * 10, 0)} m` : `${num(cl.metros / 1000)} km`} del centro del lote, en el mismo campo`}.`
       : null,
     sinClima: aire.length ? null : heredaClima(c.cubiertas, p) ? "Sin datos de aire del campo en el período." : "El lote estuvo bajo cubierta y no tiene un C01 adentro: el clima de afuera no lo representa.",
     aire: agruparAire(aire, dias > 31),
-    aireGrafico: agruparAire(aire, dias > MAX_DIAS_POR_HORA),
+    aireGrafico: agruparAire(aire, false),
     totalAire: total,
     manejo: c.cuaderno
       .filter((e) => !e.voided_at && enPeriodo(e.occurred_on))
