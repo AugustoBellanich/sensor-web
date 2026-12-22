@@ -191,6 +191,14 @@ export function colorLote(l: EstadoLote, capa: CapaLote): string {
   return COLOR_NIVEL[c.level].relleno;
 }
 
+/** Lote sin nada que mostrar en esa capa (sin equipos, sin dato, nada reciente): en el mapa va blanco y fino. */
+export function loteQuieto(l: EstadoLote, capa: CapaLote): boolean {
+  return colorQuieto(colorLote(l, capa), capa);
+}
+export function colorQuieto(color: string, capa: CapaLote): boolean {
+  return color === COLOR_NIVEL.sin_dato.relleno || (capa === "cuaderno" && color === COLOR_NIVEL.neutro.relleno);
+}
+
 /** Leyenda de la capa: solo los niveles que puede tener. */
 export function leyendaCapa(capa: CapaLote, lotes: EstadoLote[]): { color: string; texto: string }[] {
   if (capa === "riego") return [...LEYENDA_RIEGO];

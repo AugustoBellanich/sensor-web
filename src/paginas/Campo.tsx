@@ -82,6 +82,7 @@ import {
 import {
   aguaDeSitio,
   colorLote,
+  loteQuieto,
   estadoCampo,
   type EstadoCampo,
   type Nivel,
@@ -230,6 +231,7 @@ export function Campo() {
               grupo: grupoDeLote(l, grupos),
               prioridad: e ? PRIORIDAD[e.layers[capa].level] : 0,
               color: e ? colorLote(e, capa) : null,
+              quieto: !!e && loteQuieto(e, capa),
               punteado: capa === "agua" && !!e?.water.dispersed,
               claro:
                 capa === "agua" && !!e && e.water.t != null && !e.water.fresh,

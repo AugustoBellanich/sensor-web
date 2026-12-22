@@ -1,0 +1,18 @@
+// Trazo y relleno de los polígonos del mapa del campo (D-184). Sobre el mapa claro, el lote quieto es blanco con
+// borde fino; sobre la foto, apenas un contorno. Leaflet recibe siempre las mismas claves, para que al cambiar
+// de capa no quede nada del estilo anterior.
+import type { PathOptions } from "leaflet";
+
+type Lote = { color?: string | null; quieto?: boolean; punteado?: boolean; claro?: boolean };
+
+export function trazoPerimetro(foto: boolean): PathOptions {
+  return { color: foto ? "#ffffff" : "#0f172a", weight: 2, opacity: 1, dashArray: undefined, fillColor: "#eaf1e1", fillOpacity: foto ? 0 : 1 };
+}
+
+export function trazoLote(l: Lote, foto: boolean): PathOptions {
+  if (l.quieto) return { color: foto ? "#ffffff" : "#a3b18f", weight: 1, opacity: foto ? 0.75 : 1, dashArray: undefined, fillColor: "#ffffff", fillOpacity: foto ? 0.1 : 0.85 };
+  if (!l.color) return { color: foto ? "#7dd3fc" : "#0284c7", weight: 2, opacity: 1, dashArray: undefined, fillColor: "#38bdf8", fillOpacity: 0.15 };
+  // El celeste más claro de la capa Riego se pierde sobre el blanco: lleva borde propio.
+  const borde = l.color === "#e0f2fe" ? "#38bdf8" : l.color;
+  return { color: foto ? "#ffffff" : borde, weight: 2, opacity: 1, dashArray: l.punteado ? "5 5" : undefined, fillColor: l.color, fillOpacity: l.claro ? 0.35 : 0.65 };
+}

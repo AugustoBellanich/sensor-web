@@ -7,7 +7,9 @@ import {
   colorRiego,
   csvTabla,
   filasTabla,
+  colorQuieto,
   leyendaCapa,
+  loteQuieto,
   ordenarPorAtencion,
   ordenarTabla,
   type EstadoLote,
@@ -73,6 +75,16 @@ describe("estado del campo", () => {
     expect(colorLote(l, "riego")).toBe(colorRiego(3));
     const sin = lote("S", "sin_dato", { layers: { ...l.layers, agua: { level: "sin_dato", reason: "Sin sensor de suelo" } } });
     expect(colorLote(sin, "agua")).toBe(COLOR_NIVEL.sin_dato.relleno);
+  });
+
+  it("en el mapa quedan quietos los lotes sin dato y, en Cuaderno, los que no tienen nada reciente", () => {
+    const l = lote("L", "aviso");
+    expect(loteQuieto(l, "avisos")).toBe(false);
+    expect(loteQuieto(lote("S", "sin_dato"), "avisos")).toBe(true);
+    const nada = lote("N", "bien", { layers: { ...l.layers, cuaderno: { level: "neutro", reason: "Nada reciente" } } });
+    expect(loteQuieto(nada, "cuaderno")).toBe(true);
+    // El gris de "Otros" cultivos es un dato: no se confunde con el de Cuaderno.
+    expect(colorQuieto(COLOR_NIVEL.neutro.relleno, "cultivo")).toBe(false);
   });
 
   it("riego: más oscuro cuanto más reciente", () => {

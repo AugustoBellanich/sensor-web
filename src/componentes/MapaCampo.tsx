@@ -1,15 +1,16 @@
 // Mapa de un campo o un lote: perímetro, lotes pintados y sitios con el ícono de su familia y el dato de
-// ahora; el radio de recepción de cada receptor. Encuadra todo. El fondo es un mapa claro, para que se destaquen
-// los lotes, y se puede pasar a satélite. El símbolo y el nombre de cada lote aparecen al acercarse (D-178).
+// ahora. Encuadra todo. El fondo es un mapa de calles en gris claro, y se puede pasar a satélite. Con perímetro, el
+// campo va en verde pálido y lo de afuera se atenúa; el color fuerte queda para los lotes con algo que decir (D-184). El símbolo y el nombre de cada lote aparecen al acercarse (D-178).
 import { ZOOM_IMAGEN, ZOOM_MAXIMO } from "@/datos/geo";
 import L from "leaflet";
 import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { Circle, MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { useNavigate } from "react-router";
 
-import { marcaSitio, RADIO_RECEPTOR_M } from "@/componentes/marcas";
+import { marcaSitio } from "@/componentes/marcas";
 import { usePreferencia } from "@/componentes/SelectorDato";
 import { marcaLote, simboloLote } from "@/componentes/simboloLote";
+import { trazoLote, trazoPerimetro } from "@/componentes/trazos";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import type { Familia } from "@/datos/familias";
 import { decidirRotulos, type Caja } from "@/datos/rotulos";
@@ -31,6 +32,8 @@ export type PoligonoMapa = {
   color?: string | null;
   /** Borde punteado: los sitios del lote difieren mucho (D-165, 3). */
   punteado?: boolean;
+  /** Sin equipos o sin dato en la capa elegida: blanco y fino, para no competir con los demás. */
+  quieto?: boolean;
   /** Dato de más de 2 horas: más claro. */
   claro?: boolean;
 };
@@ -38,10 +41,13 @@ export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia
 
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const FONDO = {
-  mapa: { url: `${ESRI}/World_Topo_Map/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: ZOOM_MAXIMO, linea: "#334155" },
-  satelite: { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, credito: "Imagen: Esri, Maxar, Earthstar Geographics", zoom: ZOOM_IMAGEN, linea: "#ffffff" },
+  mapa: { url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: 16, velo: { fillColor: "#f6f8fb", fillOpacity: 0.45 } },
+  satelite: { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, credito: "Imagen: Esri, Maxar, Earthstar Geographics", zoom: ZOOM_IMAGEN, velo: { fillColor: "#0b0f19", fillOpacity: 0.35 } },
 } as const;
 type Fondo = keyof typeof FONDO;
+
+/** Borde exterior del velo: todo el mundo, con el campo como hueco. */
+const MUNDO: [number, number][] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
 
 /** Símbolo y nombre de los lotes, según lo que ocupan en la pantalla. Se recalcula al cambiar el zoom. */
 function Rotulos({ lotes, puntos }: { lotes: PoligonoMapa[]; puntos: PuntoMapa[] }) {
@@ -96,7 +102,7 @@ function Encuadrar({ puntos }: { puntos: [number, number][] }) {
   useEffect(() => {
     if (!puntos.length) return;
     if (puntos.length === 1) mapa.setView(puntos[0], 17);
-    else mapa.fitBounds(L.latLngBounds(puntos), { padding: [36, 36], maxZoom: 18 });
+    else mapa.fitBounds(L.latLngBounds(puntos), { padding: [20, 20], maxZoom: 18 });
     // Solo cuando cambia lo que hay que mostrar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clave, mapa]);
@@ -108,9 +114,10 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
   const todo = useMemo(() => [...poligonos.flatMap((p) => p.puntos), ...puntos.map((p) => [p.lat, p.lng] as [number, number])], [poligonos, puntos]);
   const [fondo, setFondo] = usePreferencia<Fondo>("fondo-mapa", "mapa");
   const f = FONDO[fondo] ?? FONDO.mapa;
+  const perimetro = poligonos.find((p) => p.perimetro);
   const conNombre = useMemo(() => poligonos.filter((p) => p.nombre && !p.perimetro), [poligonos]);
   return (
-    <div className="relative overflow-hidden rounded-xl border border-linea" style={{ height: alto }}>
+    <div className="mapa-campo relative overflow-hidden rounded-xl border border-linea" data-fondo={fondo} style={{ height: alto }}>
       {leyenda ? <div className="pointer-events-none absolute bottom-2 left-2 z-[500]">{leyenda}</div> : null}
       <div className="absolute right-2 top-2 z-[500] flex rounded-lg border border-linea bg-white p-0.5 text-xs shadow-sm" role="group" aria-label="Fondo del mapa">
         {(["mapa", "satelite"] as const).map((v) => (
@@ -125,7 +132,7 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           </button>
         ))}
       </div>
-      <MapContainer maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-superficie" aria-label={etiqueta}>
+      <MapContainer zoomSnap={0.1} maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-superficie" aria-label={etiqueta}>
         <TileLayer
           key={fondo}
           url={f.url}
@@ -134,17 +141,12 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           maxNativeZoom={f.zoom}
         />
         <Encuadrar puntos={todo} />
+        {perimetro ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, perimetro.puntos]} interactive={false} pathOptions={{ stroke: false, ...f.velo }} /> : null}
         {poligonos.map((p) => (
           <Polygon
             key={p.id}
             positions={p.puntos}
-            pathOptions={
-              p.perimetro
-                ? { color: f.linea, weight: 2, fillOpacity: 0 }
-                : p.color
-                  ? { color: fondo === "mapa" ? p.color : "#ffffff", weight: 2, dashArray: p.punteado ? "5 5" : undefined, fillColor: p.color, fillOpacity: p.claro ? 0.3 : 0.55 }
-                  : { color: fondo === "mapa" ? "#0284c7" : "#7dd3fc", weight: 2, fillColor: "#38bdf8", fillOpacity: 0.15 }
-            }
+            pathOptions={p.perimetro ? trazoPerimetro(fondo === "satelite") : trazoLote(p, fondo === "satelite")}
             eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}
           >
             {p.nombre ? (
@@ -156,17 +158,6 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           </Polygon>
         ))}
         <Rotulos lotes={conNombre} puntos={puntos} />
-        {puntos
-          .filter((p) => p.familia === "gateway")
-          .map((p) => (
-            <Circle
-              key={`r-${p.id}`}
-              center={[p.lat, p.lng]}
-              radius={RADIO_RECEPTOR_M}
-              pathOptions={{ color: "#c4b5fd", weight: 1.2, dashArray: "5 6", fillColor: "#a78bfa", fillOpacity: 0.07 }}
-              interactive={false}
-            />
-          ))}
         {puntos.map((p) => (
           <Marker key={p.id} position={[p.lat, p.lng]} icon={marcaSitio(p.familia, p.dato ?? null, false, p.cubierta ?? null)} eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}>
             <Tooltip direction="top" offset={[0, -16]}>
