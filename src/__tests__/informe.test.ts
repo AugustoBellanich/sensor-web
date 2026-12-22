@@ -134,15 +134,15 @@ describe("informe", () => {
     const d = dias("2026-12-14", 7).map((x) => aire(x));
     const antes = dias("2026-12-07", 7).map((x) => aire(x, { horas_calor: 2, tmed: 24 }));
     expect(armarInforme(crudo({ clima: clima(d, antes) })).cifras.map((c) => [c.valor, c.detalle])).toEqual([
-      ["26,0", "semana anterior: 24,0"], ["35", "semana anterior: 14"], ["112", "semana anterior: 112"], ["—", "nada cargado"],
+      ["—", "nada cargado"], ["26,0", "semana anterior: 24,0"], ["35", "semana anterior: 14"], ["112", "semana anterior: 112"],
     ]);
-    expect(armarInforme(crudo({ clima: clima(d, antes.slice(3)) })).cifras[1]!.detalle).toBe("sin período anterior para comparar");
-    expect(armarInforme(crudo({ clima: clima(d.slice(2), antes) })).cifras[1]!.detalle).toBe("con 120 de 168 h de datos");
+    expect(armarInforme(crudo({ clima: clima(d, antes.slice(3)) })).cifras[2]!.detalle).toBe("sin período anterior para comparar");
+    expect(armarInforme(crudo({ clima: clima(d.slice(2), antes) })).cifras[2]!.detalle).toBe("con 120 de 168 h de datos");
   });
   it("un período en curso no se compara y dice hasta cuándo hay datos", () => {
     const i = armarInforme(crudo({ ahora: Date.parse("2026-12-17T03:00:00Z"), clima: clima(dias("2026-12-14", 3).map((x) => aire(x))) }));
     expect(i.enCurso).toBe("Período en curso: datos hasta el 17/12/2026 a las 00:00.");
-    expect(i.cifras[0]!.detalle).toBe("hasta ahora");
+    expect(i.cifras[1]!.detalle).toBe("hasta ahora");
     expect(i.equipos[0]!.horas).toBe("72 de 72");
   });
   it("sin nada cargado no inventa ceros", () => {
@@ -154,7 +154,7 @@ describe("informe", () => {
   it("cambio de humedad: del primer al último día; menos de 1 punto no es un cambio", () => {
     const sube = armarInforme(crudo({ suelo: [sitio((h) => 15 + h / 48)] }));
     expect(sube.frases[0]).toEqual({ titulo: "Suelo, Fin riego", texto: "la humedad subió entre el comienzo y el final: +3,0 a 20 cm, +3,0 a 40 cm y +3,0 a 60 cm (puntos de %)." });
-    expect(sube.equipos[0]!.calculo).toBe("S1: estándar; S2: estándar (97\u00a0%), provisional (3\u00a0%); S3: estándar (99\u00a0%), provisional (menos de 1\u00a0%)");
+    expect(sube.equipos[0]!.calculo).toBe("curva a 20 cm, estándar; a 40 cm, estándar (97\u00a0%), provisional (3\u00a0%); a 60 cm, estándar (99\u00a0%), provisional (menos de 1\u00a0%)");
     expect(armarInforme(crudo({ suelo: [sitio(() => 15)] })).frases[0]!.texto).toBe("la humedad cambió menos de 1 punto en todas las profundidades.");
   });
   it("agua útil: cuenta los días bajo el umbral con los niveles cargados", () => {
@@ -167,7 +167,7 @@ describe("informe", () => {
   it("una subida sostenida se avisa solo si no hay un riego cargado cerca", () => {
     const t = new Date(inicioMs("2026-12-16") + 7 * H).toISOString();
     const s = sitio((h) => (h >= 55 ? 26 : 20), { mojados: [{ t, electrodo: 1, subida: 6, unidad: "hv" }] });
-    expect(armarInforme(crudo({ suelo: [s] })).revisar).toContain("Fin riego, S1, mié 16/12 a las 07:00");
+    expect(armarInforme(crudo({ suelo: [s] })).revisar).toContain("Fin riego, a 20 cm, mié 16/12 a las 07:00");
     expect(armarInforme(crudo({ suelo: [s], agua: [evento({})] })).revisar).toBeNull();
   });
   it("riegos: solo los del período en hora argentina, con su total", () => {
@@ -176,7 +176,7 @@ describe("informe", () => {
       evento({ id: "n", started_at: "2026-12-21T02:30:00Z", gross_mm: null }), // domingo 23:30 en Argentina
       evento({ id: "x", started_at: "2026-12-21T03:30:00Z" }), // ya es lunes
     ] }));
-    expect(i.agua.map((a) => [a.id, a.cuando, a.mm])).toEqual([["l", "lun 14/12", "9,0 mm"], ["e", "mié 16/12, 07:00", "12,0 mm"], ["n", "dom 20/12, 23:30", "sin cantidad"]]);
+    expect(i.manejo.map((a) => [a.id, a.cuando, a.detalle])).toEqual([["l", "lun 14/12", "9,0 mm"], ["e", "mié 16/12, 07:00", "12,0 mm · 8 h"], ["n", "dom 20/12, 23:30", "sin cantidad · 8 h"]]);
     expect(i.textoAgua).toBe("21,0 mm brutos, 1 sin cantidad");
   });
   it("carencia de una aplicación anterior que sigue vigente al cierre", () => {
@@ -205,5 +205,47 @@ describe("para los gráficos", () => {
     expect(a.serie.map((x) => Math.round(x.pct))).toEqual([25, 25, 75, 75, 75, 75, 75]);
     expect(a.bajoUmbral).toBe(2);
     expect(a.media).toBeCloseTo(a.serie.reduce((s, x) => s + x.pct, 0) / 7, 9);
+  });
+});
+
+describe("ficha del lote", () => {
+  const act = (d: object = {}) => ({
+    id: "a", activity_type: "crop", crop_code: "almendro", crop: null, crop_name: "Almendro", variety: null, row_spacing_m: 6, plant_spacing_m: 3, planted_year: 2022,
+    inter_row_cover: "cubierta_vegetal", phenological_stage: "Llenado de fruto", start_date: "2022-08-01", end_date: null, ...d,
+  }) as unknown as Crudo["actividades"][number];
+  const forma = { id: "f", valid_from: "2026-11-06", valid_to: null, area_ha: 0.3985, boundary: { type: "Polygon" as const, coordinates: [] }, created_by_name: null };
+  const lugar = { name: "Campo", description: null, province: null, department: null, area_ha: 1, boundary: null, plots: [], season_start_month: 7 } as Crudo["lugar"];
+  const anota = (kind: string, occurred_on: string, data: object = {}) => ({ id: kind + occurred_on, kind, occurred_on, occurred_time: null, data, notes: null, voided_at: null, created_by_name: null }) as unknown as EventoCuaderno;
+  const ficha = (d: Partial<Crudo>) => {
+    const i = armarInforme(crudo({ formas: [forma], ...d }));
+    return Object.fromEntries([...i.lote, ...i.loteDetalle].map((r) => [r.etiqueta, r.valor.replaceAll("\u00a0", " ")]));
+  };
+  it("edad, marco y plantas del lote según el marco", () => {
+    expect(ficha({ actividades: [act()] })).toMatchObject({ Cultivo: "Almendro", Plantación: "2022 (4 años)", Marco: "6 × 3 m", Plantas: "556 por ha; unas 221 en el lote, según el marco" });
+  });
+  it("con dos cultivos no estima cuántas plantas hay", () => {
+    expect(ficha({ actividades: [act(), act({ id: "b", crop_name: "Olivo" })] }).Plantas).toBe("556 por ha; 556 por ha");
+  });
+  it("el estado sin fecha de la ficha solo sale en un informe reciente; uno observado manda", () => {
+    expect(ficha({ actividades: [act()] }).Estado).toBe("Llenado de fruto (según la ficha del lote, sin fecha)");
+    expect(ficha({ actividades: [act()], periodo: periodoDe("mes", "2026-10-10") }).Estado).toBeUndefined();
+    const lote = { nombre: "L1", cultivo: "Almendro", fenologia: { fecha: "2026-12-10", texto: "Floración" }, umbral: 50 };
+    expect(ficha({ actividades: [act()], lote }).Estado).toBe("Floración (observado el 10/12/2026)");
+  });
+  it("nombra lo que hubo antes", () => {
+    expect(ficha({ actividades: [act(), act({ id: "v", crop_name: "Olivo", start_date: "2010-03-01", end_date: "2021-12-31" })] })).toMatchObject({ Cultivo: "Almendro", Antes: "Olivo (2010 a 2021)" });
+  });
+  it("la campaña cuenta desde su comienzo hasta el cierre del informe", () => {
+    const agua = [evento({ id: "1", started_at: "2026-06-30T12:00:00Z" }), evento({ id: "2", started_at: "2026-07-01T12:00:00Z" }), evento({ id: "3" }), evento({ id: "4", kind: "lluvia", gross_mm: 9 }), evento({ id: "5", started_at: "2026-12-21T12:00:00Z" })];
+    const cuaderno = [anota("aplicacion", "2026-06-10"), anota("labor", "2026-08-10"), anota("cosecha", "2026-12-01", { quantity: 1.2, unit: "t" })];
+    expect(ficha({ lugar, agua, cuaderno }).Campaña).toBe("2026/27, desde el 01/07/2026: 2 riegos (24 mm), 1 lluvia (9 mm), 1 labor y 1 cosecha (1.200 kg)");
+    expect(ficha({ lugar }).Campaña).toBe("2026/27, desde el 01/07/2026: sin riegos, lluvias ni manejo cargados");
+    expect(ficha({ lugar, periodo: periodoDe("campana", "2026-12-16", 7) }).Campaña).toBeUndefined(); // es el mismo período
+  });
+  it("el agua útil del lote es la media de sus puntos y encabeza el resumen", () => {
+    const con = { electrodos: [1, 2, 3].map((k) => electrodo(k, true)) };
+    const i = armarInforme(crudo({ suelo: [sitio(() => 15, { id: "a", ...con }), sitio(() => 25, { id: "b", ...con })] }));
+    expect(i.cifras).toHaveLength(4);
+    expect(i.cifras[0]).toEqual({ valor: "50", unidad: "%", titulo: "Agua útil media", detalle: "umbral del lote: 50 %" });
   });
 });

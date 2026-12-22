@@ -6,10 +6,10 @@ import {
   NOMBRE_ACTIVIDAD, NOMBRE_CUBIERTA, textoDuracion, textoHa,
   type EventoAgua, type FormaLote, type SistemaRiego,
 } from "./campos";
-import { carenciaVigente, NOMBRE_TIPO_CUADERNO, resumenEvento, textoCarencia, type EventoCuaderno } from "./cuaderno";
+import { carenciaVigente, kgCosecha, NOMBRE_TIPO_CUADERNO, resumenEvento, textoCarencia, type EventoCuaderno } from "./cuaderno";
 import { NOMBRE_TIPO_CUBIERTA, REGLAS_CUBIERTA, type Cubierta } from "./cubierta";
 import type { MedicionCopa } from "./copa";
-import { familiaDe, filaSitio, textoCopa, textoSistema, type FamiliaSitio, type FilaSitio, type Lugar } from "./informeLugar";
+import { familiaDe, filasSuelo, textoCopa, textoNiveles, textoSistema, type FamiliaSitio, type FilaCapa, type Lugar, type Renglon } from "./informeLugar";
 import { inicioCampana, MESES, nombreCampana, type ActividadDelLote } from "./lotes";
 import { explicada, totalMm } from "./riego";
 import type { Mojado, PuntoSerie } from "./series";
@@ -29,6 +29,8 @@ export const CAMBIO_MINIMO = 1;
 export const SUBIDA_SOSTENIDA = { hv: 3, mv: 25 } as const;
 /** Máxima que se avisa como calor extremo: la misma que arranca en el pronóstico del campo (D-174). */
 export const CALOR_EXTREMO_C = 38;
+/** El estado fenológico de la ficha del lote, que no tiene fecha, se muestra en informes que terminan hasta estos días atrás. */
+const DIAS_ESTADO_FICHA = 31;
 /** Con menos de esta parte de las horas, un total no se compara y se avisa. */
 export const COBERTURA_MINIMA = 0.9;
 
@@ -186,9 +188,9 @@ export type Crudo = {
   actividades: ActividadDelLote[];
   sistemas: SistemaRiego[];
   cubiertas: Cubierta[];
-  /** Del período anterior y de este. */
+  /** Desde el comienzo de la campaña. */
   agua: EventoAgua[];
-  /** Desde 180 días antes, por las carencias. */
+  /** Desde el comienzo de la campaña y al menos 180 días antes, por las carencias. */
   cuaderno: EventoCuaderno[];
   suelo: SitioSuelo[];
   /** Otros sitios del lote. */
@@ -249,8 +251,11 @@ export const horasPorPunto = (dias: number) => (dias <= 2 ? 1 : dias <= 14 ? 6 :
 
 export type ResumenSonda = {
   indice: 1 | 2 | 3; profundidad: number | null;
-  media: number | null; min: number | null; max: number | null; cambio: number | null;
+  media: number | null; cambio: number | null;
 };
+/** Las profundidades se nombran por los centímetros; sin ese dato, por el número de sonda. */
+export const nombreSonda = (s: { indice: number; profundidad: number | null }) => (s.profundidad == null ? `S${s.indice}` : `${s.profundidad} cm`);
+const aProfundidad = (s: { indice: number; profundidad: number | null }) => (s.profundidad == null ? `en S${s.indice}` : `a ${s.profundidad} cm`);
 export type InformeSitio = {
   id: string;
   nombre: string;
@@ -279,7 +284,7 @@ export function sostenida(m: Mojado, serie: PuntoSerie[]): number | null {
   return d >= SUBIDA_SOSTENIDA[m.unidad] ? d : null;
 }
 
-function textoCurvas(c: ConteoCurvas | null): string | null {
+function textoCurvas(c: ConteoCurvas | null, sondas: ResumenSonda[]): string | null {
   if (!c?.total) return null;
   const NOMBRES = { estandar: "estándar", provisional: "provisional", extrapolada: "extrapolada", sinCurva: "sin curva", calibrada: "calibrada en el sitio" };
   const textos = c.sondas.map((s) => {
@@ -292,8 +297,8 @@ function textoCurvas(c: ConteoCurvas | null): string | null {
       return `${NOMBRES[k]} (${pct < 1 ? "menos de 1" : num(Math.min(pct, 99), 0)}\u00a0%)`;
     }).join(", ");
   });
-  if (textos.every((t) => t === textos[0])) return `Las tres sondas: ${textos[0]}`;
-  return textos.map((t, i) => `S${i + 1}: ${t}`).join("; ");
+  if (textos.every((t) => t === textos[0])) return textos[0]!;
+  return textos.map((t, i) => `${aProfundidad(sondas[i]!)}, ${t}`).join("; ");
 }
 
 function informeSitio(s: SitioSuelo, c: Crudo, dias: number, horas: number): InformeSitio {
@@ -303,14 +308,11 @@ function informeSitio(s: SitioSuelo, c: Crudo, dias: number, horas: number): Inf
   const extremos = agrupar(s.serie, unidad, dias === 1 ? 3 : 24, c.periodo.desde);
   const sondas = ([1, 2, 3] as const).map((i): ResumenSonda => {
     const de = (l: Tramo[]) => valores(l, (x) => x.v[i - 1]);
-    const v = de(tramos);
     const e = de(extremos);
     return {
       indice: i,
       profundidad: s.electrodos.find((x) => x.index === i)?.depth ?? null,
       media: promedio(valores(s.serie, (x) => x[`e${i}_${unidad}`])),
-      min: v.length ? Math.min(...v) : null,
-      max: v.length ? Math.max(...v) : null,
       cambio: e.length > 1 ? e.at(-1)! - e[0]! : null,
     };
   });
@@ -355,7 +357,7 @@ function informeSitio(s: SitioSuelo, c: Crudo, dias: number, horas: number): Inf
       return puntos == null ? [] : [{ t: Date.parse(m.t), sonda: m.electrodo, puntos }];
     }),
     cobertura: Math.min(horas, d.reduce((a, x) => a + (x.horas_datos ?? 0), 0)),
-    curvas: textoCurvas(s.curvas),
+    curvas: textoCurvas(s.curvas, sondas),
   };
 }
 
@@ -401,9 +403,9 @@ const horasCon = (dias: Dia[], familia: "B01" | "C01") => dias.filter((x) => x.f
 
 export type Cifra = { valor: string; unidad: string; titulo: string; detalle: string };
 export type Frase = { titulo: string; texto: string };
-export type FilaAgua = { id: string; cuando: string; tipo: string; mm: string; detalle: string; cargo: string | null };
+/** Un riego, una lluvia o una anotación del cuaderno. */
 export type FilaManejo = { id: string; cuando: string; tipo: string; detalle: string; cargo: string | null };
-export type FilaEquipo = { equipo: string; horas: string; calculo: string };
+export type FilaEquipo = { equipo: string; horas: string; calculo: string | null };
 
 export type Informe = {
   periodo: Periodo;
@@ -414,12 +416,15 @@ export type Informe = {
   dias: number;
   cifras: Cifra[];
   frases: Frase[];
-  lote: { etiqueta: string; valor: string }[];
+  /** Ficha del lote: los datos cortos, al lado de la imagen, y los largos, a todo el ancho. */
+  lote: Renglon[];
+  loteDetalle: Renglon[];
   forma: FormaLote | null;
   marcas: { nombre: string; lat: number; lng: number; familia: FamiliaSitio }[];
-  sitios: FilaSitio[];
+  capas: FilaCapa[];
+  /** Marchitez y capacidad de campo de cada punto; null si ninguno las tiene. */
+  niveles: string | null;
   suelo: InformeSitio[];
-  agua: FilaAgua[];
   textoAgua: string;
   /** Milímetros brutos por día, para el gráfico. */
   aguaDias: { dia: string; riego: number; lluvia: number }[];
@@ -434,7 +439,30 @@ export type Informe = {
   revisaSubidas: boolean;
 };
 
-const nombreEquipos = (equipos: string[], sitio: string) => (equipos.length ? `${equipos.join(", ")} · ${sitio}` : sitio);
+const nombreEquipos = (equipos: string[], sitio: string) => (equipos.length ? `${sitio} (${equipos.join(", ")})` : sitio);
+
+const nombreActividad = (a: ActividadDelLote) => [a.crop_name ?? NOMBRE_ACTIVIDAD[a.activity_type], a.variety].filter(Boolean).join(" ");
+
+/** Lo cargado en el lote desde que empezó la campaña hasta el cierre del informe. */
+function textoCampana(c: Crudo, desde: string): string {
+  const dentro = (f: string) => f >= desde && f <= c.periodo.hasta;
+  const agua = c.agua.filter((e) => !e.voided_at && dentro(diaDe(e.started_at)));
+  const cuaderno = c.cuaderno.filter((e) => !e.voided_at && dentro(e.occurred_on));
+  const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+  const deAgua = (["riego", "lluvia"] as const).flatMap((k) => {
+    const n = agua.filter((e) => e.kind === k).length;
+    return n ? [`${cuantos(n, k, `${k}s`)} (${num(totalMm(agua, k).mm, 0)} mm)`] : [];
+  });
+  const cosechas = cuaderno.filter((e) => e.kind === "cosecha");
+  const kg = cosechas.reduce((a, e) => a + (kgCosecha(e.data) ?? 0), 0);
+  const deCuaderno = ([["aplicacion", "aplicación", "aplicaciones"], ["fertilizacion", "fertilización", "fertilizaciones"], ["labor", "labor", "labores"]] as const)
+    .flatMap(([k, uno, varios]) => {
+      const n = cuaderno.filter((e) => e.kind === k).length;
+      return n ? [cuantos(n, uno, varios)] : [];
+    });
+  const l = [...deAgua, ...deCuaderno, ...(cosechas.length ? [`${cuantos(cosechas.length, "cosecha", "cosechas")}${kg ? ` (${num(kg, 0)} kg)` : ""}`] : [])];
+  return `${nombreCampana(desde)}, desde el ${dmy(desde)}: ${l.length ? enLista(l) : "sin riegos, lluvias ni manejo cargados"}`;
+}
 
 export function armarInforme(c: Crudo): Informe {
   const { periodo: p } = c;
@@ -469,17 +497,25 @@ export function armarInforme(c: Crudo): Informe {
   const antes = (v: number | null, d: number) =>
     comparable ? `${ANTERIOR[p.tipo]}: ${num(v, d)}` : aireCompleto ? (enCurso ? "hasta ahora" : "sin período anterior para comparar") : r.dias ? `con ${num(cobAire, 0)} de ${num(horas, 0)} h de datos` : "sin datos de aire";
   const conFrio = (r.frio ?? 0) > (r.calor ?? 0);
+  // El agua del lote primero; el clima completa hasta cuatro.
+  const conAgua = suelo.filter((s) => s.aguaUtil);
   const cifras: Cifra[] = [
+    ...(conAgua.length
+      ? [{
+          valor: num(promedio(conAgua.map((s) => s.aguaUtil!.media)), 0), unidad: "%", titulo: "Agua útil media",
+          detalle: c.lote.umbral == null ? "sin umbral" : `umbral del lote: ${num(c.lote.umbral, 0)} %`,
+        }]
+      : []),
+    {
+      valor: num(mmTotal, 0), unidad: "mm", titulo: "Riego y lluvia cargados",
+      detalle: eventos.length ? `riego ${num(riego.mm, 0)}, lluvia ${num(lluvia.mm, 0)}` : "nada cargado",
+    },
     { valor: num(mediaAire(diasAire)), unidad: "°C", titulo: "Temperatura media", detalle: antes(mediaAire(previos), 1) },
     conFrio
       ? { valor: num(r.frio, 0), unidad: "h", titulo: "Horas de frío (hasta 7,2 °C)", detalle: antes(rp.frio, 0) }
       : { valor: num(r.calor, 0), unidad: "h", titulo: "Horas a 30 °C o más", detalle: antes(rp.calor, 0) },
     { valor: num(r.gdd, 0), unidad: "°C día", titulo: "Grados-día (base 10)", detalle: antes(rp.gdd, 0) },
-    {
-      valor: num(mmTotal, 0), unidad: "mm", titulo: "Riego y lluvia cargados",
-      detalle: eventos.length ? `riego ${num(riego.mm, 0)}, lluvia ${num(lluvia.mm, 0)}` : "nada cargado",
-    },
-  ];
+  ].slice(0, 4);
 
   // ---- frases, por prioridad (sección 4 de la propuesta); la última, lo que falta
   const frases: Frase[] = [];
@@ -512,7 +548,7 @@ export function armarInforme(c: Crudo): Informe {
     }
     const mueve = con.filter((x) => Math.abs(x.cambio!) >= CAMBIO_MINIMO);
     const verbo = mueve.every((x) => x.cambio! > 0) ? "subió" : mueve.every((x) => x.cambio! < 0) ? "bajó" : "cambió";
-    const donde = mueve.map((x) => `${conSigno(x.cambio)} ${x.profundidad == null ? `en S${x.indice}` : `a ${x.profundidad} cm`}`);
+    const donde = mueve.map((x) => `${conSigno(x.cambio)} ${aProfundidad(x)}`);
     frases.push({ titulo: `Suelo, ${s.nombre}`, texto: `la humedad ${verbo} entre el comienzo y el final: ${enLista(donde)} (puntos de %).` });
   }
   if (quietos.length) frases.push({ titulo: `Suelo, ${enLista(quietos)}`, texto: `la humedad cambió menos de ${CAMBIO_MINIMO} punto en todas las profundidades.` });
@@ -534,19 +570,31 @@ export function armarInforme(c: Crudo): Informe {
   const redibujado = c.formas.filter((f) => f.valid_from > p.desde && f.valid_from <= p.hasta && c.formas.some((g) => g.valid_from < f.valid_from));
   // El último día de una actividad está incluido; en las demás vigencias, no.
   const acts = c.actividades.filter((a) => toca(p, a.start_date, a.end_date ? sumarDias(a.end_date, 1) : null));
-  const cultivos = acts.map((a) => `${[a.crop_name ?? NOMBRE_ACTIVIDAD[a.activity_type], a.variety].filter(Boolean).join(" ")}${a.planted_year ? `, plantado en ${a.planted_year}` : ""}`);
-  const marco = acts.filter((a) => a.row_spacing_m && a.plant_spacing_m)
-    .map((a) => `${num(a.row_spacing_m, a.row_spacing_m! % 1 ? 1 : 0)} × ${num(a.plant_spacing_m, a.plant_spacing_m! % 1 ? 1 : 0)} m (${num(10000 / (a.row_spacing_m! * a.plant_spacing_m!), 0)} plantas/ha)`);
+  const cultivos = acts.map((a) => nombreActividad(a));
+  const plantacion = acts.filter((a) => a.planted_year).map((a) => {
+    const n = Number(p.hasta.slice(0, 4)) - a.planted_year!;
+    return `${a.planted_year}${n > 0 ? ` (${n} ${n === 1 ? "año" : "años"})` : ""}`;
+  });
+  const conMarco = acts.filter((a) => a.row_spacing_m && a.plant_spacing_m);
+  const marco = conMarco.map((a) => `${num(a.row_spacing_m, a.row_spacing_m! % 1 ? 1 : 0)} × ${num(a.plant_spacing_m, a.plant_spacing_m! % 1 ? 1 : 0)} m`);
+  const densidad = conMarco.map((a) => 10000 / (a.row_spacing_m! * a.plant_spacing_m!));
+  // Con dos cultivos no se sabe cuánto ocupa cada uno: no se estima el total.
+  const plantas = densidad.map((x) => `${num(x, 0)} por ha`).join("; ") + (acts.length === 1 && densidad.length && forma?.area_ha ? `; unas ${num(densidad[0]! * forma.area_ha, 0)} en el lote, según el marco` : "");
   const entre = acts.filter((a) => a.inter_row_cover).map((a) => NOMBRE_CUBIERTA[a.inter_row_cover!]);
   const sistema = c.sistemas.filter((s) => toca(p, s.valid_from, s.valid_to)).sort((a, b) => (b.valid_from ?? "").localeCompare(a.valid_from ?? ""))[0];
   const fen = c.lote.fenologia && c.lote.fenologia.fecha <= p.hasta ? c.lote.fenologia : null;
-  const lote = [
+  // El estado de la ficha del lote no tiene fecha: solo vale para un informe reciente.
+  const deFicha = p.hasta >= sumarDias(hoy, -DIAS_ESTADO_FICHA) ? acts.find((a) => !a.end_date && a.phenological_stage)?.phenological_stage : null;
+  const estado = fen ? `${fen.texto} (observado el ${dmy(fen.fecha)})` : deFicha ? `${deFicha} (según la ficha del lote, sin fecha)` : null;
+  const antesHubo = c.actividades.filter((a) => a.end_date && a.end_date < p.desde).sort((a, b) => b.end_date!.localeCompare(a.end_date!)).slice(0, 3)
+    .map((a) => `${nombreActividad(a)} (${[...new Set([a.start_date?.slice(0, 4), a.end_date!.slice(0, 4)])].filter(Boolean).join(" a ")})`);
+  const lote: Renglon[] = [
     { etiqueta: "Cultivo", valor: cultivos.join("; ") || "Sin cargar" },
-    ...(fen ? [{ etiqueta: "Estado", valor: `${fen.texto} (${dmy(fen.fecha)})` }] : []),
-    ...(marco.length ? [{ etiqueta: "Marco", valor: marco.join("; ") }] : []),
+    ...(plantacion.length ? [{ etiqueta: "Plantación", valor: plantacion.join("; ") }] : []),
+    ...(estado ? [{ etiqueta: "Estado", valor: estado }] : []),
+    ...(marco.length ? [{ etiqueta: "Marco", valor: marco.join("; ") }, { etiqueta: "Plantas", valor: plantas }] : []),
     { etiqueta: "Superficie", valor: `${textoHa(forma?.area_ha)}${redibujado.length ? `, redibujado el ${dmy(redibujado[0]!.valid_from)}` : ""}` },
     ...(entre.length ? [{ etiqueta: "Entre hileras", valor: entre.join("; ") }] : []),
-    { etiqueta: "Riego", valor: sistema ? textoSistema(sistema) : "Sin sistema cargado" },
     {
       etiqueta: "Cubierta",
       valor: cubierta.length
@@ -555,14 +603,17 @@ export function armarInforme(c: Crudo): Informe {
     },
   ];
   const copa = textoCopa(c.copa, p.hasta);
-  if (copa) lote.push({ etiqueta: "Copa", valor: copa });
-  if (c.lote.umbral != null) lote.push({ etiqueta: "Umbral", valor: `${num(c.lote.umbral, 0)}\u00a0% de agua útil` });
+  const loteDetalle: Renglon[] = [{ etiqueta: "Riego", valor: sistema ? textoSistema(sistema) : "Sin sistema cargado" }];
+  if (copa) loteDetalle.push({ etiqueta: "Copa", valor: copa });
+  if (antesHubo.length) loteDetalle.push({ etiqueta: "Antes", valor: antesHubo.join("; ") });
+  if (c.lugar && p.tipo !== "campana") loteDetalle.push({ etiqueta: "Campaña", valor: textoCampana(c, inicioCampana(p.hasta, c.lugar.season_start_month)) });
+  if (c.lote.umbral != null) loteDetalle.push({ etiqueta: "Umbral", valor: `${num(c.lote.umbral, 0)}\u00a0% de agua útil` });
   const marcas = [...c.suelo.map((s) => ({ ...s, tipo: "B01" })), ...c.otrosSitios]
     .flatMap((s) => (s.lat != null && s.lng != null ? [{ nombre: s.nombre, lat: s.lat, lng: s.lng, familia: familiaDe(s.tipo) }] : []));
-  const sitios: FilaSitio[] = [
-    ...c.suelo.map((s) => filaSitio(s, c.pozos)),
-    ...c.otrosSitios.map((s) => ({ nombre: s.nombre, equipo: s.equipo ?? "Sin equipo", sondas: "—", suelo: "—", niveles: "—" })),
-  ];
+  const niveles = c.suelo.flatMap((s) => {
+    const t = textoNiveles(s.electrodos);
+    return t ? [`${s.nombre}, ${t}`] : [];
+  });
   const aguaDias = new Map<string, { dia: string; riego: number; lluvia: number }>();
   for (const e of eventos) {
     if (e.gross_mm == null) continue;
@@ -573,9 +624,9 @@ export function armarInforme(c: Crudo): Informe {
   }
 
   // ---- subidas sin registro
-  const subidas = suelo.flatMap((s) => s.subidas.map((x) => `${s.nombre}, S${x.sonda}, ${diaTabla(diaDe(x.t))} a las ${horaDe(x.t)}`));
+  const subidas = suelo.flatMap((s) => s.subidas.map((x) => `${s.nombre}, ${aProfundidad(s.sondas[x.sonda - 1]!)}, ${diaTabla(diaDe(x.t))} a las ${horaDe(x.t)}`));
   const revisar = subidas.length
-    ? `la humedad subió y se mantuvo sin un riego ni una lluvia cargados (${subidas.slice(0, 6).join("; ")}${subidas.length > 6 ? `; y ${subidas.length - 6} más` : ""}). Si se regó o llovió, falta cargarlo; si no, conviene revisar la sonda.`
+    ? `la humedad subió y se mantuvo sin un riego ni una lluvia cargados (${subidas.slice(0, 6).join("; ")}${subidas.length > 6 ? `; y ${subidas.length - 6} más` : ""}). Si se regó o llovió, falta cargarlo; si no, conviene revisar la medición.`
     : null;
 
   const total = cl && aire.length ? agruparAire(aire.map((x) => ({ ...x, dia: "2000-01-01" })), true)[0]! : null;
@@ -588,37 +639,39 @@ export function armarInforme(c: Crudo): Informe {
     cifras,
     frases: resumen,
     lote,
+    loteDetalle,
     forma,
     marcas,
-    sitios,
+    capas: filasSuelo(c.pozos),
+    niveles: niveles.join("; ") || null,
     suelo,
-    agua: eventos.map((e) => ({
-      id: e.id,
-      cuando: `${diaTabla(diaDe(e.started_at))}${e.kind === "riego" ? `, ${horaDe(e.started_at)}` : ""}`,
-      tipo: e.kind === "riego" ? "Riego" : "Lluvia",
-      mm: e.gross_mm == null ? "sin cantidad" : `${num(e.gross_mm)} mm`,
-      detalle: [
-        textoDuracion(e.duration_min),
-        e.unit_name,
-        (e.group_plots ?? 1) > 1 ? `carga repartida en ${e.group_plots} lotes` : null,
-        e.notes,
-      ].filter(Boolean).join(" · "),
-      cargo: e.created_by_name,
-    })),
     textoAgua: [mmTotal == null ? null : `${num(mmTotal)} mm brutos`, sinMm ? `${sinMm} sin cantidad` : null].filter(Boolean).join(", "),
     aguaDias: [...aguaDias.values()],
     revisar,
     climaDe: cl && aire.length
-      ? `Medido en ${cl.nombre}${cl.equipos.length ? ` (${cl.equipos.join(", ")})` : ""}, ${cl.metros == null ? "en el lote" : `a unos ${cl.metros < 1000 ? `${num(Math.round(cl.metros / 10) * 10, 0)} m` : `${num(cl.metros / 1000)} km`} del centro del lote, en el mismo campo`}.`
+      ? `Medido en ${cl.nombre}, ${cl.metros == null ? "en el lote" : `a unos ${cl.metros < 1000 ? `${num(Math.round(cl.metros / 10) * 10, 0)} m` : `${num(cl.metros / 1000)} km`} del centro del lote, en el mismo campo`}.`
       : null,
     sinClima: aire.length ? null : heredaClima(c.cubiertas, p) ? "Sin datos de aire del campo en el período." : "El lote estuvo bajo cubierta y no tiene un C01 adentro: el clima de afuera no lo representa.",
     aire: agruparAire(aire, dias > 31),
     aireGrafico: agruparAire(aire, false),
     totalAire: total,
-    manejo: c.cuaderno
-      .filter((e) => !e.voided_at && enPeriodo(e.occurred_on))
-      .sort((a, b) => `${a.occurred_on}${a.occurred_time ?? ""}`.localeCompare(`${b.occurred_on}${b.occurred_time ?? ""}`))
-      .map((e) => ({
+    manejo: [
+      ...eventos.map((e) => ({
+        orden: `${diaDe(e.started_at)}${e.kind === "riego" ? horaDe(e.started_at) : ""}`,
+        id: e.id,
+        cuando: `${diaTabla(diaDe(e.started_at))}${e.kind === "riego" ? `, ${horaDe(e.started_at)}` : ""}`,
+        tipo: e.kind === "riego" ? "Riego" : "Lluvia",
+        detalle: [
+          e.gross_mm == null ? "sin cantidad" : `${num(e.gross_mm)} mm`,
+          textoDuracion(e.duration_min),
+          e.unit_name,
+          (e.group_plots ?? 1) > 1 ? `carga repartida en ${e.group_plots} lotes` : null,
+          e.notes,
+        ].filter(Boolean).join(" · "),
+        cargo: e.created_by_name,
+      })),
+      ...c.cuaderno.filter((e) => !e.voided_at && enPeriodo(e.occurred_on)).map((e) => ({
+        orden: `${e.occurred_on}${e.occurred_time?.slice(0, 5) ?? ""}`,
         id: e.id,
         cuando: `${diaTabla(e.occurred_on)}${e.occurred_time ? `, ${e.occurred_time.slice(0, 5)}` : ""}`,
         tipo: NOMBRE_TIPO_CUADERNO[e.kind],
@@ -628,12 +681,13 @@ export function armarInforme(c: Crudo): Informe {
         ].filter(Boolean).join(". "),
         cargo: e.created_by_name,
       })),
+    ].sort((a, b) => a.orden.localeCompare(b.orden)).map(({ orden: _, ...x }) => x),
     equipos: [
       ...suelo.map((s) => ({
         equipo: nombreEquipos(s.equipos, s.nombre), horas: `${num(s.cobertura, 0)} de ${num(horas, 0)}`,
-        calculo: s.unidad === "mv" ? "Sin curva: se muestran los mV" : (s.curvas ?? "—"),
+        calculo: s.unidad === "mv" ? "sin curva: se muestran los mV" : s.curvas && `curva ${s.curvas}`,
       })),
-      ...(cl && aire.length ? [{ equipo: nombreEquipos(cl.equipos, cl.nombre), horas: `${num(cobAire, 0)} de ${num(horas, 0)}`, calculo: "Medición directa" }] : []),
+      ...(cl && aire.length ? [{ equipo: nombreEquipos(cl.equipos, cl.nombre), horas: `${num(cobAire, 0)} de ${num(horas, 0)}`, calculo: null }] : []),
     ],
     revisaSubidas: dias <= MAX_DIAS_POR_HORA,
   };

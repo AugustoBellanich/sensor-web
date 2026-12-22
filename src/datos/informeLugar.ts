@@ -5,15 +5,14 @@ import { NOMBRE_ACTIVIDAD, NOMBRE_METODO, textoHa } from "./campos";
 import type { MedicionCopa } from "./copa";
 import { dmy, enLista, num } from "./informe";
 import { MESES } from "./lotes";
-import type { SueloDeLote } from "./suelo";
+import type { Capa, SueloDeLote } from "./suelo";
 
 export type Renglon = { etiqueta: string; valor: string };
-export type Lugar = Pick<DetalleCampo, "name" | "description" | "province" | "department" | "area_ha" | "boundary" | "plots" | "sites" | "season_start_month">;
+export type Lugar = Pick<DetalleCampo, "name" | "description" | "province" | "department" | "area_ha" | "boundary" | "plots" | "season_start_month">;
 
 export type FamiliaSitio = "suelo" | "clima" | "receptor" | "otro";
 /** Los colores de familia de docs/estilo.md. */
 export const COLOR_SITIO: Record<FamiliaSitio, string> = { suelo: "#0284c7", clima: "#ea580c", receptor: "#7c3aed", otro: "#64748b" };
-export const NOMBRE_SITIO: Record<FamiliaSitio, string> = { suelo: "Suelo (B01)", clima: "Clima (C01)", receptor: "Receptor (N01)", otro: "Otro sitio" };
 export const familiaDe = (tipo: string | null | undefined): FamiliaSitio =>
   ({ B01: "suelo", C01: "clima", N01: "receptor" } as Record<string, FamiliaSitio>)[tipo?.toUpperCase() ?? ""] ?? "otro";
 
@@ -36,9 +35,6 @@ export function fichaCampo(l: Lugar): Renglon[] {
   const lista = orden.slice(0, MAX_CULTIVOS).map(([n, k]) => (k > 1 ? `${n} (${k} lotes)` : n));
   const mas = orden.length - lista.length;
   const enLotes = l.plots.reduce((s, p) => s + (p.area_ha ?? 0), 0);
-  const equipos = new Map<string, number>();
-  for (const s of l.sites) if (s.device) equipos.set(s.device.type.toUpperCase(), (equipos.get(s.device.type.toUpperCase()) ?? 0) + 1);
-  const QUE: Record<string, string> = { B01: "de suelo", C01: "de clima", N01: "receptor" };
   const cierre = MESES[(l.season_start_month + 10) % 12]!;
   return [
     { etiqueta: "Nombre", valor: l.name },
@@ -52,7 +48,6 @@ export function fichaCampo(l: Lugar): Renglon[] {
         ? `${mas ? `${lista.join(", ")} y ${mas} más` : enLista(lista)}.${sinCultivo ? ` ${sinCultivo}\u00a0${sinCultivo === 1 ? "lote" : "lotes"} sin cultivo cargado.` : ""}`
         : "Sin cargar",
     },
-    { etiqueta: "Equipos", valor: [...equipos].sort().map(([t, k]) => `${k}\u00a0${t}${QUE[t] ? ` (${QUE[t]})` : ""}`).join(", ") || "Ninguno instalado" },
     { etiqueta: "Campaña", valor: `De ${MESES[l.season_start_month - 1]} a ${cierre}` },
   ];
 }
@@ -79,21 +74,31 @@ export function textoCopa(mediciones: MedicionCopa[], hasta: string): string | n
   return t.length ? `${enLista(t as string[])} (${m.method === "estimado" ? "estimada" : "medida"} el ${dmy(m.measured_on)})` : null;
 }
 
-export type FilaSitio = { nombre: string; equipo: string; sondas: string; suelo: string; niveles: string };
+export type FilaCapa = { punto: string; capa: string; textura: string; densidad: string; otros: string };
 
-/** Profundidades, textura y niveles de un sitio con sondas. */
-export function filaSitio(s: { id: string; nombre: string; equipos: string[]; electrodos: Electrodo[] }, pozos: SueloDeLote): FilaSitio {
-  const prof = s.electrodos.map((e) => e.depth).filter((d): d is number => d != null);
-  const capas = pozos.find((x) => x.site_id === s.id)?.description?.layers ?? [];
-  const conTextura = capas.filter((c) => c.texture_class);
-  const niveles = s.electrodos.filter((e) => e.pmp?.hv != null && e.cc?.hv != null);
-  const iguales = niveles.length === 3 && niveles.every((e) => e.pmp!.hv === niveles[0]!.pmp!.hv && e.cc!.hv === niveles[0]!.cc!.hv);
-  const par = (e: Electrodo) => `${num(e.pmp!.hv)} y ${num(e.cc!.hv)} %`;
-  return {
-    nombre: s.nombre,
-    equipo: s.equipos.join(", ") || "—",
-    sondas: prof.length ? `${enLista(prof.map((d) => num(d, 0)))} cm` : "Sin cargar",
-    suelo: conTextura.map((c) => `${c.texture_class} (${num(c.top_cm, 0)}–${num(c.bottom_cm, 0)} cm)`).join("; ") || "Sin cargar",
-    niveles: !niveles.length ? "Sin cargar" : iguales ? par(niveles[0]!) : niveles.map((e) => `S${e.index}: ${par(e)}`).join("; "),
+/** El suelo descripto en cada punto del lote, capa por capa. */
+export function filasSuelo(pozos: SueloDeLote): FilaCapa[] {
+  const con = (v: number | null, d: number, antes: string, despues = "") => (v == null ? null : `${antes} ${num(v, d)}${despues}`);
+  const textura = (c: Capa) => {
+    const partes = [con(c.sand_pct, 0, "arena"), con(c.silt_pct, 0, "limo"), con(c.clay_pct, 0, "arcilla")].filter(Boolean).join(", ");
+    return [c.texture_class, partes && (c.texture_class ? `(${partes} %)` : `${partes} %`)].filter(Boolean).join(" ") || "Sin cargar";
   };
+  return pozos.flatMap((x) => (x.description?.layers ?? []).map((c) => ({
+    punto: x.name,
+    capa: `${num(c.top_cm, 0)} a ${num(c.bottom_cm, 0)} cm`,
+    textura: textura(c),
+    densidad: c.bulk_density == null ? "Sin cargar" : `${num(c.bulk_density, 2)} g/cm³`,
+    otros: [
+      con(c.organic_matter_pct, 1, "materia orgánica", " %"), con(c.ph, 1, "pH"), con(c.ec_ds_m, 1, "CE", " dS/m"), con(c.gravel_pct, 0, "gravas", " %"),
+    ].filter(Boolean).join("; "),
+  })));
+}
+
+/** "9,0 y 26,0 %" si las tres profundidades son iguales; si no, una por una. null si no hay niveles cargados. */
+export function textoNiveles(electrodos: Electrodo[]): string | null {
+  const con = electrodos.filter((e) => e.pmp?.hv != null && e.cc?.hv != null);
+  const par = (e: Electrodo) => `${num(e.pmp!.hv)} y ${num(e.cc!.hv)} %`;
+  if (!con.length) return null;
+  if (con.length === 3 && con.every((e) => par(e) === par(con[0]!))) return par(con[0]!);
+  return con.map((e) => `${par(e)} ${e.depth == null ? `en S${e.index}` : `a ${num(e.depth, 0)} cm`}`).join(", ");
 }

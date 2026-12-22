@@ -4,8 +4,8 @@
 import type { ReactNode } from "react";
 
 import { aislados, banda, trazo } from "@/datos/grafico";
-import { inicioMs, largo, MAX_DIAS_DETALLE, num, sumarDias, type Fechas, type GrupoAire, type Informe, type InformeSitio, type Tramo } from "@/datos/informe";
-import { cortes, eje, marcasDeTiempo, nombreSonda } from "@/datos/informeEjes";
+import { inicioMs, largo, MAX_DIAS_DETALLE, nombreSonda, num, sumarDias, type Fechas, type GrupoAire, type Informe, type InformeSitio, type Tramo } from "@/datos/informe";
+import { cortes, eje, marcasDeTiempo } from "@/datos/informeEjes";
 import type { PuntoSerie } from "@/datos/series";
 import { COLOR_SONDA } from "@/datos/sondas";
 

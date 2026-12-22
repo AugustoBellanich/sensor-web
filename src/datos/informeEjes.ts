@@ -42,4 +42,4 @@ export function cortes(p: Fechas): number[] {
   return lista.filter((f) => dias <= 14 || new Date(`${f}T00:00:00Z`).getUTCDay() === 1).map(inicioMs);
 }
 
-export const nombreSonda = (s: { indice: number; profundidad: number | null }) => `S${s.indice}${s.profundidad == null ? "" : ` · ${s.profundidad} cm`}`;
+

@@ -7,12 +7,12 @@ import { GraficoAgua, GraficoAguaUtil, GraficoClima, GraficoSuelo } from "@/comp
 import { MapaInforme } from "@/componentes/MapaInforme";
 import { fechaHora } from "@/datos/fechas";
 import {
-  agrupar, conSigno, horasPorPunto, MAX_DIAS_POR_HORA, num, VERSION_INFORME, type Crudo, type GrupoAire, type Informe,
+  agrupar, conSigno, horasPorPunto, MAX_DIAS_POR_HORA, nombreSonda, num, VERSION_INFORME, type Crudo, type GrupoAire, type Informe,
 } from "@/datos/informe";
-import { eje, nombreSonda } from "@/datos/informeEjes";
-import { COLOR_SITIO, familiaDe, fichaCampo, NOMBRE_SITIO, type FamiliaSitio } from "@/datos/informeLugar";
+import { eje } from "@/datos/informeEjes";
+import { fichaCampo } from "@/datos/informeLugar";
 import { desdeGeoJson, type Punto } from "@/datos/geo";
-import { CREDITO_IMAGEN } from "@/datos/mapaFijo";
+import { FONDO_FIJO } from "@/datos/mapaFijo";
 import { COLOR_SONDA } from "@/datos/sondas";
 
 const UNIDAD = { hv: "Humedad volumétrica (%)", hg: "Humedad gravimétrica (%)", mv: "Señal de la sonda (mV; más mV, más seco)" } as const;
@@ -27,6 +27,15 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
   const rango = (u: "hv" | "hg" | "mv") =>
     eje(i.suelo.filter((s) => s.unidad === u).flatMap((s) => [...s.tramos, ...fina(s.id, s.unidad)].flatMap((t) => t.v.filter((v): v is number => v != null))), u === "mv" ? 40 : 8);
   const conAgua = i.suelo.filter((s) => s.aguaUtil);
+  const conTemp = i.suelo.some((s) => s.temp);
+  // Si todos los puntos miden a las mismas profundidades, van en el encabezado; si no, en cada celda.
+  const comunes = [0, 1, 2].every((k) => new Set(i.suelo.map((s) => s.sondas[k]!.profundidad)).size === 1);
+  // Con el mismo número que en la imagen.
+  const punto = (nombre: string) => {
+    const k = i.marcas.findIndex((m) => m.nombre === nombre);
+    return k < 0 ? nombre : `${k + 1}. ${nombre}`;
+  };
+  const conOtros = i.capas.some((x) => x.otros);
   const unidades = [...new Set(i.suelo.map((s) => s.unidad))];
   const cultivo = crudo.lote.cultivo ?? null;
   const mapas = useMemo(() => encuadres(crudo, i), [crudo, i]);
@@ -65,11 +74,11 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
             <div className="dos">
               {mapas.campo.length ? (
                 <div>
-                  <MapaInforme ancho={300} alto={256} encuadre={mapas.campo} perimetro={lugar.boundary} lotes={mapas.lotes} lote={i.forma?.boundary} nombre={crudo.lote.nombre}
-                    marcas={mapas.sitios} etiqueta={`Imagen satelital de ${lugar.name} con sus lotes`} />
+                  <MapaInforme fondo="relieve" ancho={300} alto={240} encuadre={mapas.campo} perimetro={lugar.boundary} lotes={mapas.lotes} lote={i.forma?.boundary} nombre={crudo.lote.nombre}
+                    etiqueta={`Mapa de relieve de ${lugar.name} con el lote ${crudo.lote.nombre} marcado`} />
                   <p className="leyenda">
-                    {i.forma ? <span><i className="lote" />{crudo.lote.nombre}{i.sitios.length ? " (sitios, abajo)" : ""}</span> : null}
-                    {mapas.familias.map((f) => <span key={f}><i style={{ background: COLOR_SITIO[f] }} />{NOMBRE_SITIO[f]}</span>)}
+                    {i.forma ? <span><i />{`Lote ${crudo.lote.nombre}`}</span> : null}
+                    <span>Relieve: {FONDO_FIJO.relieve.credito}.</span>
                   </p>
                 </div>
               ) : <p className="nada">Sin perímetro ni lotes dibujados.</p>}
@@ -82,24 +91,33 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
           <div className="dos">
             {mapas.lote.length ? (
               <div>
-                <MapaInforme ancho={300} alto={232} encuadre={mapas.lote} minimoM={170} lote={i.forma?.boundary} marcas={i.marcas.map((m, k) => ({ ...m, texto: String(k + 1) }))}
-                  etiqueta={`Imagen satelital del lote ${crudo.lote.nombre} con sus sitios`} />
-                <p className="leyenda">Imágenes de referencia, no del período: {CREDITO_IMAGEN}.</p>
+                <MapaInforme fondo="imagen" ancho={300} alto={256} encuadre={mapas.lote} minimoM={170} lote={i.forma?.boundary} marcas={i.marcas.map((m, k) => ({ ...m, texto: String(k + 1) }))}
+                  etiqueta={`Imagen satelital del lote ${crudo.lote.nombre} con los puntos donde se mide`} />
+                <p className="leyenda">
+                  {i.marcas.length ? `Se mide en: ${i.marcas.map((m) => punto(m.nombre)).join("; ")}. ` : ""}Imagen de referencia, no del período: {FONDO_FIJO.imagen.credito}.
+                </p>
               </div>
             ) : <p className="nada">Sin forma dibujada.</p>}
             <Ficha filas={i.lote} />
           </div>
-          {i.sitios.length ? (
-            <table className={i.sitios.length <= 6 ? "sitios junta" : "sitios"}>
-              <thead><tr><th>Sitio</th><th>Equipo</th><th>Sondas a</th><th>Suelo</th><th>Marchitez y capacidad de campo</th></tr></thead>
+          <Ficha filas={i.loteDetalle} />
+          <p className="rotulo suelo"><b>Suelo del lote</b></p>
+          {i.capas.length ? (
+            <table className={i.capas.length <= 8 ? "junta" : ""}>
+              <thead><tr><th>Punto</th><th>Profundidad</th><th>Textura</th><th>Densidad aparente</th>{conOtros ? <th>Otros análisis</th> : null}</tr></thead>
               <tbody>
-                {i.sitios.map((x) => {
-                  const k = i.marcas.findIndex((m) => m.nombre === x.nombre);
-                  return <tr key={x.nombre}><td className="fijo">{k < 0 ? "" : `${k + 1}. `}{x.nombre}</td><td className="fijo">{x.equipo}</td><td>{x.sondas}</td><td>{x.suelo}</td><td>{x.niveles}</td></tr>;
-                })}
+                {i.capas.map((x, k) => (
+                  <tr key={k}>
+                    <td className="fijo">{i.capas[k - 1]?.punto === x.punto ? "" : punto(x.punto)}</td><td className="fijo">{x.capa}</td><td>{x.textura}</td><td className="fijo">{x.densidad}</td>
+                    {conOtros ? <td>{x.otros}</td> : null}
+                  </tr>
+                ))}
               </tbody>
             </table>
-          ) : <p className="nada sitios">Sin sitios con equipos en el lote.</p>}
+          ) : null}
+          <p className="cuerpo pie">
+            {i.capas.length ? "" : "Sin descripción del suelo cargada. "}Marchitez y capacidad de campo: {i.niveles ? `${i.niveles} de humedad` : "sin cargar"}.
+          </p>
         </Seccion>
 
         <Seccion n={++n} titulo="Resumen del período" sub={i.textoPeriodo}>
@@ -121,7 +139,27 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
           </div>
         </Seccion>
 
-        <Seccion n={++n} titulo="Suelo" sub={i.suelo.length ? `${i.suelo.length} ${i.suelo.length === 1 ? "sitio" : "sitios"} del lote` : ""}>
+        <Seccion n={++n} titulo="Riegos, lluvias y manejo" sub={i.textoAgua}>
+          {i.aguaDias.length && i.dias > 1 ? (
+            <figure>
+              <figcaption className="rotulo"><b>Milímetros brutos por día</b></figcaption>
+              <GraficoAgua dias={i.aguaDias} periodo={i.periodo} />
+            </figure>
+          ) : null}
+          {i.manejo.length ? (
+            <table>
+              <thead><tr><th>Fecha</th><th>Registro</th><th>Detalle</th>{conAutor ? <th>Cargó</th> : null}</tr></thead>
+              <tbody>
+                {i.manejo.map((m) => (
+                  <tr key={m.id}><td className="fijo">{m.cuando}</td><td>{m.tipo}</td><td>{m.detalle}</td>{conAutor ? <td>{m.cargo ?? "—"}</td> : null}</tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="nada">Sin riegos, lluvias, aplicaciones ni labores cargados en el período.</p>}
+          {i.revisar ? <div className="nota"><b>A revisar:</b> {i.revisar}</div> : null}
+        </Seccion>
+
+        <Seccion n={++n} titulo="Agua en el suelo" sub={i.suelo.length ? `${i.suelo.length} ${i.suelo.length === 1 ? "punto" : "puntos"} del lote` : ""}>
           {!i.suelo.length ? <p className="nada">Sin datos de suelo en el período.</p> : (
             <>
               <p className="cuerpo">
@@ -129,7 +167,7 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
               </p>
               {i.suelo.map((s) => (
                 <figure key={s.id}>
-                  <figcaption className="rotulo"><b>{s.nombre}</b>{s.equipos.length ? ` · ${s.equipos.join(", ")}` : ""}</figcaption>
+                  <figcaption className="rotulo"><b>{punto(s.nombre)}</b></figcaption>
                   <GraficoSuelo sitio={s} fina={fina(s.id, s.unidad)} periodo={i.periodo} rango={rango(s.unidad)} horas={horas} />
                   {s.aguaUtil && i.dias > 1 ? (
                     <>
@@ -139,61 +177,44 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
                   ) : null}
                 </figure>
               ))}
-              <table className={i.suelo.length <= 4 ? "junta" : ""}>
-                <thead><tr><th>Sitio</th><th>Sonda</th><th className="r">Media</th><th className="r">Mínima</th><th className="r">Máxima</th><th className="r">Cambio</th></tr></thead>
+              <table className={i.suelo.length <= 8 ? "junta" : ""}>
+                <thead>
+                  <tr>
+                    <th>Punto</th>
+                    {[0, 1, 2].map((k) => (
+                      <th key={k} className="r"><span className="punto" style={{ background: COLOR_SONDA[k] }} />{comunes ? nombreSonda(i.suelo[0]!.sondas[k]!) : `Profundidad ${k + 1}`}</th>
+                    ))}
+                    {conAgua.length ? <><th className="r">Agua útil</th><th className="r">Días bajo el umbral</th></> : null}
+                    {conTemp ? <th className="r">Temp. del suelo</th> : null}
+                  </tr>
+                </thead>
                 <tbody>
-                  {i.suelo.flatMap((s) => s.sondas.map((x) => (
-                    <tr key={`${s.id}${x.indice}`}>
-                      <td>{x.indice === 1 ? s.nombre : ""}</td>
-                      <td><span className="punto" style={{ background: COLOR_SONDA[x.indice - 1] }} />{nombreSonda(x)}</td>
-                      {[num(x.media, s.unidad === "mv" ? 0 : 1), num(x.min, s.unidad === "mv" ? 0 : 1), num(x.max, s.unidad === "mv" ? 0 : 1), conSigno(x.cambio, s.unidad === "mv" ? 0 : 1)]
-                        .map((v, k) => <td key={k} className="r">{v}</td>)}
-                    </tr>
-                  )))}
+                  {i.suelo.map((s) => {
+                    const d = s.unidad === "mv" ? 0 : 1;
+                    const a = s.aguaUtil;
+                    return (
+                      <tr key={s.id}>
+                        <td>{punto(s.nombre)}</td>
+                        {s.sondas.map((x) => (
+                          <td key={x.indice} className="r">
+                            {num(x.media, d)}{x.media != null && s.unidad === "mv" ? " mV" : ""}{x.cambio == null ? "" : ` (${conSigno(x.cambio, d)})`}{comunes || x.profundidad == null ? "" : ` a ${x.profundidad} cm`}
+                          </td>
+                        ))}
+                        {conAgua.length ? (
+                          <>
+                            <td className="r">{a ? `${num(a.media, 0)} %${a.capas < 3 ? ` (${a.capas} de 3 profundidades)` : ""}` : "—"}</td>
+                            <td className="r">{a?.bajoUmbral == null ? "—" : `${a.bajoUmbral} de ${a.dias}`}</td>
+                          </>
+                        ) : null}
+                        {conTemp ? <td className="r">{s.temp ? `${num(s.temp.media)} °C` : "—"}</td> : null}
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-              {conAgua.length ? (
-                <table>
-                  <thead><tr><th>Agua útil</th><th className="r">Media</th><th className="r">Día más bajo</th><th className="r">Días bajo el umbral{crudo.lote.umbral == null ? "" : ` (${num(crudo.lote.umbral, 0)} %)`}</th></tr></thead>
-                  <tbody>
-                    {conAgua.map((s) => (
-                      <tr key={s.id}>
-                        <td>{s.nombre}{s.aguaUtil!.capas < 3 ? ` (${s.aguaUtil!.capas} de 3 profundidades)` : ""}</td>
-                        <td className="r">{num(s.aguaUtil!.media, 0)} %</td>
-                        <td className="r">{num(s.aguaUtil!.min, 0)} %</td>
-                        <td className="r">{s.aguaUtil!.bajoUmbral == null ? "—" : `${s.aguaUtil!.bajoUmbral} de ${s.aguaUtil!.dias}`}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              ) : null}
-              {conFina || i.suelo.some((s) => s.temp) ? (
-                <p className="cuerpo pie">
-                  {conFina ? "Mínima y máxima: de la línea gruesa; la fina puede pasarlas. " : ""}{i.suelo.some((s) => s.temp) ? <>Temperatura del suelo: {i.suelo.filter((s) => s.temp).map((s) => `${s.nombre}, media ${num(s.temp!.media)} °C (${num(s.temp!.min)} a ${num(s.temp!.max)})`).join("; ")}.</> : null}
-                </p>
-              ) : null}
+              <p className="cuerpo pie">Humedad media y, entre paréntesis, cuánto cambió entre el comienzo y el final del período.</p>
             </>
           )}
-        </Seccion>
-
-        <Seccion n={++n} titulo="Riegos y lluvias" sub={i.textoAgua}>
-          {i.aguaDias.length && i.dias > 1 ? (
-            <figure>
-              <figcaption className="rotulo"><b>Milímetros brutos por día</b></figcaption>
-              <GraficoAgua dias={i.aguaDias} periodo={i.periodo} />
-            </figure>
-          ) : null}
-          {i.agua.length ? (
-            <table>
-              <thead><tr><th>Fecha</th><th>Tipo</th><th className="r">Lámina</th><th>Detalle</th>{conAutor ? <th>Cargó</th> : null}</tr></thead>
-              <tbody>
-                {i.agua.map((a) => (
-                  <tr key={a.id}><td className="fijo">{a.cuando}</td><td>{a.tipo}</td><td className="r fijo">{a.mm}</td><td>{a.detalle}</td>{conAutor ? <td>{a.cargo ?? "—"}</td> : null}</tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <p className="nada">Sin riegos ni lluvias cargados en el período.</p>}
-          {i.revisar ? <div className="nota"><b>A revisar:</b> {i.revisar}</div> : null}
         </Seccion>
 
         <Seccion n={++n} titulo="Clima" sub={crudo.clima && i.climaDe ? (crudo.clima.metros == null ? "Del lote" : "Del campo") : ""}>
@@ -206,41 +227,24 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
           ) : <p className="nada">{i.sinClima}</p>}
         </Seccion>
 
-        <Seccion n={++n} titulo="Manejo" sub="Cuaderno del lote">
-          {i.manejo.length ? (
-            <table>
-              <thead><tr><th>Fecha</th><th>Tipo</th><th>Detalle</th>{conAutor ? <th>Cargó</th> : null}</tr></thead>
-              <tbody>
-                {i.manejo.map((m) => (
-                  <tr key={m.id}><td className="fijo">{m.cuando}</td><td>{m.tipo}</td><td>{m.detalle}</td>{conAutor ? <td>{m.cargo ?? "—"}</td> : null}</tr>
-                ))}
-              </tbody>
-            </table>
-          ) : <p className="nada">Sin registros en el cuaderno en el período.</p>}
-        </Seccion>
-
-        <Seccion n={++n} titulo="Sobre estos datos" sub="Equipos y método">
-          {i.equipos.length ? (
-            <table className={i.equipos.length <= 6 ? "junta" : ""}>
-              <thead><tr><th>Equipo</th><th>Horas con datos</th><th>Curva de humedad</th></tr></thead>
-              <tbody>{i.equipos.map((e) => <tr key={e.equipo}><td className="fijo">{e.equipo}</td><td className="fijo">{e.horas}</td><td>{e.calculo}</td></tr>)}</tbody>
-            </table>
-          ) : null}
+        <Seccion n={++n} titulo="Sobre estos datos" sub="Método">
           <ul className="frases chico">
+            {i.equipos.length ? (
+              <li><b>Mediciones:</b> {i.equipos.map((e) => `${e.equipo}: ${e.horas} h con datos${e.calculo ? `, ${e.calculo}` : ""}.`).join(" ")} No cuentan los cortes de más de 3 horas.</li>
+            ) : null}
             {i.suelo.length ? (
               <>
-                <li><b>Curva estándar o provisional:</b> muestra bien los cambios; el valor absoluto puede diferir del real hasta calibrar cada sonda en su suelo.</li>
-                <li><b>Mínima, máxima y cambio de humedad:</b> salen de los promedios {cadaCuanto}. El cambio es la media {i.dias === 1 ? "de las últimas 3 horas menos la de las primeras 3" : "del último día con datos menos la del primero"}.</li>
+                <li><b>Curva estándar o provisional:</b> muestra bien los cambios; el valor absoluto puede diferir hasta calibrar en ese suelo.</li>
+                <li><b>Cambio de humedad:</b> la media {i.dias === 1 ? "de las últimas 3 horas menos la de las primeras 3" : "del último día con datos menos la del primero"}.</li>
               </>
             ) : null}
-            {conAgua.length ? <li><b>Agua útil:</b> 0 % en marchitez y 100 % en capacidad de campo, con los niveles, las profundidades y el umbral cargados hoy.</li> : null}
+            {conAgua.length ? <li><b>Agua útil:</b> 0 % en marchitez y 100 % en capacidad de campo, con lo cargado hoy. La del lote promedia sus puntos.</li> : null}
             {i.climaDe ? (
               <>
-                <li><b>Temperatura del aire:</b> con sol fuerte y poco viento, la máxima dentro del abrigo del sensor puede quedar por encima de la real.</li>
+                <li><b>Temperatura del aire:</b> con sol fuerte y poco viento, la máxima medida puede quedar por encima de la real.</li>
                 <li><b>Horas de frío:</b> a 7,2 °C o menos. <b>Grados-día:</b> por día, media de la máxima y la mínima menos 10 °C, sin bajar de cero.</li>
               </>
             ) : null}
-            {i.equipos.length ? <li><b>Horas con datos:</b> no cuentan los cortes de más de 3 horas.</li> : null}
             {i.suelo.length ? (
               <li><b>Subidas sin registro:</b> {i.revisaSubidas ? "solo se avisan las que se mantienen entre 6 y 12 horas después." : "se revisan en informes de hasta 62 días."}</li>
             ) : null}
@@ -259,17 +263,13 @@ function Ficha({ filas }: { filas: { etiqueta: string; valor: string }[] }) {
   return <table className="ficha"><tbody>{filas.map((d) => <tr key={d.etiqueta}><td>{d.etiqueta}</td><td>{d.valor}</td></tr>)}</tbody></table>;
 }
 
-/** Qué muestra cada imagen: el perímetro del campo (o, si no tiene, sus lotes) y el lote con lo que lo rodea. */
+/** Qué muestra cada mapa: el perímetro del campo (o, si no tiene, sus lotes) y el lote con lo que lo rodea. */
 function encuadres(c: Crudo, i: Informe) {
   const lotes = (c.lugar?.plots ?? []).filter((p) => p.boundary && p.name !== c.lote.nombre).map((p) => p.boundary!);
   const propio = desdeGeoJson(i.forma?.boundary);
   const borde = desdeGeoJson(c.lugar?.boundary);
-  // Los del propio lote taparían su contorno: van numerados en la otra imagen.
-  const propios = new Set([...c.suelo.map((s) => s.nombre), ...c.otrosSitios.map((s) => s.nombre)]);
-  const sitios = (c.lugar?.sites ?? []).flatMap((s) => (s.lat != null && s.lng != null && !propios.has(s.name) ? [{ lat: s.lat, lng: s.lng, familia: familiaDe(s.device?.type) }] : []));
   const campo: Punto[] = borde.length ? [...borde, ...propio] : [...lotes.flatMap((l) => desdeGeoJson(l)), ...propio];
-  const familias = (["suelo", "clima", "receptor", "otro"] as FamiliaSitio[]).filter((f) => sitios.some((s) => s.familia === f));
-  return { campo, lotes, lote: propio, sitios, familias };
+  return { campo, lotes, lote: propio };
 }
 
 function Seccion({ n, titulo, sub, children }: { n: number; titulo: string; sub: string; children: ReactNode }) {
@@ -329,9 +329,10 @@ const CSS = `
 .hoja .dos { display: grid; grid-template-columns: 78mm 1fr; gap: 6mm; margin-left: 11.5mm; align-items: start; break-inside: avoid; } .hoja .dos table { width: 100%; margin: 0; }
 .hoja svg { display: block; width: 100%; height: auto; } .hoja svg text { font: 10.5px Inter, Arial, sans-serif; fill: #64748b; } .hoja svg text.f { fill: #1e293b; } .hoja svg text.b { fill: #fff; font-weight: 700; }
 .hoja svg.mapa { border-radius: 2mm; } .hoja svg.mapa text { font-weight: 700; fill: #fff; } .hoja svg.mapa .n { font-size: 10px; } .hoja svg.mapa .r { font-size: 10.5px; paint-order: stroke; stroke: #0f172a; stroke-opacity: .75; stroke-width: 2.6px; stroke-linejoin: round; }
-.hoja .leyenda { display: flex; flex-wrap: wrap; gap: 0 4mm; margin-top: 1.2mm; font-size: 7.5pt; color: #64748b; } .hoja .leyenda i { display: inline-block; width: 2.2mm; height: 2.2mm; border-radius: 50%; margin-right: 1.3mm; } .hoja .leyenda i.lote { border-radius: .4mm; background: #38bdf8; }
-.hoja .sitios { margin-top: 4mm; } .hoja .junta { break-inside: avoid; } .hoja .sangria { margin-left: 11.5mm; } .hoja .sangria .cifras { margin-top: 0; }
-.hoja .rotulo { font-size: 8.5pt; color: #475569; margin: 1.5mm 0 .8mm; } .hoja .rotulo b { color: #0f172a; }
+.hoja svg.relieve .r { fill: #0f172a; stroke: #fff; stroke-opacity: .9; } .hoja svg.relieve .l { font-size: 13px; fill: #dc2626; stroke-width: 3.4px; }
+.hoja .leyenda { display: flex; flex-wrap: wrap; gap: 0 4mm; margin-top: 1.2mm; font-size: 7.5pt; color: #64748b; } .hoja .leyenda i { display: inline-block; width: 2.2mm; height: 2.2mm; border-radius: .4mm; margin-right: 1.3mm; background: #dc2626; } 
+.hoja .junta { break-inside: avoid; } .hoja .aire tr.total, .hoja .aire tr:nth-last-child(2) { break-before: avoid; } .hoja .sangria { margin-left: 11.5mm; } .hoja .sangria .cifras { margin-top: 0; }
+.hoja .rotulo { font-size: 8.5pt; color: #475569; margin: 1.5mm 0 .8mm; } .hoja .rotulo b { color: #0f172a; } .hoja .rotulo.suelo { margin: 4mm 0 2mm 11.5mm; font-size: 9.5pt; break-after: avoid; }
 .hoja figure { margin: 0 0 3mm 11.5mm; }
 .hoja figure, .hoja svg, .hoja tr, .hoja .nota { break-inside: avoid; }
 .hoja table { border-collapse: collapse; width: calc(100% - 11.5mm); margin: 0 0 3mm 11.5mm; font-size: 8.5pt; font-variant-numeric: tabular-nums; }
@@ -339,8 +340,8 @@ const CSS = `
 .hoja th { text-align: left; font-size: 7.5pt; letter-spacing: .06em; text-transform: uppercase; color: #64748b; font-weight: 600; padding: 0 3mm 2mm 0; border-bottom: 1.2px solid #0f172a; vertical-align: bottom; }
 .hoja td { padding: 1.3mm 3mm 1.3mm 0; border-bottom: 1px solid #e2e8f0; vertical-align: top; } .hoja .r { text-align: right; } .hoja .fijo { white-space: nowrap; }
 .hoja .aire th { text-transform: none; letter-spacing: 0; } .hoja .total td { font-weight: 600; color: #0f172a; }
-.hoja .ficha td:first-child { color: #64748b; width: 24mm; } .hoja .ficha tr:first-child td { padding-top: 0; }
+.hoja .ficha td:first-child { color: #64748b; width: 24mm; } .hoja .dos .ficha tr:first-child td { padding-top: 0; } .hoja .dos + .ficha { margin-top: 2mm; }
 .hoja .punto { display: inline-block; width: 2.4mm; height: 2.4mm; border-radius: 50%; margin-right: 2mm; }
 .hoja .nota { margin: 3mm 0 0 11.5mm; border: 1px solid #fcd34d; border-left: 3px solid #b45309; border-radius: 2mm; padding: 2.5mm 4mm; font-size: 9pt; color: #78350f; } .hoja .nota b { color: #b45309; }
-.hoja .cierre { margin-top: 6mm; padding-top: 3mm; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #64748b; }
+.hoja .cierre { break-before: avoid; margin-top: 4mm; padding-top: 2.5mm; border-top: 1px solid #e2e8f0; font-size: 8pt; color: #64748b; }
 `;

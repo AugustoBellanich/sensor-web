@@ -13,7 +13,7 @@ import {
   COBERTURA_MINIMA, diaDe, formaVigente, heredaClima, inicioMs, largo, MAX_DIAS_DETALLE, MAX_DIAS_POR_HORA, mover, sumarDias, toca,
   type ConteoCurvas, type Crudo, type FuenteClima, type Periodo, type SitioSuelo,
 } from "./informe";
-import { actividadesLote } from "./lotes";
+import { actividadesLote, inicioCampana } from "./lotes";
 import { inicioDelDia } from "./fechas";
 import { diarioSitio, infoSitio, mojadosSitio, serieSitio, type PuntoSerie } from "./series";
 import { sueloLote } from "./suelo";
@@ -85,11 +85,15 @@ export async function cargarInforme(campoId: string, loteId: string, p: Periodo,
   const desde = inicioMs(p.desde);
   const hasta = Math.min(inicioMs(sumarDias(p.hasta, 1)), ahora);
   const manana = sumarDias(p.hasta, 1);
-  const [d, h, act, sis, cub, est, agua, cuad, copa, pozos] = await Promise.all([
-    detalleCampo(campoId), historialLote(loteId), actividadesLote(loteId), sistemasRiego(loteId), cubiertasLote(loteId), estadoCampo(campoId),
+  const d = await detalleCampo(campoId);
+  // La ficha del lote cuenta lo cargado desde el comienzo de la campaña.
+  const campana = inicioCampana(p.hasta, d.campo?.season_start_month ?? 7);
+  const primero = (a: string) => (a < campana ? a : campana);
+  const [h, act, sis, cub, est, agua, cuad, copa, pozos] = await Promise.all([
+    historialLote(loteId), actividadesLote(loteId), sistemasRiego(loteId), cubiertasLote(loteId), estadoCampo(campoId),
     // Un día de más a cada lado: un riego de la noche anterior explica una subida de la madrugada.
-    aguaLote(loteId, inicioDelDia(sumarDias(p.desde, -1)), inicioDelDia(sumarDias(manana, 1))),
-    cuadernoLote(loteId, sumarDias(p.desde, -DIAS_CARENCIA), manana),
+    aguaLote(loteId, inicioDelDia(primero(sumarDias(p.desde, -1))), inicioDelDia(sumarDias(manana, 1))),
+    cuadernoLote(loteId, primero(sumarDias(p.desde, -DIAS_CARENCIA)), manana),
     medicionesCopa(loteId), sueloLote(loteId),
   ]);
   const error = d.error ?? h.error ?? act.error ?? sis.error ?? cub.error ?? est.error ?? agua.error ?? cuad.error ?? copa.error ?? pozos.error;

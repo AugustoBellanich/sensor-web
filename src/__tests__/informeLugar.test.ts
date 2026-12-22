@@ -4,7 +4,7 @@ import type { Electrodo } from "@/datos/agro";
 import type { SistemaRiego } from "@/datos/campos";
 import type { MedicionCopa } from "@/datos/copa";
 import { cortes } from "@/datos/informeEjes";
-import { familiaDe, fichaCampo, filaSitio, textoCopa, textoSistema, type Lugar } from "@/datos/informeLugar";
+import { familiaDe, fichaCampo, filasSuelo, textoCopa, textoNiveles, textoSistema, type Lugar } from "@/datos/informeLugar";
 import { largoEscala, mapaFijo } from "@/datos/mapaFijo";
 import type { SueloDeLote } from "@/datos/suelo";
 
@@ -37,6 +37,12 @@ describe("mapa satelital fijo", () => {
     expect(lejos.length).toBeLessThan(25);
     expect(lejos[0]!.url).not.toContain("/tile/17/");
   });
+  it("el relieve usa su capa, con menos detalle para que se lean los nombres", () => {
+    const campo = [p(-28.46, -65.735), p(-28.477, -65.722)];
+    const zoom = (f: "imagen" | "relieve") => Number(/tile\/(\d+)\//.exec(mapaFijo(campo, 300, 240, 12, 0, f)!.teselas[0]!.url)![1]);
+    expect(mapaFijo(campo, 300, 240, 12, 0, "relieve")!.teselas[0]!.url).toContain("World_Topo_Map");
+    expect(zoom("relieve")).toBeLessThanOrEqual(zoom("imagen"));
+  });
   it("la escala mide metros reales y el mínimo evita acercar de más", () => {
     const m = mapaFijo(lote, 300, 232, 12)!;
     const [a, b] = [m.a(p(-28.467, -65.7285)), m.a(p(-28.468, -65.7285))];
@@ -52,20 +58,20 @@ const l = (crop_name: string | null, area_ha = 1) => ({ area_ha, activity: crop_
 const lugar = (d: object = {}) => ({
   name: "Campo", description: null, province: null, department: null, area_ha: 74.1, boundary: null, season_start_month: 7,
   plots: [l("Otro"), l("Otro"), l("Otro"), l("Olivo"), l("Olivo"), l("Nogal"), l(null)],
-  sites: [{ device: { type: "B01" } }, { device: { type: "B01" } }, { device: { type: "c01" } }, { device: null }], ...d,
+  ...d,
 }) as unknown as Lugar;
 const de = (x: Lugar) => Object.fromEntries(fichaCampo(x).map((r) => [r.etiqueta, r.valor.replaceAll("\u00a0", " ")]));
 
 describe("establecimiento", () => {
-  it("cuenta lotes, cultivos y equipos; “Otro” va al final", () => {
+  it("cuenta lotes y cultivos; “Otro” va al final", () => {
     expect(de(lugar())).toEqual({
       Nombre: "Campo", Ubicación: "Sin cargar", Superficie: "74,1 ha", Lotes: "7, con 7,00 ha en total",
-      Cultivos: "Olivo (2 lotes), Nogal y Otro (3 lotes). 1 lote sin cultivo cargado.", Equipos: "2 B01 (de suelo), 1 C01 (de clima)", Campaña: "De julio a junio",
+      Cultivos: "Olivo (2 lotes), Nogal y Otro (3 lotes). 1 lote sin cultivo cargado.", Campaña: "De julio a junio",
     });
   });
   it("un campo vacío no inventa nada", () => {
-    expect(de(lugar({ plots: [], sites: [], area_ha: null, province: "Catamarca", department: "Capital", season_start_month: 1 }))).toMatchObject({
-      Ubicación: "Capital, Catamarca", Superficie: "Sin perímetro dibujado", Lotes: "Ninguno", Cultivos: "Sin cargar", Equipos: "Ninguno instalado", Campaña: "De enero a diciembre",
+    expect(de(lugar({ plots: [], area_ha: null, province: "Catamarca", department: "Capital", season_start_month: 1 }))).toMatchObject({
+      Ubicación: "Capital, Catamarca", Superficie: "Sin perímetro dibujado", Lotes: "Ninguno", Cultivos: "Sin cargar", Campaña: "De enero a diciembre",
     });
   });
   it("familia del equipo", () => {
@@ -76,12 +82,21 @@ describe("establecimiento", () => {
 describe("detalle del lote", () => {
   const e = (index: number, pmp: number | null, cc: number | null) =>
     ({ index, depth: index * 20, texture: null, calibrated: true, pmp: pmp == null ? null : { hv: pmp }, cc: cc == null ? null : { hv: cc }, sat: null }) as unknown as Electrodo;
-  const s = (electrodos: Electrodo[]) => ({ id: "s", nombre: "Norte", equipos: ["B01-X"], electrodos });
-  const pozo = [{ site_id: "s", name: "Norte", description: { layers: [{ top_cm: 0, bottom_cm: 80, texture_class: "Franco" }, { top_cm: 80, bottom_cm: 100, texture_class: null }] }, depths: [] }] as unknown as SueloDeLote;
-  it("sondas, textura y niveles, juntos si son iguales", () => {
-    expect(filaSitio(s([e(1, 9, 26), e(2, 9, 26), e(3, 9, 26)]), pozo)).toEqual({ nombre: "Norte", equipo: "B01-X", sondas: "20, 40 y 60 cm", suelo: "Franco (0–80 cm)", niveles: "9,0 y 26,0 %" });
-    expect(filaSitio(s([e(1, 9, 26), e(2, 10, 28), e(3, null, null)]), []).niveles).toBe("S1: 9,0 y 26,0 %; S2: 10,0 y 28,0 %");
-    expect(filaSitio(s([]), [])).toMatchObject({ sondas: "Sin cargar", suelo: "Sin cargar", niveles: "Sin cargar" });
+  const capa = (d: object) => ({ top_cm: 0, bottom_cm: 80, texture_class: null, sand_pct: null, silt_pct: null, clay_pct: null, bulk_density: null, organic_matter_pct: null, ph: null, ec_ds_m: null, gravel_pct: null, ...d });
+  it("el suelo, capa por capa, con lo que esté cargado", () => {
+    const pozos = [
+      { site_id: "s", name: "Norte", description: { layers: [capa({ texture_class: "Franco", sand_pct: 42, silt_pct: 38, clay_pct: 20, bulk_density: 1.4, ph: 7.8, organic_matter_pct: 1.6 }), capa({ top_cm: 80, bottom_cm: 100 })] }, depths: [] },
+      { site_id: "t", name: "Sur", description: null, depths: [] },
+    ] as unknown as SueloDeLote;
+    expect(filasSuelo(pozos)).toEqual([
+      { punto: "Norte", capa: "0 a 80 cm", textura: "Franco (arena 42, limo 38, arcilla 20 %)", densidad: "1,40 g/cm³", otros: "materia orgánica 1,6 %; pH 7,8" },
+      { punto: "Norte", capa: "80 a 100 cm", textura: "Sin cargar", densidad: "Sin cargar", otros: "" },
+    ]);
+  });
+  it("marchitez y capacidad de campo, juntas si son iguales", () => {
+    expect(textoNiveles([e(1, 9, 26), e(2, 9, 26), e(3, 9, 26)])).toBe("9,0 y 26,0 %");
+    expect(textoNiveles([e(1, 9, 26), e(2, 10, 28), e(3, null, null)])).toBe("9,0 y 26,0 % a 20 cm, 10,0 y 28,0 % a 40 cm");
+    expect(textoNiveles([])).toBeNull();
   });
   it("sistema de riego con lo que esté cargado", () => {
     const g = { method: "goteo", emitter_flow_lph: 4, emitter_spacing_m: 0.5, application_rate_mmh: 1.33, water_source: "perforación", has_flowmeter: true } as unknown as SistemaRiego;
