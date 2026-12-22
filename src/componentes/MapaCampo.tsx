@@ -3,14 +3,15 @@
 // campo va en verde pálido y lo de afuera se atenúa; el color fuerte queda para los lotes con algo que decir (D-184). El símbolo y el nombre de cada lote aparecen al acercarse (D-178).
 import { ZOOM_IMAGEN, ZOOM_MAXIMO } from "@/datos/geo";
 import L from "leaflet";
-import { useCallback, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MapContainer, Marker, Polygon, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { useNavigate } from "react-router";
 
 import { marcaSitio } from "@/componentes/marcas";
 import { usePreferencia } from "@/componentes/SelectorDato";
 import { marcaLote, simboloLote } from "@/componentes/simboloLote";
-import { trazoLote, trazoPerimetro } from "@/componentes/trazos";
+import { lienzoSuave } from "@/componentes/lienzoSuave";
+import { trazoLote, trazoPerimetro, trazoVelo } from "@/componentes/trazos";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import type { Familia } from "@/datos/familias";
 import { decidirRotulos, type Caja } from "@/datos/rotulos";
@@ -41,8 +42,8 @@ export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia
 
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const FONDO = {
-  mapa: { url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: 16, velo: { fillColor: "#f6f8fb", fillOpacity: 0.45 } },
-  satelite: { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, credito: "Imagen: Esri, Maxar, Earthstar Geographics", zoom: ZOOM_IMAGEN, velo: { fillColor: "#0b0f19", fillOpacity: 0.35 } },
+  mapa: { url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: 16 },
+  satelite: { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, credito: "Imagen: Esri, Maxar, Earthstar Geographics", zoom: ZOOM_IMAGEN },
 } as const;
 type Fondo = keyof typeof FONDO;
 
@@ -114,6 +115,7 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
   const todo = useMemo(() => [...poligonos.flatMap((p) => p.puntos), ...puntos.map((p) => [p.lat, p.lng] as [number, number])], [poligonos, puntos]);
   const [fondo, setFondo] = usePreferencia<Fondo>("fondo-mapa", "mapa");
   const f = FONDO[fondo] ?? FONDO.mapa;
+  const [lienzo] = useState(lienzoSuave);
   const perimetro = poligonos.find((p) => p.perimetro);
   const conNombre = useMemo(() => poligonos.filter((p) => p.nombre && !p.perimetro), [poligonos]);
   return (
@@ -132,7 +134,7 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           </button>
         ))}
       </div>
-      <MapContainer zoomSnap={0.1} maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-superficie" aria-label={etiqueta}>
+      <MapContainer renderer={lienzo} zoomSnap={0.1} maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-superficie" aria-label={etiqueta}>
         <TileLayer
           key={fondo}
           url={f.url}
@@ -141,7 +143,7 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           maxNativeZoom={f.zoom}
         />
         <Encuadrar puntos={todo} />
-        {perimetro ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, perimetro.puntos]} interactive={false} pathOptions={{ stroke: false, ...f.velo }} /> : null}
+        {perimetro ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, perimetro.puntos]} interactive={false} pathOptions={trazoVelo(fondo === "satelite")} /> : null}
         {poligonos.map((p) => (
           <Polygon
             key={p.id}
