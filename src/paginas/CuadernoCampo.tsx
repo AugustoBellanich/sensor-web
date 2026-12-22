@@ -57,7 +57,7 @@ export function CuadernoCampo() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${id}` },
           { texto: "Cuaderno" },
         ]}

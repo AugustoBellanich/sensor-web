@@ -258,7 +258,7 @@ export function Campo() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo" },
         ]}
       >
@@ -630,7 +630,7 @@ export function Campo() {
                       tipo="campo"
                       id={k.id}
                       nombre={k.name}
-                      alTerminar={() => navegar("/campos")}
+                      alTerminar={() => navegar("/")}
                     />
                   </>
                 ) : null}

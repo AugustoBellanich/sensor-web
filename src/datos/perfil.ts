@@ -2,6 +2,7 @@
 // hídrico y el agua útil del perfil (misma cuenta que sensor-app/src/componentes/datos/PerfilSuelo),
 // y el resumen de una línea para tablas. Funciones puras: se prueban con vitest.
 import { aguaUtilPerfil, estadoHidrico, referencias, tendencia, unidadesDisponibles, type Referencias, type Tendencia, type Unidad } from "./agro";
+import type { EstadoValor } from "./calibracion";
 import type { InfoSitio } from "./series";
 
 export type Capa = {
@@ -55,3 +56,14 @@ export function ahoraSitio(info: InfoSitio): { agua: number | null; temp: number
   if (info.last_c01) return { agua: null, temp: info.last_c01.air_temp, humedad: info.last_c01.humidity, t: info.last_c01.t };
   return { agua: null, temp: null, humedad: null, t: null };
 }
+
+/** Estado del valor en pocas palabras, cuando la capa no tiene PMP y CC para el medidor. */
+export const ESTADO_CORTO: Record<EstadoValor, string> = {
+  estandar: "Curva estándar",
+  calibrado: "Calibrado",
+  provisional: "Calibración provisional",
+  extrapolado: "Extrapolado",
+  extrapolado_lejos: "Extrapolado, alta incertidumbre",
+  fuera_de_rango: "Fuera de rango",
+  sin_calibracion: "Sin curva",
+};

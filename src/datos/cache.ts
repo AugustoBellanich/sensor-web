@@ -138,13 +138,14 @@ export function vaciarCache() {
 // Funciones de la base que solo leen. Una que no esté acá cuenta como escritura y vacía la caché: si
 // falta una lectura nueva se pierde rapidez, nunca se muestra un dato viejo.
 const LECTURAS = new Set([
-  "admin_deletion_requests", "admin_device_registrations", "admin_list_users", "archived_establishments",
+  "admin_deletion_requests", "admin_device_registrations", "admin_list_users", "alert_backtest",
+  "alert_templates", "archived_establishments",
   "calibration_point_preview", "check_plot_shape", "covered_sites", "device_members", "device_overview",
-  "device_registration_state", "device_site_history", "establishment_detail", "establishment_irrigation",
-  "establishment_members", "establishment_notebook", "establishment_removal_info", "establishment_summary",
+  "device_registration_state", "device_site_history", "establishment_detail", "establishment_forecast", "establishment_irrigation",
+  "establishment_members", "establishment_notebook", "establishment_removal_info", "establishment_status", "establishment_summary",
   "estimate_soil_levels", "gateway_activity", "irrigation_group", "irrigation_units_season", "map_now",
-  "meter_last_reading", "my_account_deletion", "my_contacts", "my_establishments", "network_health",
-  "pending_invitations", "plot_canopy", "plot_history", "plot_notebook", "plot_removal_info", "plot_soil",
+  "meter_last_reading", "my_account_deletion", "my_contacts", "my_establishments", "my_establishments_status", "network_health",
+  "pending_invitations", "plot_canopy", "plot_history", "plot_notebook", "plot_phenology_stages", "plot_removal_info", "plot_soil",
   "plot_water", "preview_irrigation", "site_calibration", "site_case_temp", "site_cover_daily",
   "site_daily", "site_data_info", "site_device_history", "site_lora_signal", "site_removal_info",
   "site_series", "site_soil", "site_water", "site_wetting", "visible_sites",

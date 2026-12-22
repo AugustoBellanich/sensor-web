@@ -63,7 +63,7 @@ export function DibujarLote() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campoId}` },
           ...(esPerimetro ? [{ texto: "Editar", a: `/campo/${campoId}/editar` }] : []),
           ...(lote

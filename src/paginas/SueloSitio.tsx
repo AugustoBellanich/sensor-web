@@ -72,7 +72,7 @@ export function SueloSitio() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           ...(info?.establishment_id
             ? [
                 {

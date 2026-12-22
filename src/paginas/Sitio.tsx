@@ -79,8 +79,8 @@ import {
   escalaSuelo,
   fraseSuelo,
 } from "@/datos/medidor";
-import { estadoDeMarcas, type EstadoValor } from "@/datos/calibracion";
-import { capasSuelo, unidadDelSitio } from "@/datos/perfil";
+import { estadoDeMarcas } from "@/datos/calibracion";
+import { capasSuelo, ESTADO_CORTO, unidadDelSitio } from "@/datos/perfil";
 import {
   descargarLecturas,
   type Formato,
@@ -200,7 +200,7 @@ export function Sitio() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           ...(info?.establishment_id
             ? [
                 {
@@ -789,17 +789,6 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
     </Tarjeta>
   );
 }
-
-/** Estado del valor en pocas palabras, cuando la capa no tiene PMP y CC para el medidor. */
-const ESTADO_CORTO: Record<EstadoValor, string> = {
-  estandar: "Curva estándar",
-  calibrado: "Calibrado",
-  provisional: "Calibración provisional",
-  extrapolado: "Extrapolado",
-  extrapolado_lejos: "Extrapolado, alta incertidumbre",
-  fuera_de_rango: "Fuera de rango",
-  sin_calibracion: "Sin curva",
-};
 
 /** Color del valor según su zona hídrica (el mismo de la app). */
 function colorValor(v: number | null, r: Referencias | null): string {

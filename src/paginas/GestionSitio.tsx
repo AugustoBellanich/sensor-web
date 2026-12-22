@@ -130,7 +130,7 @@ export function NuevoSitio() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campoId}` },
           { texto: "Nuevo sitio" },
         ]}
@@ -249,7 +249,7 @@ export function GestionSitio() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           ...(k ? [{ texto: k.name, a: `/campo/${k.id}` }] : []),
           { texto: s?.name ?? "Sitio", a: `/sitio/${id}` },
           { texto: "Sitio y equipo" },

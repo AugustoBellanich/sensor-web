@@ -90,7 +90,7 @@ export function Equipo() {
     <>
       <Barra
         migas={[
-          { texto: "Equipos", a: "/" },
+          { texto: "Equipos", a: "/equipos" },
           { texto: e ? tituloEquipo(e) : id },
         ]}
       >

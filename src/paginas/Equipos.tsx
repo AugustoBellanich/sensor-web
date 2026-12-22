@@ -1,4 +1,4 @@
-// Equipos (inicio), como la pestaña Equipos de la app: todos los equipos agrupados por campo, con
+// Equipos, como la pestaña Equipos de la app: todos los equipos agrupados por campo, con
 // el alcance (Míos / Del proyecto / Todos, para admin y staff), el filtro por lo que miden y la
 // búsqueda. En la web, al lado de la lista, el equipo elegido: su estado, lo de ahora y los
 // enlaces a sus datos y a su ficha (en la app es tocar la fila y entrar).
@@ -118,7 +118,7 @@ const COLUMNAS =
 
 export function Equipos() {
   const c = useConsulta(cargar, "equipos", VIGENCIA.listas);
-  useGuia("inicio", !!c.datos);
+  useGuia("equipos", !!c.datos);
   const { esAdmin } = useSesion();
   const [alcance, setAlcance] = useState<Alcance>("mios");
   const [filtro, setFiltro] = useState<Familia | "todos">("todos");

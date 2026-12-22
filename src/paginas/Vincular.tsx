@@ -32,7 +32,7 @@ export function Vincular() {
   return (
     <>
       <Barra
-        migas={[{ texto: "Equipos", a: "/" }, { texto: "Vincular equipo" }]}
+        migas={[{ texto: "Equipos", a: "/equipos" }, { texto: "Vincular equipo" }]}
       />
       <Contenido ancho={640}>
         <Titulo titulo="Vincular equipo" />
