@@ -25,7 +25,7 @@ export function UnirLotes() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campoId}` },
           { texto: "Unir lotes" },
         ]}

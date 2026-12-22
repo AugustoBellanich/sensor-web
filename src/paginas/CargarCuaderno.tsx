@@ -59,7 +59,7 @@ export function CargarCuaderno() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campoId}` },
           ...(lote ? [{ texto: lote.name, a: `/campo/${campoId}/lote/${lote.id}` }] : []),
           { texto: eventoId ? "Corregir en el cuaderno" : "Cargar en el cuaderno" },

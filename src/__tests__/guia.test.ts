@@ -26,7 +26,7 @@ describe("qué guías se abren solas", () => {
 
 describe("pasos", () => {
   it("saltea lo que no está en la pantalla", () => {
-    const p = pasosVisibles(GUIAS.inicio, (a) => a === "ayuda");
+    const p = pasosVisibles(GUIAS.resumen, (a) => a === "ayuda");
     expect(p.map((x) => x.ancla)).toEqual([undefined, "ayuda"]);
   });
   it("textos según los criterios de interfaz: títulos cortos, hasta dos oraciones", () => {

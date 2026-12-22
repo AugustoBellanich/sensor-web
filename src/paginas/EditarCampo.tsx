@@ -36,7 +36,7 @@ export function NuevoCampo() {
   return (
     <>
       <Barra
-        migas={[{ texto: "Campos", a: "/campos" }, { texto: "Nuevo campo" }]}
+        migas={[{ texto: "Inicio", a: "/" }, { texto: "Nuevo campo" }]}
       />
       <Contenido ancho={1080}>
         <Titulo
@@ -57,7 +57,7 @@ export function EditarCampo() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${id}` },
           { texto: "Editar" },
         ]}

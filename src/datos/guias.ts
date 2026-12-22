@@ -5,15 +5,20 @@ import type { Paso } from "@/datos/guia";
 import { AYUDA } from "@/datos/textos";
 
 export const GUIAS = {
-  inicio: [
+  resumen: [
     {
       titulo: "Campos, lotes y sitios",
       texto: "Un campo tiene lotes, y cada lote, sitios. En cada sitio va un equipo, que mide y sube sus datos.",
     },
-    { ancla: "secciones", titulo: "Secciones", texto: "Equipos: el estado de cada uno. Mapa: todos los sitios. Campos: lotes, cultivos, riegos y lluvias." },
+    { ancla: "secciones", titulo: "Secciones", texto: "Inicio: tus campos. Mapa: todos los sitios. Equipos: el estado de cada uno. Alertas: avisos que armás vos." },
+    { ancla: "campo-inicio", titulo: "Resumen del campo", texto: "Aire y suelo de ahora con sus últimas 24 h, y el pronóstico. Abrilo para ver lotes, riegos y cuaderno." },
+    { ancla: "avisos-inicio", titulo: "Avisos", texto: "El problema más grave del campo y qué hacer. Los campos con avisos van primero." },
+    { ancla: "nuevo-campo", titulo: "Nuevo campo", texto: "Primero se crea el campo con su nombre y ubicación. Después, sus lotes y sitios." },
+    { ancla: "ayuda", titulo: "Ayuda", texto: "Repite la guía de la pantalla abierta. El ⓘ al lado de un dato explica qué significa." },
+  ],
+  equipos: [
     { ancla: "vincular", titulo: "Vincular equipo", texto: "Suma un equipo a tu cuenta con el id y el código de su etiqueta." },
     { ancla: "lista-equipos", titulo: "Lista de equipos", texto: "Agrupada por campo, con el valor de ahora, el último dato y el estado. Elegí uno para ver su resumen." },
-    { ancla: "ayuda", titulo: "Ayuda", texto: "Repite la guía de la pantalla abierta. El ⓘ al lado de un dato explica qué significa." },
   ],
   campos: [
     { ancla: "nuevo-campo", titulo: "Nuevo campo", texto: "Primero se crea el campo con su nombre y ubicación. Después, sus lotes y sitios." },

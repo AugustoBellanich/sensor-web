@@ -1,12 +1,12 @@
-// Marco de las pantallas con sesión: barra noche arriba con INTA | SENSOR, las secciones de la app
-// (Equipos, Mapa, Campos, Alertas) y la cuenta; debajo, la barra con el camino (Campos › Campo › Lote › Sitio)
+// Marco de las pantallas con sesión: barra noche arriba con INTA | SENSOR, las secciones
+// (Inicio, Mapa, Equipos, Alertas) y la cuenta; debajo, la barra con el camino (Inicio › Campo › Lote › Sitio)
 // y el contenido a todo el ancho. Sin menú lateral: son pocas secciones y así queda espacio.
 import {
   Bell,
   ChevronRight,
   Cpu,
+  House,
   LogOut,
-  Map,
   MapPinned,
   ShieldCheck,
   type LucideIcon,
@@ -26,9 +26,9 @@ const SECCIONES: {
   fin?: boolean;
   admin?: boolean;
 }[] = [
-  { ruta: "/", texto: "Equipos", icono: Cpu, fin: true },
+  { ruta: "/", texto: "Inicio", icono: House, fin: true },
   { ruta: "/mapa", texto: "Mapa", icono: MapPinned },
-  { ruta: "/campos", texto: "Campos", icono: Map },
+  { ruta: "/equipos", texto: "Equipos", icono: Cpu },
   { ruta: "/alertas", texto: "Alertas", icono: Bell },
   { ruta: "/admin", texto: "Administración", icono: ShieldCheck, admin: true },
 ];

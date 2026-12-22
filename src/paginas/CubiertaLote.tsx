@@ -37,7 +37,7 @@ export function CubiertaLote() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campoId}` },
           { texto: lote?.name ?? "Lote", a: `/campo/${campoId}/lote/${loteId}` },
           { texto: "Cubierta" },

@@ -26,6 +26,7 @@ import { EditarCampo, NuevoCampo } from "@/paginas/EditarCampo";
 import { Equipo } from "@/paginas/Equipo";
 import { GestionSitio, NuevoSitio } from "@/paginas/GestionSitio";
 import { Equipos } from "@/paginas/Equipos";
+import { Inicio } from "@/paginas/Inicio";
 import { InformeLote } from "@/paginas/InformeLote";
 import { Lote } from "@/paginas/Lote";
 import { Mapa } from "@/paginas/Mapa";
@@ -48,6 +49,12 @@ function ConSesion({ children }: { children: ReactNode }) {
     );
   if (!sesion) return <Navigate to="/ingresar" replace />;
   return <Marco>{children}</Marco>;
+}
+
+/** La lista de todos los campos es de admin y staff; para el resto, Inicio ya es su lista. */
+function TodosLosCampos() {
+  const { perfil, esAdmin } = useSesion();
+  return perfil && !esAdmin ? <Navigate to="/" replace /> : <Campos />;
 }
 
 function SinSesion({ children }: { children: ReactNode }) {
@@ -83,6 +90,14 @@ export function App() {
               path="/"
               element={
                 <ConSesion>
+                  <Inicio />
+                </ConSesion>
+              }
+            />
+            <Route
+              path="/equipos"
+              element={
+                <ConSesion>
                   <Equipos />
                 </ConSesion>
               }
@@ -107,7 +122,7 @@ export function App() {
               path="/campos"
               element={
                 <ConSesion>
-                  <Campos />
+                  <TodosLosCampos />
                 </ConSesion>
               }
             />

@@ -88,7 +88,7 @@ export function InformeLote() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: lugar?.name ?? "Campo", a: `/campo/${campo}` },
           { texto: nombre, a: `/campo/${campo}/lote/${id}` },
           { texto: "Informe" },

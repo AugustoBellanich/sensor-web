@@ -103,7 +103,7 @@ export function ProveedorDeGuias({ children }: PropsWithChildren) {
       declarar,
       abrir: () => {
         // Sin guía, o sin nada que señalar todavía: la de inicio.
-        if (!pantalla.guia || !pantalla.lista || !mostrar(pantalla.guia, false)) mostrar("inicio", false);
+        if (!pantalla.guia || !pantalla.lista || !mostrar(pantalla.guia, false)) mostrar("resumen", false);
       },
       reiniciar: () => usuario && guardar(usuario, ESTADO_INICIAL),
     }),

@@ -42,6 +42,12 @@ const ICONO: Record<
   lluvia: { Icono: CloudRain, color: "#0284c7", nombre: "Lluvia" },
 };
 
+/** El ícono del cielo de un día, con su nombre para el lector de pantalla. */
+export function IconoDelDia({ icono, tamano = 16 }: { icono: IconoDia; tamano?: number }) {
+  const i = ICONO[icono] ?? ICONO.sol_nube;
+  return <i.Icono size={tamano} strokeWidth={1.9} color={i.color} aria-label={i.nombre} className="shrink-0" />;
+}
+
 export function PronosticoCampo({ campo }: { campo: string }) {
   const c = useConsulta(
     useCallback(async () => pronosticoCampo(campo), [campo]),

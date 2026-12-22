@@ -140,7 +140,7 @@ export function Lote() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campo}` },
           { texto: l?.name ?? t?.name ?? "Lote" },
         ]}

@@ -50,7 +50,7 @@ export function UnidadesRiego() {
     <>
       <Barra
         migas={[
-          { texto: "Campos", a: "/campos" },
+          { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${id}` },
           { texto: "Unidades de riego" },
         ]}
