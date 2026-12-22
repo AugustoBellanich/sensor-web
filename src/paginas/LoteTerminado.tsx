@@ -1,7 +1,7 @@
 // Un lote que dejó de existir (D-145): cuándo terminó, de dónde venía y en qué siguió, su última
 // forma, sus riegos y lluvias hasta el fin, y las acciones para corregir un error de carga
 // (reabrir, o deshacer la división o la unión). Sus datos siguen en las campañas en que existió.
-import { CloudRain, Droplets, Flag, RotateCcw, Spline, Undo2 } from "lucide-react";
+import { CloudRain, Droplets, FileText, Flag, RotateCcw, Spline, Undo2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -63,6 +63,11 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
             <Dato icono={Flag}>Terminó el {dia(lote.ended_on)}</Dato>
             <Dato icono={Spline}>{textoHa(lote.area_ha)}</Dato>
           </>
+        }
+        acciones={
+          <Boton variante="texto" icono={FileText} onClick={() => navegar(`/campo/${campo.id}/lote/${lote.id}/informe?tipo=mes&fecha=${lote.ended_on}`)}>
+            Informe
+          </Boton>
         }
       />
       <div className="flex flex-wrap items-start gap-4">

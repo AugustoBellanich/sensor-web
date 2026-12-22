@@ -3,10 +3,11 @@
 // lluvias, se cambia el sistema de riego y se anula un evento mal cargado; redibujar y editar el
 // cultivo, en sus pantallas. La historia del lote (de dónde viene, dividir, terminar) va a un costado;
 // un lote terminado se muestra con LoteTerminado.
-import { Ban, CloudRain, Droplets, NotebookPen, Pencil, Spline } from "lucide-react";
+import { Ban, CloudRain, Download, Droplets, FileText, NotebookPen, Pencil, Spline } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
+import { paraExportar } from "@/componentes/ExportarLotes";
 import { MapaCampo } from "@/componentes/MapaCampo";
 import { AvisoLectura } from "@/componentes/Lectura";
 import { useGuia } from "@/componentes/Guia";
@@ -37,6 +38,7 @@ import {
   textoDuracion,
   textoHa,
 } from "@/datos/campos";
+import { descargarKml } from "@/datos/exportarPoligono";
 import { loteConNombre } from "@/datos/nombreLote";
 import { familiaDeModelo } from "@/datos/familias";
 import { fechaHoraArg } from "@/datos/grafico";
@@ -127,6 +129,7 @@ export function Lote() {
   const sitios = c.datos?.sitios ?? [];
   const dato = useDatoAhora();
   const a = l?.activity ?? null;
+  const poligono = l ? paraExportar(l, cultivoDe(l)) : null;
   const estadoLote = c.datos?.estado?.plots.find((x) => x.id === id) ?? null;
   const s = c.datos?.sistema ?? null;
   const eventos = (agua.datos?.eventos ?? [])
@@ -204,11 +207,25 @@ export function Lote() {
                 </>
               }
               acciones={
-                k?.can_edit && !renombrando ? (
-                  <Boton variante="texto" onClick={() => setRenombrando(true)}>
-                    Cambiar nombre
+                <>
+                  <Boton variante="texto" icono={FileText} onClick={() => navegar(`/campo/${campo}/lote/${id}/informe`)}>
+                    Informe
                   </Boton>
-                ) : null
+                  {k && poligono ? (
+                    <Boton
+                      variante="texto"
+                      icono={Download}
+                      onClick={() => descargarKml(`${k.name} - ${l.name}`, [poligono])}
+                    >
+                      Descargar KML
+                    </Boton>
+                  ) : null}
+                  {k?.can_edit && !renombrando ? (
+                    <Boton variante="texto" onClick={() => setRenombrando(true)}>
+                      Cambiar nombre
+                    </Boton>
+                  ) : null}
+                </>
               }
             />
             {k && renombrando ? (

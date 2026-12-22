@@ -49,8 +49,8 @@ export function Marco({ children }: PropsWithChildren) {
     .map((p) => p[0]!.toUpperCase())
     .join("");
   return (
-    <div className="flex min-h-screen flex-col bg-fondo">
-      <header className="fondo-noche sticky top-0 z-[1000] flex flex-wrap items-center gap-x-8 gap-y-2 px-5 py-2.5 text-noche-texto lg:px-7">
+    <div className="flex min-h-screen flex-col bg-fondo print:block print:min-h-0 print:bg-white">
+      <header className="fondo-noche sticky top-0 z-[1000] flex flex-wrap print:hidden items-center gap-x-8 gap-y-2 px-5 py-2.5 text-noche-texto lg:px-7">
         <Link
           to="/"
           className="flex items-center gap-3.5 no-underline"
@@ -138,8 +138,10 @@ export function Marco({ children }: PropsWithChildren) {
           </button>
         </div>
       </header>
-      <AvisoApp />
-      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      <div className="print:hidden">
+        <AvisoApp />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col print:block">{children}</div>
     </div>
   );
 }
@@ -150,7 +152,7 @@ export function Barra({
   children,
 }: PropsWithChildren<{ migas: { texto: ReactNode; a?: string }[] }>) {
   return (
-    <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-2.5 border-b border-linea bg-white px-5 py-1.5 lg:px-7">
+    <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-2.5 border-b border-linea bg-white px-5 py-1.5 lg:px-7 print:hidden">
       <nav
         aria-label="Ubicación"
         className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]"
@@ -198,7 +200,7 @@ export function Contenido({
 }: PropsWithChildren<{ ancho?: number }>) {
   return (
     <main
-      className="mx-auto flex w-full flex-col gap-4 px-5 pt-5 pb-10 lg:px-7"
+      className="mx-auto flex w-full flex-col gap-4 px-5 pt-5 pb-10 lg:px-7 print:block print:p-0"
       style={{ maxWidth: ancho }}
     >
       {children}
