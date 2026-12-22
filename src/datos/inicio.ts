@@ -97,10 +97,9 @@ export type CampoInicio = {
 
 const PESO = { grave: 2, aviso: 1 } as const;
 
-/** Los campos donde el usuario tiene un rol, con los que piden atención primero. */
+/** Los campos que da la base (los propios y compartidos; para admin y staff, todos), con los que piden atención primero. */
 export function armarCampos(campos: Campo[], equipos: EstadoEquipo[], salud: SaludEquipo[], estados: Map<string, EstadoCampo>): CampoInicio[] {
   return campos
-    .filter((c) => c.my_role !== null)
     .map((c) => {
       const suyos = equipos.filter((e) => e.establishment_id === c.id && e.activity !== "retired");
       const sensores = suyos.filter((e) => e.type === "B01" || e.type === "C01");
@@ -122,7 +121,7 @@ export function armarCampos(campos: Campo[], equipos: EstadoEquipo[], salud: Sal
 
 const peso = (c: CampoInicio) => (c.avisos[0] ? PESO[c.avisos[0].nivel] : 0);
 
-/** Equipos del usuario que no salen en ningún campo de Inicio: sin ubicar, o en un campo de otra persona. */
+/** Equipos del usuario que no salen en ningún campo de Inicio: sin ubicar, o en un campo que no ve. */
 export function equiposAparte(equipos: EstadoEquipo[], campos: CampoInicio[]): { sinUbicar: number; ajenos: number } {
   const propios = new Set(campos.map((c) => c.id));
   const suyos = equipos.filter((e) => e.my_role !== null && e.activity !== "retired");

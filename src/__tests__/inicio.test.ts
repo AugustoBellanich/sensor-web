@@ -68,13 +68,13 @@ describe("avisosCampo", () => {
 });
 
 describe("armarCampos", () => {
-  it("grave, aviso y el resto; dentro de cada grupo, por nombre; solo donde hay rol", () => {
+  it("grave, aviso y el resto; dentro de cada grupo, por nombre; con los que un admin ve sin tener rol", () => {
     const s = [
       salud("B01-1", [["intermitente", 1]], { establishment_id: "z" }),
       salud("N01-1", [["sin-conexion", 6]], { establishment_id: "m" }),
     ];
     const r = armarCampos([campo("b"), campo("a"), campo("z"), campo("m"), campo("ajeno", "ajeno", null)], [], s, new Map());
-    expect(r.map((c) => c.id)).toEqual(["m", "z", "a", "b"]);
+    expect(r.map((c) => c.id)).toEqual(["m", "z", "a", "ajeno", "b"]);
     expect(r[2]).toMatchObject({ equipos: 0, sitios: [], ultimo: null });
   });
   it("el último dato es el más nuevo de los sensores; los retirados no cuentan", () => {

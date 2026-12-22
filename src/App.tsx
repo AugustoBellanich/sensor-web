@@ -51,8 +51,8 @@ function ConSesion({ children }: { children: ReactNode }) {
   return <Marco>{children}</Marco>;
 }
 
-/** La lista de todos los campos es de admin y staff; para el resto, Inicio ya es su lista. */
-function TodosLosCampos() {
+/** La lista de campos con sus números es de admin y staff; para el resto, Inicio ya es su lista. */
+function ListaDeCampos() {
   const { perfil, esAdmin } = useSesion();
   return perfil && !esAdmin ? <Navigate to="/" replace /> : <Campos />;
 }
@@ -122,7 +122,7 @@ export function App() {
               path="/campos"
               element={
                 <ConSesion>
-                  <TodosLosCampos />
+                  <ListaDeCampos />
                 </ConSesion>
               }
             />

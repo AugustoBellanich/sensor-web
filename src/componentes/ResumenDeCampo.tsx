@@ -1,6 +1,6 @@
 // Un campo en Inicio: franja a todo el ancho o ficha, con los mismos datos. Los avisos llegan de la pantalla;
 // las lecturas y el pronóstico los pide cada campo recién cuando está a la vista, y si uno falla el resto se ve.
-import { ChevronRight, CircleCheck, Clock, Droplet, OctagonAlert, TriangleAlert } from "lucide-react";
+import { ChevronRight, CircleCheck, Clock, Droplet, OctagonAlert, Star, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
@@ -57,11 +57,33 @@ function useALaVista() {
   return [ref, visto] as const;
 }
 
-export function ResumenDeCampo({ campo, ficha }: { campo: CampoInicio; ficha: boolean }) {
+type Props = {
+  campo: CampoInicio;
+  ficha: boolean;
+  favorito: boolean;
+  /** Sin esto no hay estrella (un solo campo: no hay qué ordenar). */
+  alternarFavorito?: () => void;
+};
+
+export function ResumenDeCampo({ campo, ficha, favorito, alternarFavorito }: Props) {
   const [ref, visto] = useALaVista();
   return (
     <section ref={ref} data-guia="campo-inicio" aria-label={campo.nombre} className="min-w-0 overflow-hidden rounded-xl border border-linea bg-white">
-      <Link to={`/campo/${campo.id}`} className="flex min-h-[46px] items-center gap-x-3.5 bg-noche px-[18px] py-2.5 text-noche-texto no-underline hover:bg-noche-2">
+      <div className="flex items-stretch bg-noche text-noche-texto">
+      {alternarFavorito ? (
+        <button
+          type="button"
+          data-guia="favorito"
+          aria-pressed={favorito}
+          aria-label={`Favorito: ${campo.nombre}`}
+          title={favorito ? "Quitar de favoritos" : "Marcar como favorito"}
+          onClick={alternarFavorito}
+          className={`flex w-11 shrink-0 cursor-pointer items-center justify-center border-0 bg-transparent hover:bg-noche-2 hover:text-white ${favorito ? "text-aviso-noche" : "text-noche-texto"}`}
+        >
+          <Star size={17} strokeWidth={1.9} fill={favorito ? "currentColor" : "none"} aria-hidden />
+        </button>
+      ) : null}
+      <Link to={`/campo/${campo.id}`} className={`flex min-h-[46px] min-w-0 flex-1 items-center gap-x-3.5 py-2.5 pr-[18px] text-noche-texto no-underline hover:bg-noche-2 ${alternarFavorito ? "pl-1" : "pl-[18px]"}`}>
         <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3.5 gap-y-0.5">
           <h2 className="max-w-full truncate text-[15px] font-semibold text-white">{campo.nombre}</h2>
           {campo.sitios.length ? <Frescura t={campo.ultimo} /> : null}
@@ -71,6 +93,7 @@ export function ResumenDeCampo({ campo, ficha }: { campo: CampoInicio; ficha: bo
           <ChevronRight size={15} aria-hidden />
         </span>
       </Link>
+      </div>
       <Aviso campo={campo} />
       {visto ? <Cuerpo campo={campo} ficha={ficha} /> : <div className={ficha ? "min-h-[220px]" : "min-h-[170px]"} />}
     </section>

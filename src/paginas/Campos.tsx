@@ -1,4 +1,4 @@
-// Todos los campos (admin y staff; se abre desde Inicio, que muestra solo los propios): cada campo con sus números (lotes, sitios, equipos,
+// Lista de campos (admin y staff; se abre desde el pie de Inicio): cada campo con sus números (lotes, sitios, equipos,
 // superficie) y su provincia. Desde acá se crea un campo; el perímetro y los lotes se dibujan en la app.
 // "Mis campos" (D-165, 7): cuántos lotes de cada campo piden atención, con los campos en grave primero.
 import { ChevronRight, MapPin, Plus } from "lucide-react";
@@ -30,7 +30,7 @@ export function Campos() {
   const campos = [...(c.datos?.campos ?? [])].sort((a, b) => peso(b.id) - peso(a.id));
   return (
     <>
-      <Barra migas={[{ texto: "Inicio", a: "/" }, { texto: "Todos los campos" }]}>
+      <Barra migas={[{ texto: "Inicio", a: "/" }, { texto: "Lista de campos" }]}>
         <Link
           to="/campos/nuevo"
           data-guia="nuevo-campo"
@@ -42,7 +42,7 @@ export function Campos() {
       </Barra>
       <Contenido>
         <Titulo
-          titulo="Todos los campos"
+          titulo="Lista de campos"
           datos="Los campos de todas las personas, con sus lotes, sitios y equipos."
         />
         <AvisoLectura consultas={[c]} />
