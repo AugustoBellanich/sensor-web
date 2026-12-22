@@ -15,6 +15,7 @@ import {
   csvTabla,
   datosTarjeta,
   filasTabla,
+  colorQuieto,
   leyendaCapa,
   ordenarPorAtencion,
   ordenarTabla,
@@ -44,7 +45,7 @@ export function LeyendaCapa({ capa, lotes }: { capa: CapaLote; lotes: EstadoLote
     <div data-guia="leyenda" className="pointer-events-auto rounded-lg bg-white/95 px-2.5 py-2 text-[11.5px] text-texto-2 shadow">
       {items.map((i) => (
         <div key={i.texto} className="flex items-center gap-1.5 leading-5">
-          <span aria-hidden className="inline-block h-2.5 w-3.5 rounded-sm border border-white" style={{ background: i.color }} />
+          <span aria-hidden className="inline-block h-2.5 w-3.5 rounded-sm border" style={colorQuieto(i.color, capa) ? { background: "#ffffff", borderColor: "#a3b18f" } : { background: i.color, borderColor: i.color === "#e0f2fe" ? "#38bdf8" : i.color }} />
           {i.texto}
         </div>
       ))}

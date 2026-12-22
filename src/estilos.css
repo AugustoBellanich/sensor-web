@@ -118,12 +118,12 @@
   font: 600 11px var(--font-sans); font-feature-settings: "tnum" 1;
 }
 
-/* PROTOTIPO: variantes del mapa del campo (?mapa=a|b|c). */
-[data-estilo] .marca-circulo { transform: scale(0.82); border-width: 2px; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35); }
-[data-estilo] .marca-dato { top: calc(var(--tam) - 1px); background: #ffffff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3); }
-[data-estilo] .leaflet-bar { border: 1px solid var(--color-linea); border-radius: 8px; overflow: hidden; box-shadow: none; }
-[data-estilo] .leaflet-bar a { width: 32px; height: 32px; line-height: 32px; color: #475569; font-weight: 500; }
-[data-estilo] .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.7); }
-[data-estilo] .rotulo-nombre { background: none; padding: 0; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; font-size: 11px; }
-[data-estilo="b"] .rotulo-nombre, [data-estilo="c"] .rotulo-nombre { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 4px #000; }
-[data-estilo] .rotulo-simbolo { scale: 0.8; border-width: 1.5px; }
+/* Mapa de un campo o un lote (componentes/MapaCampo.tsx): marcas y controles más livianos que en el mapa de la red (D-184). */
+.mapa-campo .marca-circulo { scale: 0.82; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35); }
+.mapa-campo .marca-dato { top: calc(var(--tam) - 1px); background: #ffffff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3); }
+.mapa-campo .rotulo-simbolo { scale: 0.8; border-width: 1.5px; }
+.mapa-campo .rotulo-nombre { background: none; padding: 0; font-size: 11px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.mapa-campo[data-fondo="satelite"] .rotulo-nombre { color: #ffffff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 4px #000; }
+.mapa-campo .leaflet-bar { border: 1px solid var(--color-linea); border-radius: 8px; overflow: hidden; box-shadow: none; }
+.mapa-campo .leaflet-bar a { width: 32px; height: 32px; line-height: 32px; color: #475569; font-weight: 500; }
+.mapa-campo .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.7); }
