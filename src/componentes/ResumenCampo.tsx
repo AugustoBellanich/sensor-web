@@ -58,7 +58,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
       titulo="Resumen de la campaña"
       derecha={
         r ? (
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Campaña"
               value={r.season.start}
