@@ -1,10 +1,11 @@
-// Resumen del campo por campaña (D-142, D-145): superficie, cultivos, edad de las plantaciones, riego,
+// Resumen del campo por campaña (D-142, D-145): superficie, cultivos (en un anillo), edad de las plantaciones, riego,
 // lotes con y sin sitio, y el agua, las aplicaciones y la cosecha cargadas en la campaña por lote. Cada lote entra con lo que tenía en
 // esa campaña (forma, cultivo, riego), también los que ya terminaron. Se baja como planilla.
 import { Download, NotebookPen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
+import { AnilloCultivos } from "@/componentes/AnilloCultivos";
 import { BotonVer } from "@/componentes/Plegado";
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
@@ -113,8 +114,8 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
               </p>
             ) : null}
           </div>
+          <AnilloCultivos cultivos={r.by_crop} />
           <div className="flex flex-wrap gap-5">
-            <Tabla titulo="Cultivo" filas={r.by_crop.map((g) => ({ ...g, nombre: g.crop_name ?? "Sin cultivo" }))} />
             <Tabla titulo="Riego" filas={r.by_irrigation.map((g) => ({ ...g, nombre: metodo(g.method) }))} />
             {r.by_cover?.length ? (
               <Tabla
