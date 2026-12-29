@@ -34,6 +34,8 @@ import { Barra, Contenido } from "@/componentes/Marco";
 import { Archivados } from "@/componentes/Archivados";
 import { PronosticoCampo } from "@/componentes/Pronostico";
 import { AlertasCampo } from "@/componentes/AlertasCampo";
+import { LluviaCampo } from "@/componentes/LluviaCampo";
+import { ListaCorta } from "@/componentes/Plegado";
 import { ResumenCampo } from "@/componentes/ResumenCampo";
 import { textoContinuacion } from "@/datos/lotes";
 import { IconoCultivo } from "@/componentes/IconoCultivo";
@@ -285,7 +287,7 @@ export function Campo() {
         {k?.can_edit && k.plots.length ? (
           <>
             <Link
-              to={`/campo/${k.id}/agua?tipo=lluvia&todos=1`}
+              to={`/campo/${k.id}/agua?tipo=lluvia`}
               className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
             >
               <CloudRain size={15} strokeWidth={1.9} aria-hidden />
@@ -425,6 +427,9 @@ export function Campo() {
               </div>
               <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
                 <PronosticoCampo campo={k.id} />
+                {k.plots.length ? (
+                  <LluviaCampo campo={k.id} mesCampana={k.season_start_month} puedeEditar={k.can_edit} alCambiar={c.actualizar} />
+                ) : null}
                 <AlertasCampo campo={k} />
                 <Tarjeta titulo="Red del campo" guia="red">
                   <p className="text-[13px] text-texto-2">
@@ -552,6 +557,7 @@ export function Campo() {
                   <Tarjeta
                     titulo={`Lotes anteriores (${k.ended_plots.length})`}
                   >
+                    <ListaCorta visibles={3} texto={`Ver los ${k.ended_plots.length} lotes anteriores`}>
                     {k.ended_plots.map((l) => (
                       <Link
                         key={l.id}
@@ -579,6 +585,7 @@ export function Campo() {
                         />
                       </Link>
                     ))}
+                    </ListaCorta>
                   </Tarjeta>
                 ) : null}
                 <Tarjeta
@@ -596,9 +603,14 @@ export function Campo() {
                   }
                 >
                   {k.sites.length ? (
-                    k.sites.map((s) => (
-                      <FilaSitio key={s.id} s={s} estado={estado} />
-                    ))
+                    <ListaCorta visibles={5} texto={`Ver los ${k.sites.length} sitios`}>
+                      {/* Los que tienen equipo, primero: son los que muestran datos. */}
+                      {[...k.sites]
+                        .sort((a, b) => Number(!!b.device) - Number(!!a.device))
+                        .map((s) => (
+                          <FilaSitio key={s.id} s={s} estado={estado} />
+                        ))}
+                    </ListaCorta>
                   ) : (
                     <p className="text-[13px] text-texto-2">Sin sitios.</p>
                   )}

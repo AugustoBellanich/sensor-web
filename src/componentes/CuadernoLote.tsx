@@ -5,6 +5,7 @@ import { Ban, Pencil, Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
+import { BotonVer } from "@/componentes/Plegado";
 import { Aviso, Boton, Cargando, Segmento, Tarjeta } from "@/componentes/ui";
 import {
   anularEventoCuaderno,
@@ -22,14 +23,18 @@ import { useConsulta } from "@/datos/useConsulta";
 
 const dmy = (f: string) => f.split("-").reverse().join("/");
 const FILTROS = [{ valor: "todo" as const, texto: "Todo" }, ...TIPOS_CUADERNO.map((t) => ({ valor: t, texto: NOMBRE_TIPO_CUADERNO[t] }))];
-const VISIBLES = 12;
+const VISIBLES = 3;
 
 export function CuadernoLote({ campo, lote, puedeEditar }: { campo: string; lote: string; puedeEditar: boolean }) {
   const c = useConsulta(useCallback(() => cuadernoLote(lote), [lote]));
   const [filtro, setFiltro] = useState<TipoCuaderno | "todo">("todo");
   const [todos, setTodos] = useState(false);
-  const eventos = (c.datos?.eventos ?? []).filter((e) => filtro === "todo" || e.kind === filtro);
-  const vistos = todos ? eventos : eventos.slice(0, VISIBLES);
+  const cargados = c.datos?.eventos ?? [];
+  const eventos = cargados.filter((e) => filtro === "todo" || e.kind === filtro);
+  // Plegado (D-193): cuántos hay de cada tipo y los últimos; el filtro y el resto, al abrir.
+  const larga = cargados.length > VISIBLES + 1;
+  const vistos = todos || !larga ? eventos : cargados.slice(0, VISIBLES);
+  const cuenta = TIPOS_CUADERNO.map((t) => ({ t, n: cargados.filter((e) => e.kind === t && !e.voided_at).length })).filter((x) => x.n);
   return (
     <Tarjeta
       titulo="Cuaderno"
@@ -46,9 +51,21 @@ export function CuadernoLote({ campo, lote, puedeEditar }: { campo: string; lote
         ) : null
       }
     >
-      <div className="mb-2 overflow-x-auto">
-        <Segmento etiqueta="Tipo" opciones={FILTROS} valor={filtro} alCambiar={setFiltro} />
-      </div>
+      {larga && todos ? (
+        <div className="mb-2 overflow-x-auto">
+          <Segmento etiqueta="Tipo" opciones={FILTROS} valor={filtro} alCambiar={setFiltro} />
+        </div>
+      ) : null}
+      {larga && !todos ? (
+        <p className="mb-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-texto-2">
+          {cuenta.map(({ t, n }) => (
+            <span key={t} className="inline-flex items-center gap-1.5">
+              <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: COLOR_TIPO[t] }} />
+              {NOMBRE_TIPO_CUADERNO[t]}: <span className="font-medium text-tinta">{n}</span>
+            </span>
+          ))}
+        </p>
+      ) : null}
       <Aviso mensaje={c.error} />
       {c.cargando && !c.datos ? <Cargando /> : null}
       {c.datos && !c.error && !eventos.length ? (
@@ -61,14 +78,15 @@ export function CuadernoLote({ campo, lote, puedeEditar }: { campo: string; lote
       {vistos.map((e) => (
         <FilaEvento key={e.id} e={e} campo={campo} lote={lote} puedeEditar={puedeEditar} alCambiar={c.actualizar} />
       ))}
-      {eventos.length > VISIBLES ? (
-        <button
-          type="button"
-          onClick={() => setTodos((t) => !t)}
-          className="mt-2 text-[13px] font-medium text-acento-oscuro hover:underline"
-        >
-          {todos ? "Ver menos" : `Ver todo (${eventos.length})`}
-        </button>
+      {larga ? (
+        <BotonVer
+          abierto={todos}
+          alCambiar={(v) => {
+            setTodos(v);
+            setFiltro("todo");
+          }}
+          texto={`Ver las ${cargados.length} anotaciones`}
+        />
       ) : null}
     </Tarjeta>
   );

@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUp, CircleAlert, Download, OctagonAlert, TrendingDown, 
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { BotonVer } from "@/componentes/Plegado";
 import { usePreferencia } from "@/componentes/SelectorDato";
 import { Segmento } from "@/componentes/ui";
 import {
@@ -16,6 +17,7 @@ import {
   datosTarjeta,
   filasTabla,
   colorQuieto,
+  conteoCapa,
   leyendaCapa,
   ordenarPorAtencion,
   ordenarTabla,
@@ -64,9 +66,15 @@ export function IconoNivel({ nivel }: { nivel: Nivel }) {
 
 export function TarjetasLotes({ campo, lotes, capa }: { campo: string; lotes: EstadoLote[]; capa: CapaLote }) {
   const orden = useMemo(() => ordenarPorAtencion(lotes), [lotes]);
+  const [abierto, setAbierto] = useState(false);
+  // Muchos lotes: el resumen por estado y los que piden atención; el resto, con el botón (D-193).
+  const larga = orden.length > MAX_TARJETAS + 1;
+  const conAviso = orden.filter((l) => ["grave", "aviso"].includes(l.layers.avisos.level));
+  const vistos = larga && !abierto ? conAviso.slice(0, MAX_TARJETAS) : orden;
   return (
     <div data-guia="tarjetas-lotes" className="flex flex-col">
-      {orden.map((l) => {
+      {larga ? <ResumenLotes capa={capa} lotes={lotes} /> : null}
+      {vistos.map((l) => {
         const c = l.layers[capa];
         const fondo = l.layers.avisos.level;
         const tendencia = capa === "agua" ? l.water.trend : null;
@@ -94,6 +102,31 @@ export function TarjetasLotes({ campo, lotes, capa }: { campo: string; lotes: Es
           </Link>
         );
       })}
+      {larga ? <BotonVer abierto={abierto} alCambiar={setAbierto} texto={`Ver los ${orden.length} lotes`} /> : null}
+    </div>
+  );
+}
+
+const MAX_TARJETAS = 5;
+
+/** Barra con la parte de los lotes en cada estado de la capa elegida, y cuántos son. */
+function ResumenLotes({ capa, lotes }: { capa: CapaLote; lotes: EstadoLote[] }) {
+  const partes = conteoCapa(capa, lotes);
+  return (
+    <div className="mb-1">
+      <div aria-hidden className="flex h-2 gap-0.5 overflow-hidden rounded-full">
+        {partes.map((p) => (
+          <span key={p.texto} title={`${p.texto}: ${p.n}`} style={{ flexGrow: p.n, background: p.color }} />
+        ))}
+      </div>
+      <p className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[12.5px] text-texto-2">
+        {partes.map((p) => (
+          <span key={p.texto} className="inline-flex items-center gap-1.5">
+            <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: p.color }} />
+            {p.texto}: <span className="font-medium text-tinta">{p.n}</span>
+          </span>
+        ))}
+      </p>
     </div>
   );
 }

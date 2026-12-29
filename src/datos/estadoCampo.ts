@@ -220,6 +220,13 @@ export function leyendaCapa(capa: CapaLote, lotes: EstadoLote[]): { color: strin
   return niveles[capa].map((n) => ({ color: COLOR_NIVEL[n].relleno, texto: texto[n] ?? COLOR_NIVEL[n].nombre }));
 }
 
+/** Cuántos lotes hay de cada color de la capa, en el orden de la leyenda (resumen de la lista plegada, D-193). */
+export function conteoCapa(capa: CapaLote, lotes: EstadoLote[]): { color: string; texto: string; n: number }[] {
+  return leyendaCapa(capa, lotes)
+    .map((i) => ({ ...i, n: lotes.filter((l) => colorLote(l, capa) === i.color).length }))
+    .filter((i) => i.n);
+}
+
 // ---------------------------------------------------------------- orden y tabla
 
 const RANGO: Record<Nivel, number> = { grave: 5, aviso: 4, info: 3, bien: 2, neutro: 1, sin_dato: 0 };

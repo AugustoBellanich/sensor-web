@@ -6,6 +6,7 @@ import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
 import { EnlacesLotes } from "@/componentes/HistoriaLote";
+import { ListaCorta } from "@/componentes/Plegado";
 import { CuadernoLote } from "@/componentes/CuadernoLote";
 import { MapaCampo } from "@/componentes/MapaCampo";
 import { Aviso, Boton, Cargando, Dato, Tarjeta, Titulo } from "@/componentes/ui";
@@ -122,6 +123,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
             {!agua.cargando && !agua.error && !eventos.length ? (
               <p className="text-[13px] text-texto-2">Sin riegos ni lluvias cargados.</p>
             ) : null}
+            <ListaCorta visibles={5} texto={`Ver los ${eventos.length} riegos y lluvias`}>
             {eventos.map((e) => {
               const riego = e.kind === "riego";
               const Icono = riego ? Droplets : CloudRain;
@@ -136,6 +138,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
                 </div>
               );
             })}
+            </ListaCorta>
           </Tarjeta>
           <CuadernoLote campo={campo.id} lote={lote.id} puedeEditar={false} />
         </div>

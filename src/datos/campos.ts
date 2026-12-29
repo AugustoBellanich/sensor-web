@@ -255,6 +255,10 @@ export type EventoAgua = {
   group_id?: string | null;
   unit_name?: string | null;
   group_plots?: number | null;
+  /** De dónde sale una lluvia (D-193): del campo, cargada solo en el lote o corregida en el lote. */
+  source?: "campo" | "lote" | "correccion" | null;
+  /** Lo que dice el campo: en una corrección, el total de ese día. */
+  field_mm?: number | null;
 };
 
 export async function aguaLote(

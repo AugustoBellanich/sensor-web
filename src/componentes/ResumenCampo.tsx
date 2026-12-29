@@ -5,11 +5,14 @@ import { Download, NotebookPen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
+import { BotonVer } from "@/componentes/Plegado";
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
 import { aguaPorUnidad, NOMBRE_TIPO_UNIDAD } from "@/datos/unidades";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo, type LoteDelResumen } from "@/datos/lotes";
+import { lluviaComun } from "@/datos/lluvia";
+import { fechaArgHoy } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
 
 /** "12.000 kg · 8.000 kg/ha"; sin cosecha, una raya. */
@@ -19,6 +22,9 @@ function textoCosecha(n: LoteDelResumen["notebook"]): string {
   const kg = `${Math.round(n.harvest_kg).toLocaleString("es-AR")} kg`;
   return n.harvest_kg_ha != null ? `${kg} · ${Math.round(n.harvest_kg_ha).toLocaleString("es-AR")} kg/ha` : kg;
 }
+
+const dmy = (f: string) => f.split("-").reverse().join("/");
+const diaAntes = (f: string) => new Date(Date.parse(f) - 86400e3).toISOString().slice(0, 10);
 
 const metodo = (m: string | null) => (m ? (NOMBRE_METODO[m as MetodoRiego] ?? m) : "Sin riego cargado");
 
@@ -42,6 +48,13 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
   const [fecha, setFecha] = useState<string | null>(null);
   const c = useConsulta(useCallback(() => resumenCampo(campo, fecha), [campo, fecha]));
   const r = c.datos?.resumen ?? null;
+  // La tabla por lote, plegada si es larga (D-193). La lluvia del campo se dice una vez, con su período; la
+  // columna aparece solo si algún lote tuvo otra.
+  const [verLotes, setVerLotes] = useState(false);
+  const larga = (r?.plots.length ?? 0) > 6;
+  const comun = r ? lluviaComun(r.plots) : null;
+  const conLluvia = !!r?.plots.some((l) => l.water.rain_mm && l.water.rain_mm !== comun);
+  const hoy = fechaArgHoy();
 
   function bajar() {
     if (!r) return;
@@ -90,7 +103,16 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
       {r && !r.plots.length ? <p className="text-[13px] text-texto-2">No hay lotes en esta campaña.</p> : null}
       {r && r.plots.length ? (
         <div className="flex flex-col gap-4">
-          <p className="text-[13px] text-texto-2">{textoTotales(r.totals)}</p>
+          <div className="text-[13px] text-texto-2">
+            <p>{textoTotales(r.totals)}</p>
+            {comun != null ? (
+              <p>
+                Lluvia del {dmy(r.season.start)} al {dmy(hoy < r.season.end ? hoy : diaAntes(r.season.end))}:{" "}
+                <span className="font-medium text-tinta">{mm(comun, 0)}</span>
+                {conLluvia ? ", salvo los lotes con otro valor en la tabla." : "."}
+              </p>
+            ) : null}
+          </div>
           <div className="flex flex-wrap gap-5">
             <Tabla titulo="Cultivo" filas={r.by_crop.map((g) => ({ ...g, nombre: g.crop_name ?? "Sin cultivo" }))} />
             <Tabla titulo="Riego" filas={r.by_irrigation.map((g) => ({ ...g, nombre: metodo(g.method) }))} />
@@ -102,6 +124,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
             ) : null}
             <Tabla titulo="Edad de la plantación" filas={r.by_age.map((g) => ({ ...g, nombre: RANGO_EDAD[g.range] }))} />
           </div>
+          {!larga || verLotes ? (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-left text-[13px]">
               <thead>
@@ -112,7 +135,7 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
                   <th className="py-1.5 pr-2 text-right font-medium">Superficie</th>
                   <th className="py-1.5 pr-2 font-medium">Riego</th>
                   <th className="py-1.5 pr-2 text-right font-medium">Riegos</th>
-                  <th className="py-1.5 pr-2 text-right font-medium">Lluvia</th>
+                  {conLluvia ? <th className="py-1.5 pr-2 text-right font-medium">Lluvia</th> : null}
                   <th className="py-1.5 pr-2 text-right font-medium">Aplic.</th>
                   <th className="py-1.5 pr-2 text-right font-medium">Cosecha</th>
                 </tr>
@@ -134,7 +157,11 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
                     <td className="py-1.5 pr-2 text-right text-texto-2">
                       {l.water.irrigations ? `${l.water.irrigations} · ${mm(l.water.irrigation_mm, 0)}` : "—"}
                     </td>
-                    <td className="py-1.5 pr-2 text-right text-texto-2">{l.water.rain_mm != null ? mm(l.water.rain_mm, 0) : "—"}</td>
+                    {conLluvia ? (
+                      <td className="py-1.5 pr-2 text-right text-texto-2">
+                        {l.water.rain_mm == null ? "—" : l.water.rain_mm === comun ? <span className="text-texto-3">la del campo</span> : mm(l.water.rain_mm, 0)}
+                      </td>
+                    ) : null}
                     <td className="py-1.5 pr-2 text-right text-texto-2">{l.notebook?.applications || "—"}</td>
                     <td className="py-1.5 pr-2 text-right text-texto-2" title={l.notebook?.harvests_without_kg ? "Hay cosechas en bins o cajas sin kg por unidad" : undefined}>
                       {textoCosecha(l.notebook)}
@@ -144,10 +171,15 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
               </tbody>
             </table>
           </div>
+          ) : null}
+          {larga ? (
+            <div className="-mt-3">
+              <BotonVer abierto={verLotes} alCambiar={setVerLotes} texto={`Ver los ${r.plots.length} lotes`} />
+            </div>
+          ) : null}
           <AguaPorUnidad campo={campo} inicio={r.season.start} />
           <p className="text-xs text-texto-3">
-            Campaña del {r.season.start.split("-").reverse().join("/")} al{" "}
-            {new Date(new Date(`${r.season.end}T12:00:00`).getTime() - 86400e3).toISOString().slice(0, 10).split("-").reverse().join("/")}. Cada lote,
+            Campaña del {dmy(r.season.start)} al {dmy(diaAntes(r.season.end))}. Cada lote,
             con su forma, cultivo y riego al {r.season.reference_date.split("-").reverse().join("/")} (o al día antes de terminar).
             {r.by_cover?.length ? " La cubierta es la última que tuvo en la campaña, aunque ya se haya sacado." : ""} La edad
             cuenta desde el año de implantación hasta el inicio de la campaña. El mes de inicio se cambia en Editar.

@@ -37,13 +37,15 @@ import {
   sistemasRiego,
   textoDuracion,
   textoHa,
+  type EventoAgua,
 } from "@/datos/campos";
 import { descargarKml } from "@/datos/exportarPoligono";
 import { loteConNombre } from "@/datos/nombreLote";
 import { familiaDeModelo } from "@/datos/familias";
 import { fechaHoraArg } from "@/datos/grafico";
 import { NOMBRE_TIPO_CUBIERTA, REGLAS_CUBIERTA, sinLluvia } from "@/datos/cubierta";
-import { anularEvento } from "@/datos/riego";
+import { barrasAgua, cambiosLluvia, cuantas, diaArg } from "@/datos/lluvia";
+import { anularEvento, fechaArgHoy, totalMm } from "@/datos/riego";
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { anularCarga, riegoDelCampo, textoParte, unidadesDelLote } from "@/datos/unidades";
 import { estadoCampo } from "@/datos/estadoCampo";
@@ -57,6 +59,9 @@ import { BotonQuitar } from "@/componentes/Quitar";
 import { HistoriaLote } from "@/componentes/HistoriaLote";
 import { LoteTerminado } from "@/paginas/LoteTerminado";
 import { SueloLote } from "@/componentes/SueloLote";
+import { BarrasAgua } from "@/componentes/BarrasAgua";
+import { CorregirLluviaLote } from "@/componentes/LluviaLote";
+import { BotonVer } from "@/componentes/Plegado";
 import { CuadernoLote } from "@/componentes/CuadernoLote";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
@@ -73,6 +78,8 @@ const PERIODOS = [
   { valor: "90", texto: "90 días" },
   { valor: "365", texto: "Un año" },
 ] as const;
+
+const VISIBLES_AGUA = 3;
 
 export function Lote() {
   const { campo = "", id = "" } = useParams();
@@ -110,13 +117,13 @@ export function Lote() {
     VIGENCIA.listas,
   );
   const agua = useConsulta(
-    useCallback(() => {
+    useCallback(async () => {
       const hoy = Date.now();
-      return aguaLote(
-        id,
-        dia(hoy - Number(dias) * 86400e3),
-        dia(hoy + 86400e3),
-      );
+      const desde = dia(hoy - Number(dias) * 86400e3);
+      const hasta = dia(hoy + 86400e3);
+      // Las correcciones en 0 mm no son lluvias: vienen aparte, para verlas y poder volver al valor del campo.
+      const [a, x] = await Promise.all([aguaLote(id, desde, hasta), cambiosLluvia(id, desde, hasta)]);
+      return { eventos: a.eventos, ceros: x.cambios.filter((y) => y.depth_mm === 0), error: a.error ?? x.error };
     }, [id, dias]),
     `lote:${id}:agua:${dias}`,
     VIGENCIA.listas,
@@ -132,9 +139,16 @@ export function Lote() {
   const poligono = l ? paraExportar(l, cultivoDe(l)) : null;
   const estadoLote = c.datos?.estado?.plots.find((x) => x.id === id) ?? null;
   const s = c.datos?.sistema ?? null;
-  const eventos = (agua.datos?.eventos ?? [])
-    .filter((e) => !e.voided_at)
-    .sort((x, y) => y.started_at.localeCompare(x.started_at));
+  const eventos: EventoAgua[] = [
+    ...(agua.datos?.eventos ?? []).filter((e) => !e.voided_at),
+    ...(agua.datos?.ceros ?? []).map((x) => ({
+      id: x.id, kind: "lluvia" as const, started_at: x.started_at, duration_min: null, origin: "manual", notes: x.reason,
+      voided_at: null, created_by_name: x.created_by_name, gross_mm: 0, net_mm: null, source: "correccion" as const, field_mm: x.field_mm,
+    })),
+  ].sort((x, y) => Date.parse(y.started_at) - Date.parse(x.started_at));
+  const [verAgua, setVerAgua] = useState(false);
+  const largaAgua = eventos.length > VISIBLES_AGUA + 1;
+  const hoyArg = fechaArgHoy();
 
   return (
     <>
@@ -279,68 +293,38 @@ export function Lote() {
                       Sin riegos ni lluvias cargados en el período.
                     </p>
                   ) : null}
-                  {eventos.map((e) => {
-                    const riego = e.kind === "riego";
-                    const Icono = riego ? Droplets : CloudRain;
-                    return (
-                      <div
-                        key={e.id}
-                        className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0"
-                      >
-                        <span
-                          className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-[#0369a1]" : "text-[#4338ca]"}`}
-                        >
-                          <Icono size={15} strokeWidth={1.9} aria-hidden />
-                          {riego ? "Riego" : "Lluvia"}
-                        </span>
-                        <span className="text-texto-2">
-                          {riego
-                            ? fechaHora(e.started_at)
-                            : fecha(e.started_at)}
-                        </span>
-                        <span className="truncate text-texto-3">
-                          {[
-                            e.unit_name,
-                            e.group_id && (e.group_plots ?? 0) > 1
-                              ? `repartido en ${e.group_plots} lotes`
-                              : null,
-                            textoDuracion(e.duration_min),
-                            e.created_by_name,
-                            e.notes,
-                          ]
-                            .filter(Boolean)
-                            .join(" · ")}
-                        </span>
-                        <span className="text-right font-medium text-tinta">
-                          {mm(e.gross_mm)}
-                        </span>
-                        {k?.can_edit ? (
-                          // contents: el enlace y Anular son celdas de la grilla (el formulario de
-                          // anular ocupa la fila entera debajo).
-                          <span className="contents">
-                            {e.group_id ? (
-                              <Link
-                                to={`/campo/${campo}/agua?carga=${e.group_id}&lote=${id}`}
-                                title="Corregir la carga"
-                                aria-label="Corregir la carga"
-                                className="flex h-7 w-7 items-center justify-center rounded-md text-texto-3 hover:bg-fondo hover:text-tinta"
-                              >
-                                <Pencil size={14} aria-hidden />
-                              </Link>
-                            ) : (
-                              <span />
-                            )}
-                            <Anular
-                              id={e.id}
-                              grupo={e.group_id ?? null}
-                              lotes={e.group_plots ?? 1}
-                              alAnular={agua.actualizar}
-                            />
-                          </span>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {eventos.length ? (
+                    <div className="mb-3 flex flex-col gap-2">
+                      <p className="text-[13px] text-texto-2">
+                        {(["riego", "lluvia"] as const).map((k) => {
+                          const t = totalMm(eventos.filter((e) => e.gross_mm !== 0), k);
+                          return t.n ? (
+                            <span key={k} className="mr-3">
+                              <span className="font-medium text-tinta">{mm(t.mm, 0)}</span> en {cuantas(t.n, t.sinCantidad, k)}
+                            </span>
+                          ) : null;
+                        })}
+                      </p>
+                      {largaAgua ? (
+                        <BarrasAgua
+                          barras={barrasAgua(eventos, dia(Date.parse(hoyArg) - Number(dias) * 86400e3), hoyArg)}
+                          etiqueta={`Riego y lluvia de ${l.name}, ${PERIODOS.find((p) => p.valor === dias)!.texto}`}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
+                  {(largaAgua && !verAgua ? eventos.slice(0, VISIBLES_AGUA) : eventos).map((e) => (
+                    <FilaAgua
+                      key={e.id}
+                      e={e}
+                      campo={campo}
+                      lote={id}
+                      puedeEditar={!!k?.can_edit}
+                      totalDia={eventos.filter((x) => x.kind === "lluvia" && diaArg(x.started_at) === diaArg(e.started_at))}
+                      alCambiar={agua.actualizar}
+                    />
+                  ))}
+                  {largaAgua ? <BotonVer abierto={verAgua} alCambiar={setVerAgua} texto={`Ver los ${eventos.length} riegos y lluvias`} /> : null}
                 </Tarjeta>
                 <CuadernoLote campo={campo} lote={id} puedeEditar={!!k?.can_edit} />
               </div>
@@ -589,7 +573,96 @@ export function Lote() {
   );
 }
 
-/** Anular un riego o una lluvia mal cargados: queda en el historial con el motivo, sin sumar. */
+/** Un riego o una lluvia del lote. La del campo se corrige acá solo para este lote; en todos, desde el campo. */
+function FilaAgua({
+  e, campo, lote, puedeEditar, totalDia, alCambiar,
+}: {
+  e: EventoAgua;
+  campo: string;
+  lote: string;
+  puedeEditar: boolean;
+  /** Las lluvias del lote ese día: una corrección reemplaza la suma. */
+  totalDia: EventoAgua[];
+  alCambiar: () => void;
+}) {
+  const [corrigiendo, setCorrigiendo] = useState(false);
+  const riego = e.kind === "riego";
+  const Icono = riego ? Droplets : CloudRain;
+  const corregida = e.source === "correccion";
+  const medidas = totalDia.filter((x) => x.gross_mm != null);
+  const delCampo = totalDia.filter((x) => x.source === "campo" && x.gross_mm != null);
+  return (
+    <div className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
+      <span className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-[#0369a1]" : "text-[#4338ca]"}`}>
+        <Icono size={15} strokeWidth={1.9} aria-hidden />
+        {riego ? "Riego" : "Lluvia"}
+      </span>
+      <span className="text-texto-2">{riego ? fechaHora(e.started_at) : fecha(e.started_at)}</span>
+      <span className="truncate text-texto-3">
+        {[
+          e.unit_name,
+          e.group_id && (e.group_plots ?? 0) > 1 ? `repartido en ${e.group_plots} lotes` : null,
+          textoDuracion(e.duration_min),
+          e.created_by_name,
+          e.notes,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+      </span>
+      <span className="text-right font-medium text-tinta">{mm(e.gross_mm, riego ? 1 : 2)}</span>
+      {puedeEditar ? (
+        // contents: el enlace y Anular son celdas de la grilla (el formulario de anular ocupa la fila entera debajo).
+        <span className="contents">
+          {e.group_id ? (
+            <Link
+              to={`/campo/${campo}/agua?carga=${e.group_id}&lote=${lote}`}
+              title="Corregir la carga"
+              aria-label="Corregir la carga"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-texto-3 hover:bg-fondo hover:text-tinta"
+            >
+              <Pencil size={14} aria-hidden />
+            </Link>
+          ) : riego ? (
+            <span />
+          ) : (
+            <button
+              type="button"
+              aria-expanded={corrigiendo}
+              onClick={() => setCorrigiendo(!corrigiendo)}
+              title="Corregir en este lote"
+              aria-label="Corregir en este lote"
+              className="flex h-7 w-7 items-center justify-center rounded-md text-texto-3 hover:bg-fondo hover:text-tinta"
+            >
+              <Pencil size={14} aria-hidden />
+            </button>
+          )}
+          {riego || e.source === "lote" ? (
+            <Anular id={e.id} grupo={e.group_id ?? null} lotes={e.group_plots ?? 1} alAnular={alCambiar} />
+          ) : (
+            <span />
+          )}
+          {corrigiendo ? (
+            <CorregirLluviaLote
+              lote={lote}
+              dia={diaArg(e.started_at)}
+              valor={medidas.length ? medidas.reduce((s, x) => s + x.gross_mm!, 0) : null}
+              campo={corregida ? (e.field_mm ?? null) : delCampo.length ? delCampo.reduce((s, x) => s + x.gross_mm!, 0) : null}
+              corregida={corregida}
+              alCerrar={() => setCorrigiendo(false)}
+              alCambiar={alCambiar}
+            />
+          ) : null}
+        </span>
+      ) : null}
+      {corregida || e.source === "lote" ? (
+        <span className="col-span-full -mt-1.5 text-xs text-texto-3">
+          Solo en este lote{e.field_mm != null ? `; en el campo, ${mm(e.field_mm, 2)}` : ""}.
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 /** Las unidades de riego en las que está el lote hoy (D-147). */
 function UnidadesDelLote({ campo, lote }: { campo: string; lote: string }) {
   const c = useConsulta(useCallback(() => riegoDelCampo(campo), [campo]));
@@ -612,6 +685,7 @@ function UnidadesDelLote({ campo, lote }: { campo: string; lote: string }) {
   );
 }
 
+/** Anular un riego o una lluvia mal cargados: queda en el historial con el motivo, sin sumar. */
 function Anular({
   id,
   grupo,

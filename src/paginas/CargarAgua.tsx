@@ -2,11 +2,13 @@
 // último riego y los lotes que se quieran marcar (el mismo turno puede regar varios; una lluvia,
 // todo el campo). La cantidad es opcional y se carga como se sepa. La base calcula los mm de cada
 // lote con su sistema de riego.
+// La lluvia se carga una vez para todo el campo (D-193), o como el total de un día en los lotes elegidos,
+// que ahí reemplaza a la del campo.
 // Si el campo tiene unidades de riego (D-147), el riego se carga por unidad (o por lote, a elección) y la
 // base lo reparte; la vista previa muestra lo que le toca a cada lote. Un volumen en varios lotes también
 // se reparte por superficie (R55). ?carga=<id> corrige una carga repartida entera.
 import { CloudRain, Droplets } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 
 import { Barra, Contenido } from "@/componentes/Marco";
@@ -30,6 +32,7 @@ import {
   leerDuracion,
   leerNumero,
   mm,
+  nuevoId,
   NOMBRE_FORMA,
   NOMBRE_METODO,
   sistemasRiego,
@@ -57,13 +60,18 @@ import {
   type Reparticion,
   type RiegoDelCampo,
 } from "@/datos/unidades";
-import { NOMBRE_TIPO_CUBIERTA, sinLluvia, textoSalteados } from "@/datos/cubierta";
+import { NOMBRE_TIPO_CUBIERTA, sinLluvia } from "@/datos/cubierta";
+import { cargarLluviaCampo, lluviasCampo, ponerLluviaLote } from "@/datos/lluvia";
 import { useConsulta } from "@/datos/useConsulta";
 
 const DIA_MS = 86400e3;
 const TIPOS = [
   { valor: "riego", texto: "Riego" },
   { valor: "lluvia", texto: "Lluvia" },
+] as const;
+const VALE = [
+  { valor: "campo", texto: "Todo el campo" },
+  { valor: "lotes", texto: "Solo algunos lotes" },
 ] as const;
 const POR = [
   { valor: "unidad", texto: "Por unidad" },
@@ -152,7 +160,6 @@ export function CargarAgua() {
           <Formulario
             campo={k}
             loteId={loteId}
-            todos={q.get("todos") === "1"}
             tipoInicial={cargaId ? "riego" : tipo}
             sistema={c.datos.sistema}
             ultimaDuracion={c.datos.ultimaDuracion}
@@ -168,7 +175,6 @@ export function CargarAgua() {
 type Props = {
   campo: DetalleCampo;
   loteId: string | null;
-  todos: boolean;
   tipoInicial: TipoEvento;
   sistema: SistemaRiego | null;
   ultimaDuracion: number | null;
@@ -179,7 +185,6 @@ type Props = {
 function Formulario({
   campo,
   loteId,
-  todos,
   tipoInicial,
   sistema,
   ultimaDuracion,
@@ -202,10 +207,11 @@ function Formulario({
         ? unidadesDelLote(riego, loteId).map((x) => ({ id: x.unidad.id, duracion: "" }))
         : [],
   );
-  // Lotes que la base salteó (lluvia con fecha en que estaban bajo cubierta): se avisa antes de salir.
-  const [salteados, setSalteados] = useState<string[] | null>(null);
+  const [vale, setVale] = useState<"campo" | "lotes">("campo");
+  // Reintentar lo mismo después de un corte usa el mismo id: la base no lo duplica.
+  const envio = useRef({ clave: "", id: "" });
   const [lotes, setLotes] = useState<string[]>(
-    carga?.plot_ids ?? (todos || !loteId ? campo.plots.map((x) => x.id) : [loteId]),
+    carga?.plot_ids ?? (loteId ? [loteId] : tipoInicial === "lluvia" ? [] : campo.plots.map((x) => x.id)),
   );
   const [fecha, setFecha] = useState(inicio?.fecha ?? fechaArgHoy());
   const [hora, setHora] = useState(inicio?.hora ?? horaArgAhora());
@@ -329,8 +335,12 @@ function Formulario({
   const ultimaValida = ultima && carga && ultima.group_id === carga.id ? null : ultima;
   const aviso = forma === "caudalimetro" ? avisoLectura(leerNumero(medidorDesde), ultimaValida) : null;
 
+  const lluviaEnLotes = tipo === "lluvia" && vale === "lotes";
+
   function cambiarTipo(t: TipoEvento) {
     setTipo(t);
+    setVale("campo");
+    setLotes(loteId ? [loteId] : t === "lluvia" ? [] : campo.plots.map((x) => x.id));
     setForma(formasPara(t, sistema?.method ?? null)[0]);
   }
 
@@ -368,12 +378,24 @@ function Formulario({
       return volver();
     }
     const destinoLotes = lotes.filter((x) => elegibles.some((y) => y.id === x));
-    if (!destinoLotes.length)
+    if (!destinoLotes.length && (tipo === "riego" || lluviaEnLotes))
       return setError(
         tipo === "lluvia" && lotes.length
           ? "Los lotes elegidos están bajo invernadero o macrotúnel: la lluvia no se carga en ellos."
           : "Elegí al menos un lote.",
       );
+    if (lluviaEnLotes) {
+      const v = leerNumero(lamina);
+      if (!fecha) return setError("Poné la fecha.");
+      if (v == null || v < 0 || v > 1000) return setError("Poné los milímetros (0 si ahí no llovió).");
+      setGuardando(true);
+      const r = await Promise.all(destinoLotes.map((x) => ponerLluviaLote(x, fecha, v, notas)));
+      setGuardando(false);
+      const mal = destinoLotes.filter((_, i) => !r[i]!.ok).map((x) => campo.plots.find((y) => y.id === x)?.name);
+      const motivo = r.find((x) => !x.ok);
+      if (motivo && !motivo.ok) return setError(`Sin guardar en ${mal.join(", ")}: ${motivo.mensaje} Podés volver a guardar.`);
+      return volver();
+    }
     const r = armarEvento({
       tipo,
       fecha,
@@ -389,7 +411,13 @@ function Formulario({
     });
     if (!r.ok) return setError(r.mensaje);
     setGuardando(true);
-    const e = await enviarEvento(destinoLotes, r.evento);
+    let e: { ok: true } | { ok: false; mensaje: string; sinRed?: boolean };
+    if (tipo === "lluvia") {
+      const { client_id: _id, ...resto } = r.evento;
+      const claveEnvio = JSON.stringify(resto);
+      if (envio.current.clave !== claveEnvio) envio.current = { clave: claveEnvio, id: nuevoId() };
+      e = await cargarLluviaCampo(campo.id, { ...r.evento, client_id: envio.current.id });
+    } else e = await enviarEvento(destinoLotes, r.evento);
     setGuardando(false);
     if (!e.ok)
       return setError(
@@ -397,8 +425,6 @@ function Formulario({
           ? "Sin conexión con la base. Los datos cargados se conservan en el formulario: volvé a intentar."
           : e.mensaje,
       );
-    const nombres = campo.plots.filter((x) => e.salteados.includes(x.id)).map((x) => x.name);
-    if (nombres.length) return setSalteados(nombres);
     volver();
   }
 
@@ -407,15 +433,6 @@ function Formulario({
   const cubiertos = campo.plots.filter((x) => !elegibles.includes(x)).map((x) => x.name);
   const todosElegidos = elegibles.every((x) => lotes.includes(x.id));
   const titulo = carga ? "Corregir riego" : tipo === "riego" ? "Cargar riego" : "Cargar lluvia";
-  if (salteados)
-    return (
-      <Tarjeta titulo="Lluvia cargada">
-        <p className="text-[13px] text-texto-2">{textoSalteados(salteados)}</p>
-        <div className="mt-3">
-          <Boton onClick={() => navegar(lote ? `/campo/${campo.id}/lote/${lote.id}` : `/campo/${campo.id}`)}>Entendido</Boton>
-        </div>
-      </Tarjeta>
-    );
   return (
     <>
       <Titulo
@@ -447,6 +464,24 @@ function Formulario({
               <Segmento etiqueta="Cargar" opciones={POR} valor={por} alCambiar={setPor} />
             </div>
           ) : null}
+          {tipo === "lluvia" ? (
+            <div>
+              <Segmento
+                etiqueta="Vale para"
+                opciones={VALE}
+                valor={vale}
+                alCambiar={(v) => {
+                  setVale(v);
+                  setForma("lamina");
+                }}
+              />
+              <p className="mt-2 text-[13px] text-texto-2">
+                {vale === "campo"
+                  ? "Vale para todos los lotes a cielo abierto."
+                  : "El total de ese día en los lotes elegidos. Reemplaza a la lluvia del campo; 0 mm si ahí no llovió."}
+              </p>
+            </div>
+          ) : null}
           <Tarjeta titulo="Cuándo">
             <div className="grid grid-cols-2 gap-4">
               <Campo
@@ -456,13 +491,16 @@ function Formulario({
                 max={fechaArgHoy()}
                 onChange={(e) => setFecha(e.target.value)}
               />
-              <Campo
-                etiqueta={tipo === "riego" ? "Empezó a las" : "Hora"}
-                type="time"
-                value={hora}
-                onChange={(e) => setHora(e.target.value)}
-              />
+              {lluviaEnLotes ? null : (
+                <Campo
+                  etiqueta={tipo === "riego" ? "Empezó a las" : "Hora"}
+                  type="time"
+                  value={hora}
+                  onChange={(e) => setHora(e.target.value)}
+                />
+              )}
             </div>
+            {tipo === "lluvia" ? <LluviaDelDia campo={campo.id} fecha={fecha} enLotes={lluviaEnLotes} /> : null}
           </Tarjeta>
           <Tarjeta
             titulo={tipo === "riego" ? "Cantidad de riego" : "Precipitación"}
@@ -470,7 +508,7 @@ function Formulario({
             <div className="mb-4 overflow-x-auto">
               <Segmento
                 etiqueta="Forma"
-                opciones={formas.map((f) => ({
+                opciones={(lluviaEnLotes ? (["lamina"] as const) : formas).map((f) => ({
                   valor: f,
                   texto:
                     f === "lamina" && tipo === "lluvia"
@@ -599,13 +637,9 @@ function Formulario({
                 />
               </div>
             ) : null}
-            {previa != null && lote && !repartida ? (
+            {previa != null && lote && !repartida && tipo === "riego" ? (
               <p className="mt-4 inline-flex items-center gap-2 rounded-lg bg-fondo px-3 py-2 text-[14px] font-medium text-tinta">
-                {tipo === "riego" ? (
-                  <Droplets size={17} className="text-[#0369a1]" aria-hidden />
-                ) : (
-                  <CloudRain size={17} className="text-[#4338ca]" aria-hidden />
-                )}
+                <Droplets size={17} className="text-[#0369a1]" aria-hidden />
                 ≈ {mm(previa)} mm
                 {lotes.length > 1 ? ` en ${lote.name}` : ""}
               </p>
@@ -687,6 +721,16 @@ function Formulario({
               })}
             </Tarjeta>
           </div>
+        ) : tipo === "lluvia" && vale === "campo" ? (
+          cubiertos.length ? (
+            <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-4">
+              <Tarjeta titulo="Sin lluvia">
+                <p className="text-[13px] text-texto-2">
+                  Bajo cubierta en esa fecha: {cubiertos.join(", ")}.
+                </p>
+              </Tarjeta>
+            </div>
+          ) : null
         ) : campo.plots.length > 1 ? (
           <div className="flex min-w-0 flex-[2_1_320px] flex-col gap-4">
             <Tarjeta
@@ -703,7 +747,7 @@ function Formulario({
                     )
                   }
                 >
-                  {todosElegidos && loteId ? "Solo este" : "Todo el campo"}
+                  {todosElegidos && loteId ? "Solo este" : tipo === "lluvia" ? "Marcar todos" : "Todo el campo"}
                 </button>
               }
             >
@@ -761,6 +805,24 @@ function Formulario({
         ) : null}
       </form>
     </>
+  );
+}
+
+/** Lo que ya hay cargado ese día en el campo, para no cargar la misma lluvia dos veces. */
+function LluviaDelDia({ campo, fecha, enLotes }: { campo: string; fecha: string; enLotes: boolean }) {
+  const c = useConsulta(
+    useCallback(() => (fecha ? lluviasCampo(campo, fecha, fecha) : Promise.resolve({ lluvias: [], error: null })), [campo, fecha]),
+  );
+  const l = c.datos?.lluvias ?? [];
+  if (!l.length) return null;
+  const medido = l.reduce((s, x) => s + (x.depth_mm ?? 0), 0);
+  return (
+    <div className="mt-3">
+      <Aviso
+        tipo="aviso"
+        mensaje={`Ese día el campo ya tiene ${l.length === 1 ? "una lluvia" : `${l.length} lluvias`}${medido ? ` (${mm(medido, 2)} mm)` : ""}. ${enLotes ? "En los lotes elegidos se reemplaza." : "Esta se suma."}`}
+      />
+    </div>
   );
 }
 
