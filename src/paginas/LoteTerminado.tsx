@@ -145,7 +145,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
         <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
           <Tarjeta titulo="Última forma">
             {lote.boundary ? (
-              <MapaCampo alto={260} etiqueta={`Última forma de ${lote.name}`} poligonos={[{ id: lote.id, puntos: anillo(lote.boundary) }]} puntos={[]} />
+              <MapaCampo alto={260} etiqueta={`Última forma de ${lote.name}`} poligonos={[{ id: lote.id, puntos: anillo(lote.boundary), destacado: true }]} puntos={[]} />
             ) : (
               <p className="text-[13px] text-texto-2">Sin forma dibujada.</p>
             )}

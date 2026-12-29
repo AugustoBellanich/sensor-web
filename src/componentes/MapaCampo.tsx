@@ -1,6 +1,7 @@
 // Mapa de un campo o un lote: perímetro, lotes pintados y sitios con el ícono de su familia y el dato de
 // ahora. Encuadra todo. El fondo es un mapa de calles en gris claro, y se puede pasar a satélite. Con perímetro, el
 // campo va en verde pálido y lo de afuera se atenúa; el color fuerte queda para los lotes con algo que decir (D-184). El símbolo y el nombre de cada lote aparecen al acercarse (D-178).
+// En la página de un lote abre en satélite, con el lote destacado (pedido de Augusto, 29/12/2026).
 import { ZOOM_IMAGEN, ZOOM_MAXIMO } from "@/datos/geo";
 import L from "leaflet";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -11,7 +12,7 @@ import { marcaSitio } from "@/componentes/marcas";
 import { usePreferencia } from "@/componentes/SelectorDato";
 import { marcaLote, simboloLote } from "@/componentes/simboloLote";
 import { lienzoSuave } from "@/componentes/lienzoSuave";
-import { trazoLote, trazoPerimetro, trazoVelo } from "@/componentes/trazos";
+import { trazoDestacado, trazoLote, trazoPerimetro, trazoVelo } from "@/componentes/trazos";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import type { Familia } from "@/datos/familias";
 import { decidirRotulos, type Caja } from "@/datos/rotulos";
@@ -24,6 +25,8 @@ export type PoligonoMapa = {
   nombre?: string;
   a?: string;
   perimetro?: boolean;
+  /** El lote de la página: contorno marcado y lo de afuera atenuado. Abre en satélite. */
+  destacado?: boolean;
   cubierta?: TipoCubierta | null;
   /** Grupo del cultivo: da el símbolo. */
   grupo?: string | null;
@@ -113,10 +116,13 @@ function Encuadrar({ puntos }: { puntos: [number, number][] }) {
 export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: { poligonos: PoligonoMapa[]; puntos: PuntoMapa[]; alto?: number; etiqueta: string; /** Leyenda en la esquina inferior izquierda. */ leyenda?: ReactNode }) {
   const navegar = useNavigate();
   const todo = useMemo(() => [...poligonos.flatMap((p) => p.puntos), ...puntos.map((p) => [p.lat, p.lng] as [number, number])], [poligonos, puntos]);
-  const [fondo, setFondo] = usePreferencia<Fondo>("fondo-mapa", "mapa");
+  const destacado = poligonos.find((p) => p.destacado);
+  // En un lote no hay nada que comparar: abre en satélite, y lo que se elige ahí no cambia el mapa del campo.
+  const [fondo, setFondo] = usePreferencia<Fondo>(destacado ? "fondo-mapa-lote" : "fondo-mapa", destacado ? "satelite" : "mapa");
   const f = FONDO[fondo] ?? FONDO.mapa;
   const [lienzo] = useState(lienzoSuave);
   const perimetro = poligonos.find((p) => p.perimetro);
+  const enFoco = perimetro ?? destacado;
   const conNombre = useMemo(() => poligonos.filter((p) => p.nombre && !p.perimetro), [poligonos]);
   return (
     <div className="mapa-campo relative overflow-hidden rounded-xl border border-linea" data-fondo={fondo} style={{ height: alto }}>
@@ -143,12 +149,12 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           maxNativeZoom={f.zoom}
         />
         <Encuadrar puntos={todo} />
-        {perimetro ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, perimetro.puntos]} interactive={false} pathOptions={trazoVelo(fondo === "satelite")} /> : null}
+        {enFoco ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, enFoco.puntos]} interactive={false} pathOptions={trazoVelo(fondo === "satelite", !perimetro)} /> : null}
         {poligonos.map((p) => (
           <Polygon
             key={p.id}
             positions={p.puntos}
-            pathOptions={p.perimetro ? trazoPerimetro(fondo === "satelite") : trazoLote(p, fondo === "satelite")}
+            pathOptions={p.perimetro ? trazoPerimetro(fondo === "satelite") : p.destacado ? trazoDestacado(fondo === "satelite") : trazoLote(p, fondo === "satelite")}
             eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}
           >
             {p.nombre ? (

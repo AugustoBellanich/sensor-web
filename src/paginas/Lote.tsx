@@ -354,7 +354,7 @@ export function Lote() {
                     <MapaCampo
                       alto={260}
                       etiqueta={`Forma de ${l.name}`}
-                      poligonos={[{ id: l.id, puntos: anillo(l.boundary) }]}
+                      poligonos={[{ id: l.id, puntos: anillo(l.boundary), destacado: true }]}
                       puntos={sitios
                         .filter((x) => x.lat != null && x.lng != null)
                         .map((x) => ({
