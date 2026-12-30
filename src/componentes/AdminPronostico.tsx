@@ -1,6 +1,6 @@
 // Administración → Modelo de pronóstico (D-201): cómo se arma hoy, con qué reglas y cuánto difiere de lo que miden los C01.
 // Solo muestra. El ajuste de cada campo irá acá cuando esté hecho (docs/propuestas/pronostico-del-campo.md, sección 4).
-import { CloudDownload, GitCompareArrows, ListChecks, Workflow } from "lucide-react";
+import { ChevronDown, ChevronUp, CloudDownload, GitCompareArrows, ListChecks, Workflow } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 
 import { BotonVer } from "@/componentes/Plegado";
@@ -15,6 +15,7 @@ import {
   reglasSinNombre,
   valorRegla,
   type Bajada,
+  type CampoComparado,
   type Diferencia,
   type Fuente,
   type ModeloPronostico,
@@ -48,7 +49,7 @@ export function AdminPronostico() {
           <ComoSeArma m={m} />
           <div className="grid items-start gap-4 lg:grid-cols-2">
             <div className="flex flex-col gap-4">
-              <Comparacion sitios={m.sitios} />
+              <Comparacion campos={m.campos} hayError={!!c.error} />
               <Bajadas bajadas={m.bajadas} fuentes={m.fuentes} />
             </div>
             <Reglas versiones={m.versiones} />
@@ -141,51 +142,95 @@ function Reglas({ versiones }: { versiones: VersionReglas[] }) {
   );
 }
 
-function Comparacion({ sitios }: { sitios: ModeloPronostico["sitios"] }) {
+function Comparacion({ campos, hayError }: { campos: ModeloPronostico["campos"]; hayError: boolean }) {
+  const conDatos = campos.filter((c) => c.sitios.length);
   return (
     <Tarjeta titulo="Diferencia con lo medido" icono={GitCompareArrows} derecha={<span className="text-xs text-texto-3">{`Últimos ${DIAS_COMPARACION} días`}</span>}>
-      <p className="mb-3 text-[13px] text-texto-2">Pronosticado menos medido por cada C01, solo con lecturas buenas. Negativo: el pronóstico dio menos.</p>
-      {!sitios.length ? <p className="text-[13px] text-texto-2">Todavía no hay horas comparadas.</p> : null}
-      <div className="flex flex-col gap-5">
-        {sitios.map((s) => (
-          <div key={s.sitio}>
-            <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] font-medium text-tinta">
-              {s.nombre}
-              <span className="text-xs font-normal text-texto-3">{s.dias === 1 ? "1 día" : `${s.dias} días`} de datos</span>
-            </h3>
-            <table className="mt-1 w-full text-[13px]">
-              <thead>
-                <tr className="text-left text-xs text-texto-3">
-                  <th className="py-1.5 font-normal">Variable y plazo</th>
-                  <th className="py-1.5 text-right font-normal">Diferencia media</th>
-                  <th className="py-1.5 text-right font-normal">Error medio</th>
-                </tr>
-              </thead>
-              <tbody>
-                {s.resumen.map((r) => (
-                  <tr key={`${r.variable}${r.plazo}`} className="border-t border-separador">
-                    <td className="py-1.5 text-texto-2">
-                      {VARIABLE[r.variable]}, {r.plazo === 1 ? "1 día antes" : "2 días antes"}
-                    </td>
-                    <td className="py-1.5 text-right text-tinta tabular-nums">{conSigno(r.dif.media, UNIDAD[r.variable])}</td>
-                    <td className="py-1.5 text-right text-tinta tabular-nums">{`${num(r.dif.error)} ${UNIDAD[r.variable]}`}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            {s.porHora.some(Boolean) ? (
-              <>
-                <p className="mt-3 mb-1 text-xs text-texto-3">Temperatura por hora del día, 1 día antes (°C)</p>
-                <BarrasPorHora horas={s.porHora} nombre={s.nombre} />
-              </>
-            ) : null}
-          </div>
-        ))}
-      </div>
+      <p className="mb-2 text-[13px] text-texto-2">Pronosticado menos medido por cada C01, solo con lecturas buenas. Negativo: el pronóstico dio menos.</p>
+      {!campos.length ? <p className="text-[13px] text-texto-2">{hayError ? "No se pudo leer la comparación." : "Todavía no hay campos."}</p> : null}
+      {campos.map((c) => (
+        <CampoComparacion key={c.id} campo={c} abiertoAlEntrar={conDatos.length === 1} />
+      ))}
       <p className="mt-3 text-xs text-texto-3">
-        Para ajustar un lote harán falta {MIN_DIAS_AJUSTE} días de datos y un C01 verificado: si el abrigo se calienta al sol, el ajuste copiaría ese error.
+        Para ajustar un campo harán falta {MIN_DIAS_AJUSTE} días de datos y un C01 verificado: si el abrigo se calienta al sol, el ajuste copiaría ese error.
       </p>
     </Tarjeta>
+  );
+}
+
+/** Un campo: su resumen a la vista y el detalle de cada C01 plegado (abierto si es el único con datos). */
+function CampoComparacion({ campo, abiertoAlEntrar }: { campo: CampoComparado; abiertoAlEntrar: boolean }) {
+  const [abierto, setAbierto] = useState(abiertoAlEntrar);
+  const hay = campo.sitios.length > 0;
+  const Icono = abierto ? ChevronUp : ChevronDown;
+  const titulo = (
+    <>
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
+        <span className="text-[13.5px] font-medium text-tinta">{campo.nombre}</span>
+        <span className="text-xs text-texto-3">{hay ? (campo.sitios.length === 1 ? "1 sitio comparado" : `${campo.sitios.length} sitios comparados`) : "Sin comparación"}</span>
+      </span>
+      {hay ? <Icono size={16} className="shrink-0 text-texto-3" aria-hidden /> : null}
+    </>
+  );
+  return (
+    <div className="border-t border-separador py-1.5">
+      {hay ? (
+        <button type="button" aria-expanded={abierto} onClick={() => setAbierto(!abierto)} className="flex min-h-10 w-full items-center gap-2 text-left">
+          {titulo}
+        </button>
+      ) : (
+        <div className="flex min-h-8 items-center">{titulo}</div>
+      )}
+      {campo.notas.map((n) => (
+        <p key={n} className="pb-1 text-[13px] text-texto-2">
+          {n}
+        </p>
+      ))}
+      {hay && abierto ? (
+        <div className="flex flex-col gap-5 pt-1 pb-2">
+          {campo.sitios.map((s) => (
+            <SitioComparado key={s.sitio} s={s} />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function SitioComparado({ s }: { s: CampoComparado["sitios"][number] }) {
+  return (
+    <div>
+      <h3 className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13px] font-medium text-texto-2">
+        {s.nombre}
+        <span className="text-xs font-normal text-texto-3">{s.dias === 1 ? "1 día" : `${s.dias} días`} de datos</span>
+      </h3>
+      <table className="mt-1 w-full text-[13px]">
+        <thead>
+          <tr className="text-left text-xs text-texto-3">
+            <th className="py-1.5 font-normal">Variable y plazo</th>
+            <th className="py-1.5 text-right font-normal">Diferencia media</th>
+            <th className="py-1.5 text-right font-normal">Error medio</th>
+          </tr>
+        </thead>
+        <tbody>
+          {s.resumen.map((r) => (
+            <tr key={`${r.variable}${r.plazo}`} className="border-t border-separador">
+              <td className="py-1.5 text-texto-2">
+                {VARIABLE[r.variable]}, {r.plazo === 1 ? "1 día antes" : "2 días antes"}
+              </td>
+              <td className="py-1.5 text-right text-tinta tabular-nums">{conSigno(r.dif.media, UNIDAD[r.variable])}</td>
+              <td className="py-1.5 text-right text-tinta tabular-nums">{`${num(r.dif.error)} ${UNIDAD[r.variable]}`}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {s.porHora.some(Boolean) ? (
+        <>
+          <p className="mt-3 mb-1 text-xs text-texto-3">Temperatura por hora del día, 1 día antes (°C)</p>
+          <BarrasPorHora horas={s.porHora} nombre={s.nombre} />
+        </>
+      ) : null}
+    </div>
   );
 }
 
