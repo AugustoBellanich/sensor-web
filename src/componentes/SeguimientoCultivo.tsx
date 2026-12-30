@@ -1,19 +1,20 @@
 // Ciclo del cultivo en la ficha del lote (I52): en qué etapa está, dibujada en su ciclo, cuánta agua consume en la semana que
 // viene contra la lluvia pronosticada, y el calor acumulado. Las cuentas y los parámetros de cada cultivo, en datos/cultivo.ts.
 // Funciona con lo que haya cargado: solo aparece lo que dice algo propio de este lote. El ciclo se dibuja si el cultivo cambia de
-// etapa (los de hoja perenne, no); el consumo, si hay Kc y el lote está al aire libre. Si no queda nada para decir, no hay tarjeta.
+// etapa y hay una fecha del lote de donde partir (la siembra o un estado anotado): un calendario de otro clima no alcanza. El
+// consumo, si hay Kc y el lote está al aire libre. Si no queda nada para decir, no hay tarjeta.
 import { Leaf } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { AguaSemana } from "@/componentes/AguaSemana";
 import { ConAyuda } from "@/componentes/Ayuda";
 import { DibujoCiclo } from "@/componentes/DibujoCiclo";
 import { ConIcono } from "@/componentes/Indice";
 import { Tarjeta } from "@/componentes/ui";
-import { useAncho } from "@/componentes/useAncho";
 import { num } from "@/datos/agro";
 import { VIGENCIA } from "@/datos/cache";
-import { listasCultivos, mm, type Cultivo, type DetalleCampo, type Lote } from "@/datos/campos";
+import { listasCultivos, type Cultivo, type DetalleCampo, type Lote } from "@/datos/campos";
 import { cuadernoLote } from "@/datos/cuaderno";
 import {
   acumular,
@@ -26,10 +27,8 @@ import {
   porteDe,
   seguimiento,
   sensorDeAire,
-  suma,
   sumarDias,
   tbaseDe,
-  type DiaAgua,
   type EstadoCargado,
   type Etapa,
   type Porte,
@@ -44,7 +43,6 @@ import { fechaArgHoy } from "@/datos/riego";
 import { diarioSitio } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { useConsulta } from "@/datos/useConsulta";
-import { tono } from "@/tema/tono";
 
 const dmy = (f: string) => f.slice(0, 10).split("-").reverse().join("/");
 const dm = (f: string) => dmy(f).slice(0, 5);
@@ -126,14 +124,16 @@ function Panel({ campo, lote, estado, actividad: a, cultivo }: Props & { activid
   const aire = useAire(sitio, desde, hoy, tbase, lote.id, perenne);
 
   const porte = porteDe(codigo, perenne);
-  const cambia = porte !== "perenne" && seg.tipo !== "sin_parametros" && (seg.tipo !== "falta" || campo.can_edit);
-  const ciclo = porte !== "perenne" && "ciclo" in seg ? seg.ciclo : null;
+  // Sin una fecha del lote, la etapa sale de un calendario de otro clima: sirve para estimar el consumo, no para dibujar el ciclo.
+  const calendario = "ciclo" in seg && seg.ciclo?.origen === "calendario";
+  const cambia = porte !== "perenne" && !calendario && seg.tipo !== "sin_parametros" && (seg.tipo !== "falta" || campo.can_edit);
+  const ciclo = cambia && "ciclo" in seg ? seg.ciclo : null;
   const conAgua = aireLibre && agua.some((d) => d.etc != null);
 
-  // El calor cuenta desde un hecho del lote o del ciclo; en los de hoja perenne, solo desde una brotación anotada.
+  // El calor cuenta desde una fecha del lote: la siembra o la brotación anotada.
   const medidos = aire.datos && !aire.error ? aire.datos.dias : [];
   const inicio = inicioGrados(a, perenne, aire.datos?.brotacion ?? null, hoy);
-  const conCalor = seg.tipo === "activo" && inicio && (porte !== "perenne" || inicio.que === "brotación");
+  const conCalor = seg.tipo === "activo" && inicio && inicio.que !== "ciclo";
   const calor = conCalor ? acumular(medidos, inicio.fecha, ayer, "gdd") : null;
   const horas = frio ? acumular(medidos, frio.desde, frio.hasta, "horas_frio") : null;
   const conAire = !!sensor && (!!calor?.dias || !!horas?.dias);
@@ -144,19 +144,36 @@ function Panel({ campo, lote, estado, actividad: a, cultivo }: Props & { activid
       <div className="flex flex-col gap-5">
         {cambia ? (
           <div>
-            <p className="text-[15px] font-semibold text-tinta">{titular(seg, porte)}</p>
+            <p className="text-[15px] font-semibold text-tinta">{titular(seg, porte, !!cargado && !cargado.viejo)}</p>
             <p className="mt-0.5 text-[13px] text-texto-2">
               <Origen seg={seg} estado={cargado} ficha={a.phenological_stage ?? null} siembra={a.start_date} hoy={hoy} editar={campo.can_edit ? `/campo/${campo.id}` : null} lote={lote.id} />
             </p>
             {ciclo ? (
               <div className="mt-3">
-                <DibujoCiclo ciclo={ciclo} porte={porte} hoy={hoy} />
+                <DibujoCiclo ciclo={ciclo} porte={porte} cultivo={codigo} hoy={hoy} />
                 {par?.nota ? <p className="mt-2 text-[13px] text-texto-2">{par.nota}</p> : null}
+                <p className="mt-1 text-xs text-texto-3">
+                  {porte === "anual" ? "Duraciones de referencia: cambian con la variedad, la fecha de siembra y el clima." : "Duraciones de referencia: cambian con la variedad y el clima."}
+                </p>
               </div>
             ) : null}
           </div>
         ) : null}
-        {conAgua ? <Semana dias={agua} hoy={hoy} titulo={cambia ? "Agua, próximos" : "Próximos"} /> : null}
+        {conAgua ? (
+          <div>
+            <h3 className="mb-2 text-[13px] font-semibold text-tinta">
+              <ConAyuda que="el consumo del cultivo" texto={AYUDA.consumoCultivo}>
+                {`${cambia ? "Agua, próximos" : "Próximos"} ${agua.length} días`}
+              </ConAyuda>
+            </h3>
+            <AguaSemana dias={agua} hoy={hoy} />
+            {calendario && porte !== "perenne" ? (
+              <p className="mt-2 text-[13px] text-texto-2">
+                <Origen seg={seg} estado={cargado} ficha={a.phenological_stage ?? null} siembra={a.start_date} hoy={hoy} editar={campo.can_edit ? `/campo/${campo.id}` : null} lote={lote.id} />
+              </p>
+            ) : null}
+          </div>
+        ) : null}
         {conAire ? (
           <div className={`flex flex-wrap gap-x-10 gap-y-3 ${cambia || conAgua ? "border-t border-separador pt-4" : ""}`}>
             {calor?.dias ? (
@@ -189,16 +206,17 @@ const CONSUMO: Record<Etapa, string> = {
   final: "el consumo de agua baja",
 };
 
-function titular(s: Seguimiento, porte: Exclude<Porte, "perenne">): string {
+/** Lo anotado hace poco se afirma; lo que sale de contar días, se dice que es estimado. */
+function titular(s: Seguimiento, porte: Exclude<Porte, "perenne">, visto: boolean): string {
   switch (s.tipo) {
     case "activo":
-      return `${NOMBRE_ETAPA[porte][s.etapa]}: ${CONSUMO[s.etapa]}`;
+      return visto && s.origen === "estado" ? `${NOMBRE_ETAPA[porte][s.etapa]}: ${CONSUMO[s.etapa]}` : `Etapa estimada: ${NOMBRE_ETAPA[porte][s.etapa].toLowerCase()}`;
     case "reposo":
-      return "En reposo";
+      return visto ? "En reposo" : "Etapa estimada: reposo";
     case "sin_sembrar":
       return `Siembra prevista para el ${dmy(s.siembra)}`;
     case "terminado":
-      return "Ciclo cumplido";
+      return "Pasó la duración de referencia del ciclo";
     case "falta":
       return s.que === "siembra" ? "Falta la fecha de siembra" : "Falta el estado fenológico";
     case "sin_parametros":
@@ -232,61 +250,8 @@ function Origen({ seg, estado, ficha, siembra, hoy, editar, lote }: {
   const origen = seg.tipo === "activo" ? seg.origen : (seg.ciclo?.origen ?? "estado");
   if (origen === "estado" && estado) return <>{`${estado.label ?? "Estado"}, anotado el ${dm(estado.on)}.`} {enlace("cuaderno", "Actualizar")}</>;
   if (origen === "siembra" && siembra) return <>{`Sembrado el ${dmy(siembra)}, hace ${diasEntre(siembra, hoy)} días.`} {enlace("cultivo", "Corregir la fecha")}</>;
-  if (ficha) return <>{`Estimado por calendario: “${ficha}” no tiene fecha.`} {enlace("cuaderno", "Anotarlo con fecha")}</>;
-  return <>Estimado por calendario. {enlace("cuaderno", "Anotar el estado fenológico")}</>;
-}
-
-// ---------------------------------------------------------------- agua de la semana
-
-const CONSUME = tono("#0ea5e9");
-const LLUEVE = tono("#4f46e5");
-const DIAS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-
-/** Lo que consumiría el cultivo en los días del pronóstico, día por día, contra la lluvia esperada, en la misma escala. */
-function Semana({ dias, hoy, titulo }: { dias: DiaAgua[]; hoy: string; titulo: string }) {
-  const [caja, ancho] = useAncho();
-  const total = suma(dias, "etc") ?? 0;
-  const lluvia = suma(dias, "lluvia");
-  const escala = Math.max(total, lluvia ?? 0, 1);
-  const pct = (v: number) => `${(v / escala) * 100}%`;
-  const dia = (f: string) => (f === hoy ? "Hoy" : DIAS[new Date(`${f}T12:00:00Z`).getUTCDay()]!.slice(0, ancho < 260 ? 2 : 3));
-  // Con mucha lluvia o en pantallas chicas los tramos quedan angostos: ahí el detalle de cada día no entra.
-  const entra = (Math.min(...dias.map((d) => d.etc ?? 0)) / escala) * ancho >= 19.5;
-  return (
-    <div>
-      <h3 className="mb-2 text-[13px] font-semibold text-tinta">
-        <ConAyuda que="el consumo del cultivo" texto={AYUDA.consumoCultivo}>
-          {`${titulo} ${dias.length} días`}
-        </ConAyuda>
-      </h3>
-      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1.5 sm:gap-x-3 text-[13px]">
-        <span className="leading-5 text-texto-2">Consumo</span>
-        <div ref={caja} className="min-w-0">
-        <span className="flex" style={{ width: pct(total) }}>
-          {dias.map((d, i) => (
-            <span key={d.fecha} className="flex min-w-0 flex-col items-center" style={{ width: `${((d.etc ?? 0) / Math.max(total, 0.01)) * 100}%` }} title={`${dm(d.fecha)}: ${mm(d.etc)}`}>
-              <span aria-hidden className={`h-5 w-full border-tarjeta ${i ? "border-l-2" : "rounded-l-[4px]"} ${i === dias.length - 1 ? "rounded-r-[4px]" : ""}`} style={{ background: CONSUME }} />
-              {entra ? (
-                <>
-                  <span className="mt-1 text-[11px] font-medium text-tinta sm:text-xs">{num(d.etc)}</span>
-                  <span className="text-[10.5px] text-texto-3 sm:text-[11px]">{dia(d.fecha)}</span>
-                </>
-              ) : null}
-            </span>
-          ))}
-        </span>
-        </div>
-        <span className="text-right leading-5 font-semibold text-tinta">{mm(total, 0)}</span>
-        {lluvia != null ? (
-          <>
-            <span className="leading-5 text-texto-2">Lluvia</span>
-            <span aria-hidden className="h-5 rounded-[4px]" style={{ width: pct(lluvia), minWidth: lluvia > 0 ? 3 : 0, background: LLUEVE }} />
-            <span className="text-right leading-5 font-semibold text-tinta">{mm(lluvia, 0)}</span>
-          </>
-        ) : null}
-      </div>
-    </div>
-  );
+  if (ficha) return <>{`Con la etapa estimada por calendario: “${ficha}” no tiene fecha.`} {enlace("cuaderno", "Anotarlo con fecha")}</>;
+  return <>Con la etapa estimada por calendario. {enlace("cuaderno", "Anotar el estado fenológico")}</>;
 }
 
 // ---------------------------------------------------------------- calor y frío acumulados

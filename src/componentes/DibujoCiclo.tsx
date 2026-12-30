@@ -16,7 +16,7 @@ const TIERRA = 88; // línea del suelo
 const HONDO = 40; // lo que baja el Kc más alto del ciclo
 const NOMBRES = 20; // renglón de las etapas
 
-export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Exclude<Porte, "perenne">; hoy: string }) {
+export function DibujoCiclo({ ciclo, porte, cultivo, hoy }: { ciclo: Ciclo; porte: Exclude<Porte, "perenne">; cultivo: string; hoy: string }) {
   const [caja, ancho] = useAncho();
   const etapas = tramos(ciclo.dias);
   const dura = etapas.at(-1)!.hasta;
@@ -83,7 +83,7 @@ export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Exclud
                   <g key={z.etapa}>
                     {w > 16 ? (
                       <g transform={`translate(${cx} ${TIERRA}) scale(${escala})`} opacity={esta ? 1 : 0.4}>
-                        {porte === "anual" ? <Planta etapa={z.etapa} /> : <Arbol etapa={z.etapa} />}
+                        {porte === "anual" ? <Planta etapa={z.etapa} cultivo={cultivo} /> : <Arbol etapa={z.etapa} />}
                       </g>
                     ) : null}
                     {esta || (w > largo(nombre) && !(aprieta && vecina(z.etapa))) ? (
@@ -168,7 +168,7 @@ function Arbol({ etapa }: { etapa: Etapa }) {
   );
 }
 
-function Planta({ etapa }: { etapa: Etapa }) {
+function Planta({ etapa, cultivo }: { etapa: Etapa; cultivo: string }) {
   const seco = etapa === "final";
   const color = seco ? SECO : VERDE;
   const claro = seco ? "#dcbd6d" : VERDE_CLARO;
@@ -186,6 +186,30 @@ function Planta({ etapa }: { etapa: Etapa }) {
           <path d={`M0 ${h.y}Q${h.l * 0.5} ${h.y - 7} ${h.l} ${h.y + cae}Q${h.l * 0.4} ${h.y + 4} 0 ${h.y}Z`} fill={claro} />
         </g>
       ))}
+      {cultivo === "girasol" && etapa === "media" ? (
+        <g transform={`translate(0 ${-alto - 6})`}>
+          {Array.from({ length: 12 }, (_, i) => (
+            <ellipse key={i} cx={0} cy={-8.5} rx={2.4} ry={4.6} fill="#e5b32f" transform={`rotate(${i * 30})`} />
+          ))}
+          <circle r={5.6} fill="#6b4a2b" />
+        </g>
+      ) : null}
+      {cultivo === "girasol" && seco ? (
+        // Madurez: el capítulo cuelga y queda marrón.
+        <g>
+          <path d={`M0 ${-alto}q1-7 8-4`} fill="none" stroke={SECO} strokeWidth={2.4} strokeLinecap="round" />
+          <ellipse cx={11} cy={-alto + 1} rx={5} ry={8} fill="#6b4a2b" transform={`rotate(24 11 ${-alto + 1})`} />
+        </g>
+      ) : null}
+      {cultivo === "algodon" && seco
+        ? [[-13, -20], [14, -28], [-10, -39], [8, -48]].map(([a, b]) => (
+            <g key={b} fill="#f8fafc" stroke="#a8a29e" strokeWidth={0.8}>
+              <circle cx={a! - 2.6} cy={b} r={3.4} />
+              <circle cx={a! + 2.6} cy={b} r={3.4} />
+              <circle cx={a} cy={b! - 3} r={3.4} />
+            </g>
+          ))
+        : null}
     </g>
   );
 }
