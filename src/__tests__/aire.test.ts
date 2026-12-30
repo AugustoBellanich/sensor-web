@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cercaDelRocio,
   compararDpv,
   cuadroDpv,
   deltaT,
@@ -86,16 +87,19 @@ describe("un día", () => {
 
 describe("hoja mojada", () => {
   const h = (dia: string, desde: number, n: number, t: number, hr: number) => Array.from({ length: n }, (_, i) => p(dia, desde + i, t, hr));
-  it("cuenta las horas y la racha más larga, también al pasar la medianoche", () => {
-    const x = [...h("2026-12-28", 18, 4, 20, 60), ...h("2026-12-28", 22, 5, 18, 95), ...h("2026-12-29", 3, 3, 20, 60), p("2026-12-29", 6, 16, 95)];
-    expect(hojaMojada(x)).toEqual({ horas: 6, seguidas: 5, conDatos: 13 });
+  const hasta = Date.parse(a("2026-12-30", 12, 30));
+  it("cuenta 24 h y 30 días, y el último período aunque pase la medianoche", () => {
+    const x = [p("2026-11-30", 12, 15, 95), p("2026-11-30", 13, 15, 95), ...h("2026-12-28", 22, 5, 18, 95), p("2026-12-29", 3, 20, 60), p("2026-12-30", 11, 25, 50)];
+    expect(hojaMojada(x, hasta)).toEqual({ en24: 0, en30: 6, conDatos24: 1, conDatos30: 8, ultimo: { inicio: Date.parse(a("2026-12-28", 22)), horas: 5, enCurso: false } });
   });
-  it("una hora sin datos corta la racha, esté vacía o falte", () => {
-    const x = [...h("2026-12-30", 2, 3, 15, 95), p("2026-12-30", 5, null, null), ...h("2026-12-30", 6, 2, 15, 95), p("2026-12-30", 9, 15, 95)];
-    expect(hojaMojada(x)).toEqual({ horas: 6, seguidas: 3, conDatos: 6 });
+  it("una hora sin datos corta el período; el que llega a la última hora está en curso", () => {
+    const x = [...h("2026-12-30", 6, 3, 15, 95), p("2026-12-30", 9, null, null), ...h("2026-12-30", 10, 3, 15, 95)];
+    expect(hojaMojada(x, hasta)).toEqual({ en24: 6, en30: 6, conDatos24: 6, conDatos30: 6, ultimo: { inicio: Date.parse(a("2026-12-30", 10)), horas: 3, enCurso: true } });
   });
-  it("sin datos, cero horas con datos", () => {
-    expect(hojaMojada([])).toEqual({ horas: 0, seguidas: 0, conDatos: 0 });
+  it("sin datos no inventa", () => {
+    expect(hojaMojada([], hasta)).toEqual({ en24: 0, en30: 0, conDatos24: 0, conDatos30: 0, ultimo: null });
+    expect(cercaDelRocio(null, 90)).toBeNull();
+    expect([cercaDelRocio(20, 95), cercaDelRocio(20, 60)]).toEqual([true, false]);
   });
 });
 

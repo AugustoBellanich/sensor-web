@@ -1,10 +1,11 @@
 // Panel del aire de un sitio (D-196): DPV de hoy contra lo habitual a cada hora, Delta T para pulverizar y el DPV
 // del período por día y hora. Las cuentas están en datos/aire.ts, con su versión (regla 9).
-import { Gauge } from "lucide-react";
+import { Gauge, Leaf } from "lucide-react";
 import { useCallback, useMemo, useState, type PointerEvent } from "react";
 import { Link } from "react-router";
 
 import { ConAyuda } from "@/componentes/Ayuda";
+import { DibujoHoja } from "@/componentes/DibujoHoja";
 import { Mochila } from "@/componentes/IconoMochila";
 import { Tarjeta } from "@/componentes/ui";
 import { num } from "@/datos/agro";
@@ -16,7 +17,9 @@ import {
   DIAS_HABITUAL,
   diaYHora,
   estadoDeltaT,
+  cercaDelRocio,
   habitual,
+  hojaMojada,
   horasDelDia,
   MIN_DIAS_HABITUAL,
   type FilaCuadro,
@@ -168,7 +171,59 @@ function SinHoras({ cargando }: { cargando: boolean }) {
   return <p className="text-[13px] text-texto-2">{cargando ? "Leyendo las últimas horas…" : "No se pudieron leer las últimas horas."}</p>;
 }
 
-/** Las tarjetas DPV y Pulverización, debajo de "Ahora". */
+/** Hoja mojada probable: cómo está ahora, las horas de las últimas 24 y cuándo fue la última vez. */
+function TarjetaHoja({ a, aire }: { a: LecturaAire; aire: ReturnType<typeof useAireReciente> }) {
+  const puntos = aire.datos?.puntos;
+  const m = useMemo(() => (puntos ? hojaMojada(puntos, Date.parse(a.t)) : null), [puntos, a.t]);
+  const mojada = a.qc_flags?.length ? null : cercaDelRocio(a.air_temp, a.humidity);
+  const u = m?.ultimo ?? null;
+  // Un equipo nuevo o con cortes no tiene 30 días: se dice con cuántos se contó.
+  const diasConDatos = Math.max(1, Math.round((m?.conDatos30 ?? 0) / 24));
+  const ventana = diasConDatos >= DIAS_HABITUAL * 0.9 ? `en los últimos ${DIAS_HABITUAL} días` : `en ${diasConDatos} ${diasConDatos === 1 ? "día" : "días"} con datos`;
+  return (
+    <Tarjeta
+      icono={Leaf}
+      titulo={
+        <ConAyuda que="hoja mojada" texto={AYUDA.hojaMojada}>
+          Hoja mojada
+        </ConAyuda>
+      }
+    >
+      <div className="flex items-center gap-4">
+        <DibujoHoja mojada={!!mojada} />
+        <div className="min-w-0">
+          {m && !aire.fallo ? (
+            <p className="text-[22px] leading-tight font-semibold text-tinta">
+              {m.en24} h <span className="text-sm font-normal text-texto-2">en las últimas 24 h</span>
+            </p>
+          ) : (
+            <SinHoras cargando={aire.cargando} />
+          )}
+          <p className="mt-0.5 text-[13px] text-texto-2">
+            {mojada == null ? "Lectura dudosa: no se interpreta" : mojada ? "Ahora, probablemente mojada" : "Ahora, probablemente seca"}
+            {m && m.conDatos24 < 22 ? ` · con ${m.conDatos24} h de datos` : ""}
+          </p>
+        </div>
+      </div>
+      {m && !aire.fallo ? (
+        <p className="mt-3 border-t border-separador pt-2.5 text-[13px] text-texto-2">
+          {u ? (
+            <>
+              {u.enCurso && mojada ? "Lleva" : `Última vez: ${fechaCorta(diaYHora(u.inicio).dia)},`} {u.horas} h{u.horas === 1 ? "" : " seguidas"}
+              <span className="block text-xs text-texto-3">
+                {m.en30} h {ventana}
+              </span>
+            </>
+          ) : (
+            `Sin horas de hoja mojada ${ventana}`
+          )}
+        </p>
+      ) : null}
+    </Tarjeta>
+  );
+}
+
+/** Las tarjetas DPV, Hoja mojada y Pulverización. */
 export function TarjetasAire({ a, campo, aire }: { a: LecturaAire; campo: string | null; aire: ReturnType<typeof useAireReciente> }) {
   const puntos = aire.datos?.puntos;
   const { dia, hora } = diaYHora(a.t);
@@ -218,6 +273,7 @@ export function TarjetasAire({ a, campo, aire }: { a: LecturaAire; campo: string
           )}
         </Tarjeta>
       ) : null}
+      {dt != null ? <TarjetaHoja a={a} aire={aire} /> : null}
       {dt != null ? (
         <Tarjeta
           icono={Mochila}
