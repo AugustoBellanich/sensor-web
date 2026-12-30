@@ -38,7 +38,6 @@ export const AYUDA = {
   horasHelada: "Horas con el aire a 0 °C o menos, a la altura del sensor; a nivel del suelo puede helar más.",
   amplitud: "Diferencia entre la máxima y la mínima de cada día, en promedio. En el suelo, una amplitud chica suele indicar suelo húmedo o cubierto.",
   consumoCultivo: "Agua que consumiría un cultivo adulto y bien regado: la evapotranspiración del pronóstico por el coeficiente de su etapa (FAO-56). Una plantación joven consume menos; no descuenta la lluvia ni dice cuánto regar.",
-  et0: "Agua que perdería por día un pasto de referencia bien regado, según el pronóstico. Sirve para comparar días de más y de menos demanda.",
   gradosDiaCultivo: "Suma diaria de los grados por encima de la temperatura base: el calor acumulado que mueve el desarrollo. Los días sin medición no se suman.",
   frioInvierno: "Horas a 7,2 °C o menos entre el 1 de mayo y el 31 de agosto. Compará con lo que pide la variedad.",
   lecturas24h: "Lecturas que llegaron en las últimas 24 h, contra las que el equipo tendría que haber mandado según su intervalo.",

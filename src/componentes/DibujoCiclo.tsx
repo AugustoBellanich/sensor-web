@@ -1,6 +1,6 @@
 // El ciclo del cultivo en un dibujo (docs/estilo.md de sensor-central, "Dibujos"): arriba de la tierra, el cultivo en cada
 // etapa; abajo, el agua que consume, más honda cuanto más pide (el Kc de cada día, datos/cultivo.ts). Lo que ya pasó va
-// lleno y lo que falta, claro. Una línea marca hoy.
+// lleno y lo que falta, claro. Una línea marca hoy. Los de hoja perenne no se dibujan: no cambian de etapa.
 import { useAncho } from "@/componentes/useAncho";
 import { diasEntre, NOMBRE_ETAPA, sumarDias, tramos, type Ciclo, type Etapa, type Porte } from "@/datos/cultivo";
 import { tono } from "@/tema/tono";
@@ -16,7 +16,7 @@ const TIERRA = 88; // línea del suelo
 const HONDO = 40; // lo que baja el Kc más alto del ciclo
 const NOMBRES = 20; // renglón de las etapas
 
-export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Porte; hoy: string }) {
+export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Exclude<Porte, "perenne">; hoy: string }) {
   const [caja, ancho] = useAncho();
   const etapas = tramos(ciclo.dias);
   const dura = etapas.at(-1)!.hasta;
@@ -37,17 +37,17 @@ export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Porte;
     porte === "caduco" && dura < total ? [...etapas, { etapa: "reposo", desde: dura, hasta: total }] : etapas;
   const enReposo = porte === "caduco" && dHoy >= dura;
   const meses = mesesDe(ciclo.inicio, total).filter((_, i, l) => i % Math.ceil((l.length * 30) / Math.max(ancho, 1)) === 0);
-  const alto = TIERRA + HONDO + (porte === "perenne" ? 26 : 26 + NOMBRES);
-  const nombres = porte === "perenne" ? null : NOMBRE_ETAPA[porte];
+  const alto = TIERRA + HONDO + 26 + NOMBRES;
+  const nombres = NOMBRE_ETAPA[porte];
 
   // En pantallas angostas el nombre de hoy puede no entrar en su tramo: se queda él y se sacan los de al lado.
   const largo = (t: string) => t.length * 6.8 + 8;
   const iHoy = zonas.findIndex((z) => z.etapa === (actual ?? (enReposo ? "reposo" : null)));
-  const aprieta = nombres != null && iHoy >= 0 && x(zonas[iHoy]!.hasta) - x(zonas[iHoy]!.desde) < largo(nombres[zonas[iHoy]!.etapa]);
+  const aprieta = iHoy >= 0 && x(zonas[iHoy]!.hasta) - x(zonas[iHoy]!.desde) < largo(nombres[zonas[iHoy]!.etapa]);
   const vecina = (e: Etapa) => Math.abs(zonas.findIndex((z) => z.etapa === e) - iHoy) === 1;
 
   // La franja dice qué es en el lado más ancho de la etapa de mayor consumo, sin pisar la línea de hoy.
-  const [m0, m1] = porte === "perenne" ? [0, ancho] : [x(etapas[2]!.desde), x(etapas[2]!.hasta)];
+  const [m0, m1] = [x(etapas[2]!.desde), x(etapas[2]!.hasta)];
   const escala = ancho < 420 ? 0.72 : 1; // en el celular los cultivos van más chicos, para que no se toquen
   const h = x(dHoy);
   const [r0, r1] = h <= m0 || h >= m1 ? [m0, m1] : h - m0 > m1 - h ? [m0, h] : [h, m1];
@@ -61,7 +61,7 @@ export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Porte;
           height={alto}
           className="block overflow-visible"
           role="img"
-          aria-label={`Ciclo del cultivo desde ${MESES[Number(ciclo.inicio.slice(5, 7)) - 1]}${nombres && (actual || enReposo) ? `; hoy, ${nombres[actual ?? "reposo"].toLowerCase()}` : ""}`}
+          aria-label={`Ciclo del cultivo desde ${MESES[Number(ciclo.inicio.slice(5, 7)) - 1]}${(actual || enReposo) ? `; hoy, ${nombres[actual ?? "reposo"].toLowerCase()}` : ""}`}
         >
           {/* agua: lo que ya pasó, lleno; lo que falta, claro */}
           <path d={area(0, total)} fill={AGUA} opacity={0.22} />
@@ -74,8 +74,7 @@ export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Porte;
           ) : null}
 
           {/* cultivo */}
-          {nombres
-            ? zonas.map((z) => {
+          {zonas.map((z) => {
                 const esta = z.etapa === actual || (z.etapa === "reposo" && enReposo);
                 const w = x(z.hasta) - x(z.desde);
                 const cx = (x(z.desde) + x(z.hasta)) / 2;
@@ -102,12 +101,7 @@ export function DibujoCiclo({ ciclo, porte, hoy }: { ciclo: Ciclo; porte: Porte;
                     {z.desde > 0 ? <line x1={x(z.desde)} x2={x(z.desde)} y1={TIERRA} y2={TIERRA + HONDO + 4} stroke="var(--color-tarjeta)" strokeWidth={2} /> : null}
                   </g>
                 );
-              })
-            : [0.12, 0.37, 0.63, 0.88].map((f) => (
-                <g key={f} transform={`translate(${ancho * f} ${TIERRA}) scale(${escala})`} opacity={0.9}>
-                  <Arbol etapa="media" />
-                </g>
-              ))}
+              })}
 
           {/* tierra */}
           <line x1={0} x2={ancho} y1={TIERRA} y2={TIERRA} stroke={RAMA} strokeWidth={2} strokeLinecap="round" />
