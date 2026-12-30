@@ -9,6 +9,7 @@ import { Granos } from "@/componentes/Granos";
 import { Tarjeta } from "@/componentes/ui";
 import { useAncho } from "@/componentes/useAncho";
 import type { SitioCampo } from "@/datos/campos";
+import { estadoDeMarcas } from "@/datos/calibracion";
 import { infoSitio } from "@/datos/series";
 import { COLOR_SONDA, humedadDeSondas, type HumedadSonda } from "@/datos/sondas";
 import { numeroSuelo, sueloLote, textoCapa, type Capa, type SueloDeLote } from "@/datos/suelo";
@@ -16,7 +17,11 @@ import { AYUDA } from "@/datos/textos";
 import { colorCapa, composicion, textoSobre, variante } from "@/datos/textura";
 import { useConsulta } from "@/datos/useConsulta";
 
-type Perfil = SueloDeLote[number] & { humedad: Partial<Record<number, HumedadSonda>> };
+type Perfil = SueloDeLote[number] & {
+  humedad: Partial<Record<number, HumedadSonda>>;
+  /** Alguna sonda usa la curva estándar: no está calibrada para el suelo del sitio. */
+  estandar: boolean;
+};
 
 /** Perfiles del lote con la última humedad de cada sonda. Un sitio sin perfil ni sondas (uno de aire) no tiene suelo que mostrar. */
 async function perfiles(lote: string, conSondas: string[]): Promise<{ perfiles: Perfil[]; error: string | null }> {
@@ -25,7 +30,11 @@ async function perfiles(lote: string, conSondas: string[]): Promise<{ perfiles: 
     error: suelo.error,
     perfiles: suelo.sitios
       .filter((s) => s.description || conSondas.includes(s.site_id))
-      .map((s) => ({ ...s, humedad: humedadDeSondas(infos[conSondas.indexOf(s.site_id)]?.info?.last_b01) })),
+      .map((s) => {
+        const ultima = infos[conSondas.indexOf(s.site_id)]?.info?.last_b01;
+        const humedad = humedadDeSondas(ultima);
+        return { ...s, humedad, estandar: Object.keys(humedad).some((i) => estadoDeMarcas(ultima?.qc_flags, Number(i)) === "estandar") };
+      }),
   };
 }
 
@@ -43,8 +52,11 @@ export function SueloLote({ lote, sitios, puedeEditar }: { lote: string; sitios:
     .join(",");
   const c = useConsulta(useCallback(() => perfiles(lote, conSondas ? conSondas.split(",") : []), [lote, conSondas]));
   const [caja, ancho] = useAncho();
-  const lista = c.datos?.perfiles ?? [];
-  if (c.error || c.datos?.error || !lista.length) return null;
+  const todos = c.datos?.perfiles ?? [];
+  if (c.error || c.datos?.error || !todos.length) return null;
+  // Sin capas ni profundidades no hay nada que ubicar en un dibujo: van los valores y el dato que falta.
+  const lista = todos.filter((p) => p.description?.layers.length || p.depths.some((d) => d != null));
+  const sinUbicar = todos.filter((p) => !lista.includes(p));
 
   const fondo = Math.max(60, ...lista.flatMap((p) => [...(p.description?.layers ?? []).map((x) => x.bottom_cm), ...p.depths.map((d) => (d ?? 0) + 10)]));
   const maximo = Math.ceil(fondo / 20) * 20;
@@ -61,28 +73,65 @@ export function SueloLote({ lote, sitios, puedeEditar }: { lote: string; sitios:
       }
       icono={Layers}
     >
-      <div ref={caja} className="overflow-x-auto">
-        {ancho > 0 ? (
-          <div className="flex w-max items-end" style={{ gap: SEPARA }}>
-            {lista.map((p, i) => (
-              <div key={p.site_id} className="flex items-start self-start">
-                {i === 0 ? <Regla maximo={maximo} y={y} /> : null}
-                <div className="flex flex-col gap-1" style={{ width: w }}>
-                  <Link to={`/sitio/${p.site_id}/suelo`} className="truncate text-[13.5px] leading-5 font-medium text-tinta no-underline hover:underline" title={p.name}>
-                    {p.name}
-                  </Link>
-                  <DibujoPerfil perfil={p} ancho={w} y={y} />
-                  <Detalle perfil={p} puedeEditar={puedeEditar} conTextura={w < COMODO} />
+      {lista.length ? (
+        <div ref={caja} className="overflow-x-auto">
+          {ancho > 0 ? (
+            <div className="flex w-max items-end" style={{ gap: SEPARA }}>
+              {lista.map((p, i) => (
+                <div key={p.site_id} className="flex items-start self-start">
+                  {i === 0 ? <Regla maximo={maximo} y={y} /> : null}
+                  <div className="flex flex-col gap-1" style={{ width: w }}>
+                    <Link to={`/sitio/${p.site_id}/suelo`} className="truncate text-[13.5px] leading-5 font-medium text-tinta no-underline hover:underline" title={p.name}>
+                      {p.name}
+                    </Link>
+                    <DibujoPerfil perfil={p} ancho={w} y={y} />
+                    <Detalle perfil={p} puedeEditar={puedeEditar} conTextura={w < COMODO} />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div style={{ height: Y0 + ALTO + 30 }} />
-        )}
-      </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ height: Y0 + ALTO + 30 }} />
+          )}
+        </div>
+      ) : null}
+      {sinUbicar.map((p) => (
+        <SinUbicar key={p.site_id} perfil={p} puedeEditar={puedeEditar} />
+      ))}
+      {todos.some((p) => p.estandar) ? <p className="mt-2 text-[13px] text-texto-2">Humedad con la curva estándar, sin calibrar para este suelo.</p> : null}
       {generico ? <p className="mt-2 text-xs text-texto-3">Color ilustrativo donde no hay Munsell cargado.</p> : null}
     </Tarjeta>
+  );
+}
+
+/** Un sitio al que le faltan las capas y la profundidad de las sondas: la última humedad de cada una y qué cargar. */
+function SinUbicar({ perfil: p, puedeEditar }: { perfil: Perfil; puedeEditar: boolean }) {
+  return (
+    <div className="flex flex-col gap-1.5 border-t border-separador py-2.5 first:border-t-0 first:pt-0">
+      <Link to={`/sitio/${p.site_id}/suelo`} className="text-[13.5px] leading-5 font-medium text-tinta no-underline hover:underline">
+        {p.name}
+      </Link>
+      <div className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
+        {[1, 2, 3].map((i) =>
+          p.humedad[i] ? (
+            <span key={i}>
+              <span className="font-semibold" style={{ color: COLOR_SONDA[i - 1] }}>
+                S{i}
+              </span>{" "}
+              <span className="font-semibold text-tinta">{numeroSuelo(p.humedad[i].valor, 1)} %</span>
+            </span>
+          ) : null,
+        )}
+      </div>
+      <p className="text-[13px] text-texto-2">
+        Falta la profundidad de las sondas.{" "}
+        {puedeEditar ? (
+          <Link to={`/sitio/${p.site_id}/calibracion`} className="font-medium text-acento-oscuro no-underline hover:underline">
+            Cargarla
+          </Link>
+        ) : null}
+      </p>
+    </div>
   );
 }
 

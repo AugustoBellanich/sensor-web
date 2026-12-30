@@ -57,7 +57,7 @@ export function BarrasAgua({ barras, etiqueta }: { barras: BarraAgua[]; etiqueta
                 );
               })}
               {i % cada === 0 ? (
-                <text x={Math.min(W - 14, Math.max(14, cx))} y={base + 13} textAnchor="middle" fontSize={11} fill="var(--t-64748b)">
+                <text x={Math.min(W - 17, Math.max(17, cx))} y={base + 13} textAnchor="middle" fontSize={11} fill="var(--t-64748b)">
                   {b.etiqueta}
                 </text>
               ) : null}

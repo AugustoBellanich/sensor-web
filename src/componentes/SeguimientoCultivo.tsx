@@ -167,8 +167,9 @@ function Panel({ campo, lote, estado, actividad: a, cultivo }: Props & { activid
               </ConAyuda>
             </h3>
             <AguaSemana dias={agua} hoy={hoy} />
+            {perenne ? <p className="mt-2 text-[13px] text-texto-2">Para una plantación adulta: una joven o rala consume menos.</p> : null}
             {calendario && porte !== "perenne" ? (
-              <p className="mt-2 text-[13px] text-texto-2">
+              <p className="mt-0.5 text-[13px] text-texto-2">
                 <Origen seg={seg} estado={cargado} ficha={a.phenological_stage ?? null} siembra={a.start_date} hoy={hoy} editar={campo.can_edit ? `/campo/${campo.id}` : null} lote={lote.id} />
               </p>
             ) : null}

@@ -616,13 +616,13 @@ function FilaAgua({
   const medidas = totalDia.filter((x) => x.gross_mm != null);
   const delCampo = totalDia.filter((x) => x.source === "campo" && x.gross_mm != null);
   return (
-    <div className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
+    <div className="grid grid-cols-[72px_minmax(0,1fr)_62px_auto_auto] items-center gap-x-2 gap-y-0.5 border-t sm:grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] sm:gap-2.5 border-separador py-2 text-[13px] first:border-t-0">
       <span className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-(--t-0369a1)" : "text-(--t-4338ca)"}`}>
         <Icono size={15} strokeWidth={1.9} aria-hidden />
         {riego ? "Riego" : "Lluvia"}
       </span>
       <span className="text-texto-2">{riego ? fechaHora(e.started_at) : fecha(e.started_at)}</span>
-      <span className="truncate text-texto-3">
+      <span className="order-last col-span-full truncate text-texto-3 empty:hidden sm:order-none sm:col-span-1 sm:empty:block">
         {[
           e.unit_name,
           e.group_id && (e.group_plots ?? 0) > 1 ? `repartido en ${e.group_plots} lotes` : null,
