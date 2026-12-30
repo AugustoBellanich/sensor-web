@@ -71,6 +71,7 @@ import { grupoDeLote, useGruposCultivo } from "@/datos/gruposCultivo";
 import { BotonQuitar } from "@/componentes/Quitar";
 import { HistoriaLote } from "@/componentes/HistoriaLote";
 import { LoteTerminado } from "@/paginas/LoteTerminado";
+import { HoyLote } from "@/componentes/HoyLote";
 import { SueloLote } from "@/componentes/SueloLote";
 import { BarrasAgua } from "@/componentes/BarrasAgua";
 import { CorregirLluviaLote } from "@/componentes/LluviaLote";
@@ -269,6 +270,7 @@ export function Lote() {
             ) : null}
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
+                {estadoLote ? <HoyLote estado={estadoLote} datos={dato.datos} puedeEditar={!!k?.can_edit} /> : null}
                 <Tarjeta titulo={`Sitios del lote (${sitios.length})`} icono={MapPin} guia="sitios">
                   {sitios.length ? (
                     sitios.map((x) => (
@@ -455,13 +457,6 @@ export function Lote() {
                           puedeEditar={!!k?.can_edit}
                           alCambiar={c.actualizar}
                         />
-                      ) : null}
-                      {estadoLote?.water.days_to_threshold?.text ? (
-                        <FilaDato etiqueta="Días hasta el umbral">
-                          <span title="Estimado con lo que se secó el suelo en los días sin riego ni lluvia y la evapotranspiración pronosticada. Se recalcula con cada lectura.">
-                            {estadoLote.water.days_to_threshold.text}
-                          </span>
-                        </FilaDato>
                       ) : null}
                     </>
                   ) : (
