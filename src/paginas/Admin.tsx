@@ -1,11 +1,13 @@
 // Administración (admin y staff), lo mismo que la app: usuarios, salud de las redes, todos los
-// equipos, alta de equipos (uno o varios, con dueño opcional), pedidos de alta desde la app, versiones de firmware (solo web, D-92), productos del cuaderno (D-146), umbrales del clima bajo cubierta (D-150), modelo de pronóstico (D-201) y pedidos de baja (solo admin). La base vuelve a controlar cada permiso;
+// equipos, alta de equipos (uno o varios, con dueño opcional), pedidos de alta desde la app, versiones de firmware (solo web, D-92), productos del cuaderno (D-146), umbrales del clima bajo cubierta (D-150), modelo de pronóstico (D-201), parámetros y fuentes (D-202) y pedidos de baja (solo admin). La base vuelve a controlar cada permiso;
 // acá solo se esconde lo que el rol no puede hacer. En la web, listas en tabla y el detalle al costado.
+import { AdminParametros } from "@/componentes/AdminParametros";
 import { AdminProductos } from "@/componentes/AdminProductos";
 import { AdminPronostico } from "@/componentes/AdminPronostico";
 import { AdminUmbrales } from "@/componentes/AdminUmbrales";
 import {
   Activity,
+  BookOpen,
   Check,
   ChevronRight,
   CloudSun,
@@ -111,6 +113,7 @@ const SECCIONES: {
   { ruta: "productos", texto: "Productos del cuaderno", icono: FlaskConical },
   { ruta: "umbrales", texto: "Clima bajo cubierta", icono: Thermometer },
   { ruta: "pronostico", texto: "Modelo de pronóstico", icono: CloudSun },
+  { ruta: "parametros", texto: "Parámetros y fuentes", icono: BookOpen },
   { ruta: "bajas", texto: "Pedidos de baja", icono: UserX, soloAdmin: true },
 ];
 
@@ -163,6 +166,7 @@ export function Admin() {
             {seccion === "productos" ? <AdminProductos /> : null}
             {seccion === "umbrales" ? <AdminUmbrales /> : null}
             {seccion === "pronostico" ? <AdminPronostico /> : null}
+            {seccion === "parametros" ? <AdminParametros /> : null}
             {seccion === "bajas" ? <Bajas /> : null}
           </>
         )}
