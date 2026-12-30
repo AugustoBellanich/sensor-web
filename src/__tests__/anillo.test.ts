@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { GRUPOS_CULTIVO } from "@/componentes/IconoCultivo";
-import { aclarar, armarAnillo, contraste, lugarRotulo, textoParte, tintaSobre, trazoSector } from "@/datos/anillo";
+import { aclarar, armarAnillo, contraste, elegirCultivo, lugarRotulo, textoParte, tintaSobre, trazoSector } from "@/datos/anillo";
 
 const c = (crop_group: string | null, crop_name: string | null, area_ha: number | null, plots = 1) => ({ crop_group, crop_name, area_ha, plots });
 
@@ -43,6 +43,15 @@ describe("anillo de cultivos", () => {
     expect(nada.total).toBe(0);
     expect(nada.grupos[0]).toMatchObject({ parte: 0, plots: 1 });
     expect(armarAnillo([]).grupos).toEqual([]);
+  });
+
+  it("elige los lotes de un grupo, de un cultivo o sin cultivo", () => {
+    const l = (id: string, crop_group: string | null, crop_name: string | null) => ({ id, crop_group, crop_name });
+    const lotes = [l("a", "Frutos secos", "Pecán"), l("b", "Frutos secos", "Nogal"), l("c", "Olivo", "Olivo"), l("d", null, null), l("e", null, "Quinoa"), l("f", "Otros", "Otro")];
+    const ids = (clave: string) => [...(elegirCultivo(clave, lotes, null)?.lotes ?? [])].join("");
+    expect([ids("Frutos secos"), ids("Frutos secos|Pecán"), ids("Olivo"), ids("Sin cultivo"), ids("Otros"), ids("Otros|Quinoa")]).toEqual(["ab", "a", "c", "d", "ef", "e"]);
+    expect(elegirCultivo("Frutos secos|Pecán", lotes, "2025/26")).toMatchObject({ nombre: "Pecán", campana: "2025/26" });
+    expect(elegirCultivo("Vid", lotes, null)).toBeNull();
   });
 
   it("porcentajes", () => {

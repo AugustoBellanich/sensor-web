@@ -42,7 +42,8 @@ export function SelectorCapa({ capa, alCambiar }: { capa: CapaLote; alCambiar: (
 }
 
 export function LeyendaCapa({ capa, lotes }: { capa: CapaLote; lotes: EstadoLote[] }) {
-  const items = leyendaCapa(capa, lotes);
+  // En Cultivo, "Sin cultivo cargado" solo si hay alguno: el mapa puede estar mostrando un solo cultivo.
+  const items = leyendaCapa(capa, lotes).filter((i) => capa !== "cultivo" || lotes.some((l) => colorLote(l, capa) === i.color));
   return (
     <div data-guia="leyenda" className="pointer-events-auto rounded-lg bg-white/95 px-2.5 py-2 text-[11.5px] text-texto-2 shadow">
       {items.map((i) => (

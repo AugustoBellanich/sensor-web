@@ -1,7 +1,7 @@
 // Anillo de cultivos del campo (pedido de Augusto, 29/12/2026): adentro el grupo, afuera sus cultivos, cada sector
 // según las hectáreas. Solo cuentas y trazos, sin React, para probarlas. Los ángulos van en radianes desde arriba,
 // en el sentido de las agujas del reloj.
-import type { Grupo, ResumenCampo } from "@/datos/lotes";
+import type { Grupo, LoteDelResumen, ResumenCampo } from "@/datos/lotes";
 
 export const SIN_CULTIVO = "Sin cultivo";
 
@@ -12,13 +12,33 @@ export type GrupoDelAnillo = CultivoDelAnillo & {
   entero: boolean;
 };
 
+type Cultivo = { crop_group: string | null; crop_name: string | null };
+const grupoDe = (c: Cultivo) => (c.crop_name == null ? SIN_CULTIVO : (c.crop_group ?? "Otros"));
+
+/** El cultivo elegido en el anillo, para ver en el mapa solo sus lotes (pedido de Augusto, 30/12/2026). */
+export type CultivoElegido = {
+  /** "grupo" o "grupo|cultivo". */
+  clave: string;
+  nombre: string;
+  lotes: ReadonlySet<string>;
+  /** "2025/26" si no es la campaña de hoy: el mapa muestra lo que tenían en esa. */
+  campana: string | null;
+};
+
+/** Los lotes de un grupo ("Frutos secos") o de un cultivo ("Frutos secos|Pecán"); null si la clave no tiene ninguno. */
+export function elegirCultivo(clave: string, plots: Pick<LoteDelResumen, "id" | "crop_group" | "crop_name">[], campana: string | null): CultivoElegido | null {
+  const [grupo, cultivo] = clave.split("|");
+  const suyos = plots.filter((l) => grupoDe(l) === grupo && (cultivo == null || (l.crop_name ?? SIN_CULTIVO) === cultivo));
+  return suyos.length ? { clave, nombre: cultivo ?? grupo, lotes: new Set(suyos.map((l) => l.id)), campana } : null;
+}
+
 const ha = (g: Grupo) => g.area_ha ?? 0;
 
 /** Agrupa los cultivos y reparte el anillo: de mayor a menor superficie, con "Otros" y "Sin cultivo" al final. */
 export function armarAnillo(cultivos: ResumenCampo["by_crop"]): { grupos: GrupoDelAnillo[]; total: number } {
   const porGrupo = new Map<string, { nombre: string; plots: number; area_ha: number }[]>();
   for (const c of cultivos) {
-    const grupo = c.crop_name == null ? SIN_CULTIVO : (c.crop_group ?? "Otros");
+    const grupo = grupoDe(c);
     const lista = porGrupo.get(grupo) ?? [];
     lista.push({ nombre: c.crop_name ?? SIN_CULTIVO, plots: c.plots, area_ha: ha(c) });
     porGrupo.set(grupo, lista);
