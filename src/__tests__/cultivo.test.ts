@@ -26,7 +26,7 @@ const estado = (bbch: string, viejo = false) => ({ on: "2026-12-20", label: "x",
 describe("etapa y Kc", () => {
   it("los parámetros tienen Kc posibles y duraciones que no pasan del año", () => {
     for (const [c, p] of Object.entries(PARAMETROS)) {
-      for (const k of [...p.kc, ...(p.kcCubierta ?? [])]) expect(k, c).toSatisfy((x: number) => x >= 0.3 && x <= 1.2);
+      for (const k of [...p.kc, ...(p.kcCubierta ?? [])]) expect(k, c).toSatisfy((x: number) => x >= 0.3 && x <= 1.25);
       if (p.dias) expect(p.dias.reduce((a, b) => a + b, 0), c).toBeLessThanOrEqual(365);
     }
   });
@@ -117,8 +117,39 @@ describe("seguimiento", () => {
     expect(s.kc(HOY)).toBe(1.15);
   });
 
+  it("consumo parejo: el Kc medio todo el año, sin pedir ni usar el estado", () => {
+    for (const [c, kc] of [["tuna", 0.4], ["palto", 0.85], ["alfalfa", 0.95], ["pastura", 0.95]] as const) {
+      expect(porteDe(c, true), c).toBe("perenne");
+      for (const [e, hoy] of [[null, HOY], [null, "2026-07-10"], [estado("00"), HOY]] as const) {
+        const s = seguimiento(act(c), true, "Otros frutales", e, hoy);
+        if (s.tipo !== "activo") throw new Error(c);
+        expect(s.kc(hoy), c).toBe(kc);
+      }
+    }
+  });
+
+  it("higuera y granado: calendario en verano, reposo en invierno", () => {
+    const s = seguimiento(act("higuera"), true, "Otros frutales", null, HOY);
+    expect(s).toMatchObject({ tipo: "activo", etapa: "media", origen: "calendario" });
+    if (s.tipo === "activo") expect(s.kc(HOY)).toBe(0.8);
+    expect(seguimiento(act("granado"), true, "Otros frutales", null, "2026-07-10").tipo).toBe("reposo");
+  });
+
+  it("avellano: la flor de invierno no abre el ciclo; la brotación sí", () => {
+    const visto = (on: string, bbch: string) => ({ on, label: "x", bbch, viejo: false });
+    expect(seguimiento(act("avellano"), true, "Frutos secos", visto("2026-07-15", "6"), "2026-07-20").tipo).toBe("reposo");
+    expect(seguimiento(act("avellano"), true, "Frutos secos", visto("2026-09-20", "07"), "2026-09-25")).toMatchObject({ tipo: "activo", etapa: "inicial" });
+  });
+
+  it("sin duraciones confiables, el consumo aparece con el estado cargado", () => {
+    for (const c of ["arandano", "cana_azucar", "pistacho"]) {
+      expect(seguimiento(act(c), true, "Otros frutales", null, HOY), c).toEqual({ tipo: "falta", que: "estado" });
+      expect(seguimiento(act(c), true, "Otros frutales", estado("79"), HOY).tipo, c).toBe("activo");
+    }
+  });
+
   it("sin coeficiente no se inventa", () => {
-    for (const c of ["tuna", "comino", "higuera", "otro", null]) expect(seguimiento(act(c), true, null, null, HOY).tipo).toBe("sin_parametros");
+    for (const c of ["membrillo", "jojoba", "tabaco", "anis", "verdeo", "otro", null]) expect(seguimiento(act(c), true, null, null, HOY).tipo).toBe("sin_parametros");
   });
 });
 
@@ -135,7 +166,7 @@ describe("agua", () => {
     expect(suma(x, "et0")).toBe(14);
   });
   it("sin Kc queda la ET0 y el consumo es null, no cero", () => {
-    const x = aguaDelCultivo(seguimiento(act("tuna"), true, "Otros frutales", null, HOY), dias);
+    const x = aguaDelCultivo(seguimiento(act("jojoba"), true, "Otros frutales", null, HOY), dias);
     expect(suma(x, "etc")).toBeNull();
     expect(suma(x, "et0")).toBe(14);
     expect(suma([], "lluvia")).toBeNull();

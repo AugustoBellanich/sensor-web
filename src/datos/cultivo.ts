@@ -11,7 +11,7 @@ import { familiaDeModelo } from "./familias";
 import type { Punto } from "./geo";
 import { metrosEntre } from "./informeCarga";
 
-export const VERSION_CULTIVO = 1;
+export const VERSION_CULTIVO = 2;
 
 export type Etapa = "reposo" | "inicial" | "desarrollo" | "media" | "final";
 
@@ -39,6 +39,10 @@ export type Parametros = {
   caduco?: boolean;
   /** Kc fuera del ciclo en los de hoja perenne. */
   kcFuera?: number;
+  /** Sin etapas publicadas y con un consumo que casi no cambia: se usa el Kc medio todo el año, sin pedir el estado. */
+  parejo?: boolean;
+  /** Florece en invierno, sin hojas: la floración no abre el ciclo. */
+  florSinHojas?: boolean;
   /** Se muestran las horas de frío del invierno. */
   frio?: boolean;
   /** Temperatura base de los grados-día, si hay una propia del cultivo; si no, TBASE_GENERAL. */
@@ -56,6 +60,11 @@ const CALIFORNIA: Duracion = [30, 50, 130, 30]; // "Deciduous orchard", Californ
 const CAROZO = { kc: [0.45, 0.9, 0.65], kcCubierta: [0.5, 1.15, 0.9], dias: CALIFORNIA, inicio: "09-01", caduco: true, frio: true } as const;
 const PEPITA = { ...CAROZO, kc: [0.45, 0.95, 0.7], kcCubierta: [0.5, 1.2, 0.95] } as const;
 const CITRICO = { kc: [0.65, 0.6, 0.65], kcCubierta: [0.8, 0.8, 0.8], dias: [60, 90, 120, 95], inicio: "07-01" } as const;
+// Los que FAO-56 no trae salen de la serie que la actualiza en Irrigation Science (2024). Da el Kc según cuánto suelo cubre
+// la copa: se usa la fila de plantación adulta que llega a la mitad (0,5). No da duraciones: en los de hoja caduca valen las
+// generales de FAO-56. SUBTROPICALES: https://doi.org/10.1007/s00271-024-00925-7, tabla 3. TEMPLADOS:
+// https://doi.org/10.1007/s00271-024-00964-0, tablas 9 y 12. AROMÁTICAS: https://doi.org/10.1007/s00271-024-00960-4, tabla 7.
+const CADUCO_GENERAL = { dias: CALIFORNIA, inicio: "09-01", caduco: true } as const;
 const VID_MESA = { kc: [0.3, 0.85, 0.45], dias: [20, 50, 75, 60], inicio: "09-01", caduco: true, frio: true } as const;
 
 export const PARAMETROS: Record<string, Parametros> = {
@@ -63,7 +72,9 @@ export const PARAMETROS: Record<string, Parametros> = {
   almendro: { kc: [0.4, 0.9, 0.65], dias: CALIFORNIA, inicio: "09-01", caduco: true, frio: true },
   nogal: { kc: [0.5, 1.1, 0.65], dias: [20, 10, 130, 30], inicio: "10-01", caduco: true, frio: true },
   pecan: CAROZO, // la nota 20 de la tabla 12 pone al pecán con los de carozo
+  // Sin duraciones: con las de la tabla 11 (150 días desde febrero) quedaría en reposo a fin de diciembre, con el fruto en la planta.
   pistacho: { kc: [0.4, 1.1, 0.45], caduco: true, frio: true },
+  avellano: { ...CADUCO_GENERAL, kc: [0.4, 0.8, 0.5], florSinHojas: true, frio: true }, // TEMPLADOS, cobertura 0,35 a 0,55
   olivo: { kc: [0.65, 0.7, 0.7], dias: [30, 90, 60, 90], inicio: "09-01", kcFuera: 0.5, frio: true },
   vid_vino: { ...VID_MESA, kc: [0.3, 0.7, 0.45] },
   vid_mesa: VID_MESA,
@@ -78,6 +89,15 @@ export const PARAMETROS: Record<string, Parametros> = {
   naranjo: CITRICO,
   mandarino: CITRICO,
   pomelo: CITRICO,
+  higuera: { ...CADUCO_GENERAL, kc: [0.4, 0.8, 0.4] }, // SUBTROPICALES, cobertura 0,30 a 0,50
+  granado: { ...CADUCO_GENERAL, kc: [0.45, 0.7, 0.45] }, // SUBTROPICALES, cobertura 0,40 a 0,60
+  arandano: { kc: [0.55, 0.9, 0.75], caduco: true }, // TEMPLADOS, arándano alto; el calendario cambia mucho con la variedad
+  tuna: { kc: [0.3, 0.4, 0.3], parejo: true }, // SUBTROPICALES, cobertura 0,30 a 0,50
+  palto: { kc: [0.6, 0.85, 0.75], parejo: true }, // FAO-56
+  cana_azucar: { kc: [0.4, 1.25, 0.75], caduco: true }, // FAO-56; el ciclo empieza con cada corte
+  // Forrajes: el promedio entre cortes o pastoreos de FAO-56 (en la pastura, el punto medio de 0,85 a 1,05).
+  alfalfa: { kc: [0.4, 0.95, 0.9], parejo: true, nota: "Promedio entre cortes: recién cortada consume menos y crecida, más." },
+  pastura: { kc: [0.4, 0.95, 0.85], parejo: true, nota: "Promedio entre pastoreos: recién comida consume menos y crecida, más." },
   // Anuales
   girasol: {
     kc: [0.35, 1.08, 0.35],
@@ -98,6 +118,8 @@ export const PARAMETROS: Record<string, Parametros> = {
   ajo: { kc: [0.7, 1, 0.7] },
   papa: { kc: [0.5, 1.15, 0.75], dias: [25, 30, 38, 30] },
   zapallo: { kc: [0.5, 1, 0.8], dias: [20, 30, 30, 20] },
+  // AROMÁTICAS; duraciones medidas en Birjand, Irán (https://doi.org/10.22067/jsw.v29i5.24171).
+  comino: { kc: [0.4, 1, 0.6], dias: [24, 40, 31, 19] },
   lechuga: { kc: [0.7, 1, 0.95], dias: [25, 35, 30, 10] },
 };
 
@@ -214,10 +236,12 @@ export function seguimiento(a: DeActividad, perenne: boolean, grupo: string | nu
   if (!p) return { tipo: "sin_parametros" };
   const kc = a.inter_row_cover === "cubierta_vegetal" && p.kcCubierta ? p.kcCubierta : p.kc;
   // En los de hoja perenne el Kc casi no cambia: el estado se muestra, pero manda el calendario.
-  const anotado = estado && !(perenne && !p.caduco) ? etapaDeBbch(estado.bbch, grupo) : null;
+  const flor = p.florSinHojas && /^[56]/.test(estado?.bbch ?? "");
+  const anotado = estado && !(perenne && !p.caduco) ? (flor ? "reposo" : etapaDeBbch(estado.bbch, grupo)) : null;
   const visto = estado?.viejo ? null : anotado;
 
   if (!perenne && a.start_date && a.start_date > hoy) return { tipo: "sin_sembrar", siembra: a.start_date };
+  if (p.parejo) return { tipo: "activo", etapa: "media", origen: "calendario", ciclo: null, kc: () => kc[1] };
   if (!p.dias) {
     // Sin duraciones, la etapa sale solo de lo observado.
     if (!visto) return !perenne && !a.start_date ? { tipo: "falta", que: "siembra" } : { tipo: "falta", que: "estado" };
