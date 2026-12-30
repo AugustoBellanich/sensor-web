@@ -34,6 +34,12 @@ import { useGuia } from "@/componentes/Guia";
 import { AvisoLectura, HoraLectura } from "@/componentes/Lectura";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Medidor } from "@/componentes/Medidor";
+import {
+  CuadroAire,
+  HojaMojada,
+  TarjetasAire,
+  useAireReciente,
+} from "@/componentes/PanelAire";
 import { Receptor } from "@/componentes/Receptor";
 import { SelectorPeriodo } from "@/componentes/SelectorPeriodo";
 import {
@@ -74,8 +80,6 @@ import {
   type Periodo,
 } from "@/datos/grafico";
 import {
-  ESCALA_DPV,
-  ESCALA_ROCIO,
   escalaSuelo,
   fraseSuelo,
 } from "@/datos/medidor";
@@ -92,6 +96,7 @@ import {
   type InfoSitio,
   type PuntoCarcasa,
   type PuntoSenal,
+  type LecturaAire,
   type PuntoSerie,
 } from "@/datos/series";
 import { aguaSitio, type AguaSitio } from "@/datos/sitios";
@@ -324,9 +329,14 @@ export function Sitio() {
         ) : null}
         {info && hayDatos ? (
           <div className="flex flex-wrap items-start gap-4">
-            <div className="flex min-w-[290px] flex-[0_1_340px] flex-col gap-4 lg:sticky lg:top-[84px]">
+            {/* Con aire la columna es más alta que la pantalla: si quedara fija, taparía sus últimas tarjetas. */}
+            <div
+              className={`flex min-w-[290px] flex-[0_1_340px] flex-col gap-4 ${info.c01 ? "" : "lg:sticky lg:top-[84px]"}`}
+            >
               {info.b01 ? <PerfilSuelo info={info} /> : null}
-              {info.c01 ? <ClimaAhora info={info} hoy={hoy} /> : null}
+              {info.c01 && info.last_c01 ? (
+                <ClimaAhora info={info} a={info.last_c01} hoy={hoy} />
+              ) : null}
               <ElSitio info={info} />
             </div>
             <div className="flex min-w-0 flex-[1_1_560px] flex-col gap-3.5">
@@ -921,11 +931,16 @@ function Suelo({
 
 // ------------------------------------------------------------------ clima
 
-function ClimaAhora({ info, hoy }: { info: InfoSitio; hoy: Dia | null }) {
-  const a = info.last_c01;
-  if (!a) return null;
-  const aRocio =
-    a.dew_point != null && a.air_temp != null ? a.air_temp - a.dew_point : null;
+function ClimaAhora({
+  info,
+  a,
+  hoy,
+}: {
+  info: InfoSitio;
+  a: LecturaAire;
+  hoy: Dia | null;
+}) {
+  const aire = useAireReciente(info.id, a.t);
   return (
     <>
       <Tarjeta titulo="Ahora" guia="ahora" derecha={<HaceCorto fecha={a.t} />}>
@@ -945,37 +960,9 @@ function ClimaAhora({ info, hoy }: { info: InfoSitio; hoy: Dia | null }) {
             unidad="%"
           />
         </div>
-        {a.dpv != null ? (
-          <div className="mt-3.5 flex flex-col gap-1 border-t border-separador pt-3">
-            <span className="flex justify-between text-[13px]">
-              <span className="font-medium text-tinta">
-                <ConAyuda que="DPV" texto={AYUDA.dpv}>
-                  <ConIcono que="dpv">DPV</ConIcono>
-                </ConAyuda>
-              </span>
-              <span className="text-tinta">{num(a.dpv, 2)} kPa</span>
-            </span>
-            <Medidor escala={ESCALA_DPV} valor={a.dpv} nombre="DPV" />
-          </div>
-        ) : null}
-        {aRocio != null ? (
-          <div className="mt-3 flex flex-col gap-1 border-t border-separador pt-3">
-            <span className="flex justify-between text-[13px]">
-              <span className="font-medium text-tinta">
-                <ConAyuda que="punto de rocío" texto={AYUDA.rocio}>
-                  <ConIcono que="rocio">Distancia al rocío</ConIcono>
-                </ConAyuda>
-              </span>
-              <span className="text-tinta">{num(aRocio)} °C</span>
-            </span>
-            <Medidor
-              escala={ESCALA_ROCIO}
-              valor={aRocio}
-              nombre="Distancia al rocío"
-            />
-          </div>
-        ) : null}
+        <HojaMojada ultima={a.t} aire={aire} />
       </Tarjeta>
+      <TarjetasAire a={a} campo={info.establishment_id} aire={aire} />
       {hoy ? (
         <Tarjeta titulo="Hoy">
           <div className="grid grid-cols-2 gap-3">
@@ -1115,6 +1102,12 @@ function Aire({
           {...comun}
         />
       </Tarjeta>
+      <CuadroAire
+        serie={serie}
+        intervalo={intervalo}
+        desde={desde}
+        hasta={hasta}
+      />
     </>
   );
 }
