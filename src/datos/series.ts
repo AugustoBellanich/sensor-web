@@ -204,9 +204,6 @@ export async function mojadosSitio(
   return { mojados: (data ?? []) as Mojado[], error: null };
 }
 
-/** Hasta cuántos días se pide la serie por hora: 10 pedidos a la vez. */
-export const MAX_DIAS_HORARIA = 200;
-
 /**
  * Promedios de aire por hora. La API devuelve hasta 1.000 filas por pedido: se parte en tramos de 20 días, que entran
  * aunque el sitio tenga también un equipo de suelo.

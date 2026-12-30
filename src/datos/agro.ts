@@ -235,6 +235,12 @@ export function frioPor(dias: Dia[], por: "semana" | "mes"): { clave: string; et
 }
 
 /** "5 h 30 min", "45 min", "0 h". */
+/** Horas sin minutos: "77 h". Menos de una hora se dice, para no confundirla con cero. */
+export function horasEnteras(h: number | null | undefined): string {
+  if (h == null || !Number.isFinite(h) || h <= 0) return "0 h";
+  return h < 1 ? "< 1 h" : `${Math.round(h)} h`;
+}
+
 export function horas(h: number | null | undefined): string {
   if (h == null || !Number.isFinite(h) || h <= 0) return "0 h";
   const ent = Math.floor(h);

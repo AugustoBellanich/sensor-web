@@ -6,6 +6,7 @@ import {
   fraseSobreCC,
   frioPor,
   horas,
+  horasEnteras,
   inicioTemporadaFrio,
   lecturaDpv,
   num,
@@ -161,6 +162,7 @@ describe("clima", () => {
     expect(horas(0.25)).toBe("15 min");
     expect(horas(0)).toBe("0 h");
     expect(horas(2.999)).toBe("3 h");
+    expect([null, 0, 0.3, 1.4, 76.92].map(horasEnteras)).toEqual(["0 h", "0 h", "< 1 h", "1 h", "77 h"]);
     expect(num(13.14)).toBe("13,1");
     expect(num(null)).toBe("—");
   });

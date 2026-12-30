@@ -6,7 +6,7 @@
 // sensor-central/docs/calidad/informes/2026-12-30-panel-del-aire.md, que dice cómo reproducir cada versión.
 import { fechaHoraArg } from "./grafico";
 
-export const VERSION_AIRE = 2;
+export const VERSION_AIRE = 3;
 
 const HORA = 3600e3;
 const DIA = 24 * HORA;
@@ -125,29 +125,44 @@ export function estadoDeltaT(v: number): EstadoDeltaT {
 
 // ---------------------------------------------------------------- hoja mojada
 
-/**
- * Hoja mojada probable en las horas dadas: cuántas están a menos de CERCA_DEL_ROCIO del punto de rocío, la racha más larga
- * de horas seguidas (una hora seca o sin datos la corta) y con cuántas horas de datos se contó.
- */
-export function hojaMojada(puntos: PuntoAire[]): { horas: number; seguidas: number; conDatos: number } {
-  let horas = 0;
-  let seguidas = 0;
-  let conDatos = 0;
-  let racha = 0;
-  let anterior = 0;
-  const orden = puntos.map((p) => ({ ...p, ms: Date.parse(p.t) })).sort((a, b) => a.ms - b.ms);
+export type HojaMojada = {
+  /** Horas mojadas en las 24 h y en los DIAS_HABITUAL días anteriores a `hasta`. */
+  en24: number;
+  en30: number;
+  /** Horas con datos en cada ventana. */
+  conDatos24: number;
+  conDatos30: number;
+  /** El último período de horas seguidas: `inicio` en ms; `enCurso` si llega a la última hora con datos. */
+  ultimo: { inicio: number; horas: number; enCurso: boolean } | null;
+};
+
+/** ¿El aire está a menos de CERCA_DEL_ROCIO del punto de rocío? null sin datos. */
+export function cercaDelRocio(t: number | null, h: number | null): boolean | null {
+  const rocio = puntoRocio(t, h);
+  return rocio == null ? null : t! - rocio < CERCA_DEL_ROCIO;
+}
+
+/** Hoja mojada probable, con promedios por hora. Una hora seca o sin datos corta el período. */
+export function hojaMojada(puntos: PuntoAire[], hasta: number): HojaMojada {
+  const r: HojaMojada = { en24: 0, en30: 0, conDatos24: 0, conDatos30: 0, ultimo: null };
+  let ultimaHora = 0;
+  const orden = puntos
+    .map((p) => ({ ms: Date.parse(p.t), mojada: cercaDelRocio(p.air_temp, p.humidity) }))
+    .filter((p) => p.mojada != null && p.ms <= hasta && p.ms > hasta - DIAS_HABITUAL * DIA)
+    .sort((a, b) => a.ms - b.ms);
   for (const p of orden) {
-    const rocio = puntoRocio(p.air_temp, p.humidity);
-    if (rocio == null) continue;
-    conDatos++;
-    if (p.air_temp! - rocio < CERCA_DEL_ROCIO) {
-      horas++;
-      racha = racha && p.ms - anterior === HORA ? racha + 1 : 1;
-      anterior = p.ms;
-      seguidas = Math.max(seguidas, racha);
-    } else racha = 0;
+    const reciente = p.ms > hasta - DIA;
+    ultimaHora = p.ms;
+    r.conDatos30++;
+    if (reciente) r.conDatos24++;
+    if (!p.mojada) continue;
+    r.en30++;
+    if (reciente) r.en24++;
+    if (r.ultimo && r.ultimo.inicio + r.ultimo.horas * HORA === p.ms) r.ultimo.horas++;
+    else r.ultimo = { inicio: p.ms, horas: 1, enCurso: false };
   }
-  return { horas, seguidas, conDatos };
+  if (r.ultimo) r.ultimo.enCurso = r.ultimo.inicio + (r.ultimo.horas - 1) * HORA === ultimaHora;
+  return r;
 }
 
 // ---------------------------------------------------------------- por día y hora

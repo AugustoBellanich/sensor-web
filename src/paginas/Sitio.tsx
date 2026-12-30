@@ -54,7 +54,7 @@ import {
   aguaUtilPerfil,
   estadoHidrico,
   fraseSobreCC,
-  horas,
+  horasEnteras,
   hoyConUltima,
   num,
   referencias,
@@ -91,8 +91,6 @@ import {
   infoSitio,
   serieCarcasa,
   serieSenal,
-  aireHorario,
-  MAX_DIAS_HORARIA,
   serieSitio,
   type InfoSitio,
   type PuntoCarcasa,
@@ -101,7 +99,6 @@ import {
   type PuntoSerie,
 } from "@/datos/series";
 import { aguaSitio, type AguaSitio } from "@/datos/sitios";
-import { hojaMojada } from "@/datos/aire";
 import { AYUDA } from "@/datos/textos";
 import {
   mediana,
@@ -380,9 +377,6 @@ export function Sitio() {
                   className={`flex flex-col gap-3.5 transition-opacity ${s.cambiando ? "pointer-events-none opacity-45" : ""}`}
                 >
                   <Periodo
-                    sitio={id}
-                    desde={r.desde}
-                    hasta={r.hasta}
                     dias={s.datos.dias}
                     suelo={conSuelo}
                     agua={s.datos.falla.agua ? null : s.datos.agua}
@@ -966,7 +960,6 @@ function ClimaAhora({
           />
         </div>
       </Tarjeta>
-      <TarjetasAire a={a} campo={info.establishment_id} aire={aire} />
       {hoy ? (
         <Tarjeta titulo="Hoy">
           <div className="grid grid-cols-2 gap-3">
@@ -985,7 +978,7 @@ function ClimaAhora({
                     <ConIcono que="horasFrio">Horas de frío</ConIcono>
                   </ConAyuda>
                 }
-                valor={horas(hoy.horas_frio)}
+                valor={horasEnteras(hoy.horas_frio)}
                 nota="≤ 7,2 °C"
               />
             ) : null}
@@ -996,13 +989,14 @@ function ClimaAhora({
                     <ConIcono que="horasHelada">Horas de helada</ConIcono>
                   </ConAyuda>
                 }
-                valor={horas(hoy.horas_helada)}
+                valor={horasEnteras(hoy.horas_helada)}
                 nota="≤ 0 °C"
               />
             ) : null}
           </div>
         </Tarjeta>
       ) : null}
+      <TarjetasAire a={a} campo={info.establishment_id} aire={aire} />
     </>
   );
 }
@@ -1118,58 +1112,16 @@ function Aire({
 
 // ------------------------------------------------------------------ durante el período
 
-/**
- * Hoja mojada probable del período, por días enteros como los demás índices de la franja. Se pide aparte, por
- * hora: la serie del gráfico puede tener promedios más largos.
- */
-function useHojaMojada(
-  sitio: string,
-  desde: number,
-  hasta: number,
-  activo: boolean,
-): { valor: string; nota?: string } {
-  const inicio = Date.parse(`${diaArg(desde)}T00:00:00-03:00`);
-  const largo = hasta - inicio > MAX_DIAS_HORARIA * 86400e3;
-  const c = useConsulta(
-    useCallback(async () => {
-      if (!activo || largo) return { m: null, error: null };
-      const x = await aireHorario(sitio, inicio, hasta);
-      return { m: x.error ? null : hojaMojada(x.puntos), error: x.error };
-    }, [sitio, inicio, hasta, activo, largo]),
-  );
-  if (largo) return { valor: "—", nota: `hasta ${MAX_DIAS_HORARIA} días` };
-  const m = c.datos?.m;
-  if (!m) return { valor: c.cargando ? "…" : "—" };
-  if (!m.conDatos) return { valor: "—" };
-  const total = Math.round((hasta - inicio) / 3600e3);
-  return {
-    valor: `${m.horas} h`,
-    nota:
-      m.conDatos < total * 0.9
-        ? `con ${m.conDatos} de ${total} h de datos`
-        : m.horas
-          ? `hasta ${m.seguidas} h seguidas`
-          : "estimada",
-  };
-}
-
 function Periodo({
-  sitio,
-  desde,
-  hasta,
   dias,
   suelo,
   agua,
 }: {
-  sitio: string;
-  desde: number;
-  hasta: number;
   dias: Dia[];
   suelo: boolean;
   /** null: no se pudo leer (no es "cero riegos"). */
   agua: AguaSitio[] | null;
 }) {
-  const mojada = useHojaMojada(sitio, desde, hasta, !suelo);
   const celdas: {
     que: ClaveIndice;
     titulo: string;
@@ -1220,21 +1172,21 @@ function Periodo({
     celdas.push({
       que: "horasFrio",
       titulo: "Horas de frío",
-      valor: rc.frio == null ? "—" : horas(rc.frio),
+      valor: rc.frio == null ? "—" : horasEnteras(rc.frio),
       nota: "≤ 7,2 °C",
       ayuda: AYUDA.horasFrio,
     });
     celdas.push({
       que: "horasHelada",
       titulo: "Horas de helada",
-      valor: rc.helada == null ? "—" : horas(rc.helada),
+      valor: rc.helada == null ? "—" : horasEnteras(rc.helada),
       nota: "≤ 0 °C",
       ayuda: AYUDA.horasHelada,
     });
     celdas.push({
       que: "horasCalor",
       titulo: "Horas de calor",
-      valor: rc.calor == null ? "—" : horas(rc.calor),
+      valor: rc.calor == null ? "—" : horasEnteras(rc.calor),
       nota: "≥ 30 °C",
       ayuda: AYUDA.horasCalor,
     });
@@ -1245,16 +1197,10 @@ function Periodo({
       nota: "base 10 °C",
       ayuda: AYUDA.gradosDia,
     });
-    celdas.push({
-      que: "rocio",
-      titulo: "Hoja mojada",
-      ayuda: AYUDA.hojaMojada,
-      ...mojada,
-    });
   }
   return (
     <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-white px-1 py-3.5">
-      {/* En el aire son seis índices: el título va arriba para que entren en una línea. */}
+      {/* En el aire son cinco índices: el título va arriba para que entren en una línea. */}
       <h2
         className={`px-3 text-[13px] font-semibold text-tinta ${suelo ? "self-center" : "w-full"}`}
       >
