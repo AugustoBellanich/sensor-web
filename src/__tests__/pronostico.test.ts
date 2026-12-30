@@ -12,6 +12,7 @@ import {
   estaciones,
   faltaEnLaBase,
   nombreEstacion,
+  avisoPulverizar,
   repartirAvisos,
   umbralesVisibles,
   etiquetaUmbral,
@@ -305,6 +306,21 @@ describe("ajustes del pronóstico", () => {
   });
 });
 
+describe("aviso de pulverización", () => {
+  it("dice completo lo que la base manda abreviado, sin cambiar el nivel", () => {
+    expect(avisoPulverizar({ level: "aviso", text: "Sin ventanas buenas en 48 h", detail: "Sobre todo por viento fuerte" })).toEqual({
+      level: "aviso",
+      text: "Sin horas adecuadas en las próximas 48 h",
+      detail: "Motivo principal: viento fuerte",
+    });
+  });
+  it("lo demás queda como vino", () => {
+    const bien = { level: "bien" as const, text: "Mejor momento: hoy de 16 a 19 h", detail: "Delta T de 2 a 8 °C, viento de 3 a 15 km/h, sin lluvia" };
+    expect(avisoPulverizar(bien)).toEqual(bien);
+    expect(avisoPulverizar({ level: "sin_dato", text: "Sin dato" }).text).toBe("Sin dato");
+  });
+});
+
 describe("avisos según la época (D-174)", () => {
   const helada = {
     level: "bien" as const,
@@ -327,7 +343,7 @@ describe("avisos según la época (D-174)", () => {
       },
     });
     const r = repartirAvisos(p);
-    expect(r.arriba.map((a) => a.texto)).toEqual(["Calor extremo", "Aplicar"]);
+    expect(r.arriba.map((a) => a.texto)).toEqual(["Calor extremo", "Pulverización"]);
     expect(r.abajo.map((a) => a.aviso.text)).toEqual([
       "Solo lluvias débiles, de menos de 2 mm por día",
     ]);

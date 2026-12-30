@@ -1,10 +1,11 @@
 // Tarjeta "Pronóstico" de la ficha del campo (bloque 3, D-172): 7 días con frase, los avisos de helada,
-// aplicar y lluvia, y el gráfico de 72 h con la banda entre modelos y lo medido por el C01 del campo. El
+// pulverización y lluvia, y el gráfico de 72 h con la banda entre modelos y lo medido por el C01 del campo. El
 // gráfico se abre solo cuando la banda toca un umbral. Todo viene armado de la base.
-import { Cloud, CloudRain, CloudSun, Droplet, Sun } from "lucide-react";
+import { Cloud, CloudRain, CloudSun, Droplet, Sun, Thermometer, type LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 
 import { Grafico } from "@/componentes/Grafico";
+import { Mochila } from "@/componentes/IconoMochila";
 import { Tarjeta } from "@/componentes/ui";
 import { VIGENCIA } from "@/datos/cache";
 import { COLOR_NIVEL } from "@/datos/estadoCampo";
@@ -42,6 +43,8 @@ const ICONO: Record<
   lluvia: { Icono: CloudRain, color: "#0284c7", nombre: "Lluvia" },
 };
 
+const ICONO_AVISO: Record<string, LucideIcon> = { temperatura: Thermometer, aplicar: Mochila, lluvia: CloudRain };
+
 /** El ícono del cielo de un día, con su nombre para el lector de pantalla. */
 export function IconoDelDia({ icono, tamano = 16 }: { icono: IconoDia; tamano?: number }) {
   const i = ICONO[icono] ?? ICONO.sol_nube;
@@ -58,7 +61,7 @@ export function PronosticoCampo({ campo }: { campo: string }) {
   if (c.datos?.ausente) return null; // la base todavía no lo tiene (bloque 3 sin aplicar)
   if (c.error && !p) {
     return (
-      <Tarjeta titulo="Pronóstico" guia="pronostico">
+      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun} guia="pronostico">
         <p className="text-[13px] text-texto-2">
           No se pudo traer el pronóstico: {c.error}
         </p>
@@ -67,14 +70,14 @@ export function PronosticoCampo({ campo }: { campo: string }) {
   }
   if (!p) {
     return (
-      <Tarjeta titulo="Pronóstico" guia="pronostico">
+      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun} guia="pronostico">
         <p className="text-[13px] text-texto-3">Cargando…</p>
       </Tarjeta>
     );
   }
   if (!p.available) {
     return (
-      <Tarjeta titulo="Pronóstico" guia="pronostico">
+      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun} guia="pronostico">
         <p className="text-[13px] text-texto-2">{p.reason}.</p>
       </Tarjeta>
     );
@@ -92,12 +95,13 @@ export function TarjetaPronostico({
   const avisos = repartirAvisos(p);
   return (
     <Tarjeta
-      titulo="Pronóstico"
+      titulo="Pronóstico de la zona"
+      icono={CloudSun}
       guia="pronostico"
-      derecha={<span className="text-xs text-texto-3">{p.legend}</span>}
     >
       <div className="flex flex-col">
         {avisos.arriba.map(({ clave, texto, aviso: a }) => {
+          const Icono = ICONO_AVISO[clave];
           return (
             <div
               key={clave}
@@ -108,6 +112,7 @@ export function TarjetaPronostico({
                 style={{ background: COLOR_NIVEL[a.level].relleno }}
                 aria-hidden
               />
+              <Icono size={24} strokeWidth={1.7} color={COLOR_NIVEL[a.level].texto} className="shrink-0 self-center" aria-hidden />
               <div className="min-w-0">
                 <div className="text-[11px] font-bold uppercase tracking-wide text-texto-3">
                   {texto}

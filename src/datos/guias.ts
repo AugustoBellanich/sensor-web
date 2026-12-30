@@ -38,7 +38,7 @@ export const GUIAS = {
     { ancla: "nuevo-lote", titulo: "Nuevo lote", texto: "Se dibuja por esquinas, como círculo o desde un archivo KML, KMZ o GeoJSON." },
     { ancla: "sitios", titulo: "Sitios", texto: `${AYUDA.sitio} Se puede crear antes de tener el equipo.` },
     { ancla: "cargar-riego", titulo: "Cargar riego", texto: "Para los lotes elegidos o una unidad de riego." },
-    { ancla: "pronostico", titulo: "Pronóstico", texto: "Siete días de la zona y avisos de helada, aplicación y lluvia. El gráfico de 72 h se abre solo si hay riesgo." },
+    { ancla: "pronostico", titulo: "Pronóstico de la zona", texto: "Siete días y avisos de helada, pulverización y lluvia. El gráfico de 72 h se abre solo si hay riesgo." },
     { ancla: "lluvia", titulo: "Lluvia del campo", texto: "Lo cargado en la campaña. Vale para todos los lotes a cielo abierto; en un lote se puede poner otro valor desde su ficha." },
     { ancla: "red", titulo: "Red del campo", texto: "Cuántos equipos están al día y cuáles piden atención." },
   ],

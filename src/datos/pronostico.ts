@@ -131,10 +131,22 @@ export type AvisoMostrado = {
   aviso: AvisoPronostico;
 };
 
+/**
+ * El aviso para pulverizar, dicho completo (pedido de Augusto, 30/12/2026): la base manda "Sin ventanas buenas en 48 h"
+ * y "Sobre todo por viento fuerte". Solo cambia las palabras; una frase que no conoce queda como vino.
+ */
+export function avisoPulverizar(a: AvisoPronostico): AvisoPronostico {
+  return {
+    ...a,
+    text: a.text.replace(/^Sin ventanas buenas en (\d+) h$/, "Sin horas adecuadas en las próximas $1 h"),
+    detail: a.detail?.replace(/^Sobre todo por /, "Motivo principal: "),
+  };
+}
+
 const LLAMAN: readonly Nivel[] = ["grave", "aviso", "info"];
 
 /**
- * Qué avisos van arriba y cuáles en la línea chica de abajo (D-174). Aplicar va siempre arriba: es una acción.
+ * Qué avisos van arriba y cuáles en la línea chica de abajo (D-174). Pulverización va siempre arriba: es una acción.
  * Temperatura y lluvia suben solo si tienen algo que decir (grave, aviso o info); si no, quedan abajo.
  * Con la base anterior (sin `temperatura`), el de helada hace de aviso de temperatura.
  */
@@ -155,7 +167,7 @@ export function repartirAvisos(p: Extract<Pronostico, { available: true }>): {
   };
   const todos: AvisoMostrado[] = [
     temperatura,
-    { clave: "aplicar", texto: "Aplicar", aviso: p.alerts.aplicar },
+    { clave: "aplicar", texto: "Pulverización", aviso: avisoPulverizar(p.alerts.aplicar) },
     { clave: "lluvia", texto: "Lluvia", aviso: p.alerts.lluvia },
   ];
   const arriba = todos.filter(
