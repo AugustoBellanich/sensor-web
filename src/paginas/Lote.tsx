@@ -76,6 +76,7 @@ import { BarrasAgua } from "@/componentes/BarrasAgua";
 import { CorregirLluviaLote } from "@/componentes/LluviaLote";
 import { BotonVer } from "@/componentes/Plegado";
 import { CuadernoLote } from "@/componentes/CuadernoLote";
+import { SeguimientoCultivo } from "@/componentes/SeguimientoCultivo";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
 
@@ -283,6 +284,9 @@ export function Lote() {
                     </p>
                   )}
                 </Tarjeta>
+                {k && a ? (
+                  <SeguimientoCultivo campo={k} lote={l} estado={estadoLote} sistema={!!s} eventos={agua.datos ? eventos : null} />
+                ) : null}
                 {sitios.length ? <SueloLote lote={id} /> : null}
                 <Tarjeta
                   titulo="Riegos y lluvias"
