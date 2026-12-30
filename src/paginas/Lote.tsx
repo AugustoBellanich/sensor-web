@@ -153,6 +153,7 @@ export function Lote() {
   const a = l?.activity ?? null;
   const poligono = l ? paraExportar(l, cultivoDe(l)) : null;
   const estadoLote = c.datos?.estado?.plots.find((x) => x.id === id) ?? null;
+  const feno = estadoLote?.crop?.phenology ?? null;
   const s = c.datos?.sistema ?? null;
   const eventos: EventoAgua[] = [
     ...(agua.datos?.eventos ?? []).filter((e) => !e.voided_at),
@@ -445,9 +446,13 @@ export function Lote() {
                           {NOMBRE_CUBIERTA[a.inter_row_cover]}
                         </FilaDato>
                       ) : null}
-                      {a.phenological_stage ? (
+                      {feno ? (
                         <FilaDato etiqueta="Estado fenológico">
-                          {a.phenological_stage}
+                          {feno.label ?? feno.text}, visto el {feno.on.split("-").reverse().join("/")}
+                        </FilaDato>
+                      ) : a.phenological_stage ? (
+                        <FilaDato etiqueta="Estado fenológico">
+                          {a.phenological_stage}, sin fecha
                         </FilaDato>
                       ) : null}
                       {estadoLote ? (
