@@ -70,7 +70,7 @@ export function CopaLote() {
             texto: lote?.name ?? "Lote",
             a: `/campo/${campoId}/lote/${loteId}`,
           },
-          { texto: "Copa" },
+          { texto: "Dimensiones de la copa" },
         ]}
       />
       <Contenido ancho={1080}>
@@ -79,7 +79,7 @@ export function CopaLote() {
         {lote ? (
           <>
             <Titulo
-              titulo={`Copa · ${lote.name}`}
+              titulo={`Dimensiones de la copa · ${lote.name}`}
               datos="Altura y ancho de la copa: sirven para estimar cuánta agua consume el cultivo."
             />
             <div className="flex flex-wrap items-start gap-4">

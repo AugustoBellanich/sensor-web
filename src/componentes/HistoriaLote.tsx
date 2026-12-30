@@ -2,7 +2,7 @@
 // cuando cambia en el campo: dividirlo, terminarlo con fecha (se arrancó, se dejó de usar) o deshacer
 // la división o unión de la que nació si se cargó por error. Archivar queda para lo cargado por
 // error (D-45); un lote que existió y dejó de existir se termina.
-import { Flag, Scissors, Undo2 } from "lucide-react";
+import { Flag, History, Scissors, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 
@@ -42,7 +42,7 @@ export function HistoriaLote({ campo, lote, puedeEditar }: { campo: string; lote
 
   if (!puedeEditar && !origen) return null;
   return (
-    <Tarjeta titulo="Historia del lote">
+    <Tarjeta titulo="Historia del lote" icono={History}>
       {origen ? (
         <p className="text-[13px] text-texto-2">
           Viene de la {lote.origin[0]!.kind === "division" ? "división" : "unión"} de <EnlacesLotes campo={campo} lotes={lote.origin} /> (

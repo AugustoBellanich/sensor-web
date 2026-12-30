@@ -7,12 +7,15 @@ import {
   Pencil,
   CloudRain,
   Droplets,
+  History,
   MapPin,
+  RadioTower,
   Spline,
   Users,
   Waypoints,
   Eye,
   EyeOff,
+  X,
 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
@@ -39,6 +42,7 @@ import { ListaCorta } from "@/componentes/Plegado";
 import { ResumenCampo } from "@/componentes/ResumenCampo";
 import { textoContinuacion } from "@/datos/lotes";
 import { IconoCultivo } from "@/componentes/IconoCultivo";
+import type { CultivoElegido } from "@/datos/anillo";
 import { grupoDeLote, useGruposCultivo } from "@/datos/gruposCultivo";
 import { PasarA } from "@/componentes/PasarA";
 import { BotonQuitar } from "@/componentes/Quitar";
@@ -204,6 +208,10 @@ export function Campo() {
   const estado = c.datos?.estado ?? null;
   const [capa, setCapa] = useCapaLote();
   const [vista, setVista] = useState<"mapa" | "tabla">("mapa");
+  // Con el campo en que se eligió: al pasar a otro campo no queda filtrado por lotes que no son suyos.
+  const [eleccion, setEleccion] = useState<{ campo: string; cultivo: CultivoElegido | null } | null>(null);
+  const cultivo = eleccion?.campo === id ? eleccion.cultivo : null;
+  const setCultivo = (x: CultivoElegido | null) => setEleccion({ campo: id, cultivo: x });
   const [sensores, setSensores] = usePreferencia<"si" | "no">(
     "mapa.sensores",
     "si",
@@ -250,6 +258,7 @@ export function Campo() {
       familia: s.device ? familiaDeModelo(s.device.type) : null,
       dato: dato.etiquetas.get(s.id) ?? null,
       nombre: s.name,
+      lote: s.plot_id,
       cubierta: k?.plots.find((l) => l.id === s.plot_id)?.cover?.kind ?? null,
       a:
         s.device && (s.device.type === "B01" || s.device.type === "C01")
@@ -405,7 +414,20 @@ export function Campo() {
                       etiqueta={`Mapa de ${k.name}`}
                       leyenda={
                         estado?.plots.length ? (
-                          <LeyendaCapa capa={capa} lotes={estado.plots} />
+                          <LeyendaCapa
+                            capa={capa}
+                            lotes={cultivo ? estado.plots.filter((l) => cultivo.lotes.has(l.id)) : estado.plots}
+                          />
+                        ) : undefined
+                      }
+                      solo={cultivo?.lotes ?? null}
+                      aviso={
+                        cultivo ? (
+                          <SoloCultivo
+                            cultivo={cultivo}
+                            enMapa={k.plots.filter((l) => l.boundary && cultivo.lotes.has(l.id)).length}
+                            alQuitar={() => setCultivo(null)}
+                          />
                         ) : undefined
                       }
                     />
@@ -421,7 +443,7 @@ export function Campo() {
                 )}
                 {k.plots.length || k.ended_plots.length ? (
                   <div className="mt-4">
-                    <ResumenCampo campo={k.id} nombre={k.name} />
+                    <ResumenCampo campo={k.id} nombre={k.name} cultivo={cultivo} alElegirCultivo={setCultivo} />
                   </div>
                 ) : null}
               </div>
@@ -431,7 +453,7 @@ export function Campo() {
                   <LluviaCampo campo={k.id} mesCampana={k.season_start_month} puedeEditar={k.can_edit} alCambiar={c.actualizar} />
                 ) : null}
                 <AlertasCampo campo={k} />
-                <Tarjeta titulo="Red del campo" guia="red">
+                <Tarjeta titulo="Red del campo" icono={RadioTower} guia="red">
                   <p className="text-[13px] text-texto-2">
                     <span className="font-medium text-tinta">
                       {fraseResumen(resumen(salud))}.
@@ -459,6 +481,7 @@ export function Campo() {
                 </Tarjeta>
                 <Tarjeta
                   titulo={`Lotes (${k.plots.length})`}
+                  icono={Spline}
                   derecha={
                     <span className="flex flex-wrap gap-3">
                       {k.plots.some((l) => l.boundary) ? (
@@ -556,6 +579,7 @@ export function Campo() {
                 {k.ended_plots.length ? (
                   <Tarjeta
                     titulo={`Lotes anteriores (${k.ended_plots.length})`}
+                    icono={History}
                   >
                     <ListaCorta visibles={3} texto={`Ver los ${k.ended_plots.length} lotes anteriores`}>
                     {k.ended_plots.map((l) => (
@@ -590,6 +614,7 @@ export function Campo() {
                 ) : null}
                 <Tarjeta
                   titulo={`Sitios (${k.sites.length})`}
+                  icono={MapPin}
                   guia="sitios"
                   derecha={
                     k.can_edit ? (
@@ -654,6 +679,29 @@ export function Campo() {
         ) : null}
       </Contenido>
     </>
+  );
+}
+
+/** Qué cultivo se eligió en el resumen y cuántos de sus lotes están en el mapa; la cruz vuelve a todos. */
+function SoloCultivo({ cultivo, enMapa, alQuitar }: { cultivo: CultivoElegido; enMapa: number; alQuitar: () => void }) {
+  const n = cultivo.lotes.size;
+  return (
+    <button
+      type="button"
+      onClick={alQuitar}
+      title="Ver todos los lotes"
+      aria-label={`Solo ${cultivo.nombre}. Ver todos los lotes`}
+      className="inline-flex max-w-[220px] items-center gap-2 rounded-lg bg-noche px-2.5 py-1.5 text-left text-[12.5px] text-white shadow hover:bg-[#1e293b]"
+    >
+      <span className="min-w-0">
+        <span className="font-semibold">{cultivo.nombre}</span>
+        {" · "}
+        {/* Los que terminaron o no tienen forma dibujada no están en el mapa. */}
+        {enMapa < n ? `${enMapa} de ${n} lotes` : n === 1 ? "1 lote" : `${n} lotes`}
+        {cultivo.campana ? ` · ${cultivo.campana}` : ""}
+      </span>
+      <X size={14} className="shrink-0" aria-hidden />
+    </button>
   );
 }
 

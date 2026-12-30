@@ -103,13 +103,16 @@ export function Aviso({ tipo = "error", mensaje, accion }: { tipo?: keyof typeof
   );
 }
 
-/** Tarjeta blanca de borde fino; título de 14 px con algo a la derecha (un enlace, un control). */
-export function Tarjeta({ children, className = "", titulo, derecha, sinRelleno = false, guia }: PropsWithChildren<{ className?: string; titulo?: ReactNode; derecha?: ReactNode; sinRelleno?: boolean; /** Ancla de la guía de la pantalla (datos/guias.ts). */ guia?: string }>) {
+/** Tarjeta blanca de borde fino; título de 14 px, con su ícono en el mismo color, y algo a la derecha (un enlace, un control). */
+export function Tarjeta({ children, className = "", titulo, icono: Icono, derecha, sinRelleno = false, guia }: PropsWithChildren<{ className?: string; titulo?: ReactNode; icono?: LucideIcon; derecha?: ReactNode; sinRelleno?: boolean; /** Ancla de la guía de la pantalla (datos/guias.ts). */ guia?: string }>) {
   return (
     <section data-guia={guia} className={`rounded-xl border border-linea bg-white ${sinRelleno ? "" : "px-[18px] py-4"} ${className}`}>
       {titulo ? (
         <div className={`mb-3 flex flex-wrap items-center justify-between gap-2.5 ${sinRelleno ? "px-[18px] pt-4" : ""}`}>
-          <h2 className="text-sm font-semibold text-tinta">{titulo}</h2>
+          <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-tinta">
+            {Icono ? <Icono size={16} strokeWidth={1.9} className="shrink-0" aria-hidden /> : null}
+            <span className="min-w-0">{titulo}</span>
+          </h2>
           {derecha}
         </div>
       ) : null}

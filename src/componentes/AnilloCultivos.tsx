@@ -1,6 +1,7 @@
 // Cultivos del campo en un anillo doble: adentro el grupo (con el ícono y el color de siempre, D-54), afuera sus
 // cultivos, en proporción a la superficie. Al lado, la lista con hectáreas y porcentaje: lo que no entra en el
-// dibujo se lee ahí, y el color nunca va solo. Pasar por un sector o una fila lo destaca y lo muestra en el centro.
+// dibujo se lee ahí, y el color nunca va solo. Pasar por un sector o una fila lo destaca y lo muestra en el centro;
+// elegirlo lo deja fijo y, en la página del campo, muestra en el mapa solo sus lotes.
 import { useMemo, useState } from "react";
 
 import { GRUPOS_CULTIVO, IconoCultivo } from "@/componentes/IconoCultivo";
@@ -28,11 +29,15 @@ function Rotulo({ texto, sobre, r0, r1, desde, hasta }: { texto: string; sobre: 
   );
 }
 
-export function AnilloCultivos({ cultivos }: { cultivos: ResumenCampo["by_crop"] }) {
+export function AnilloCultivos({ cultivos, elegido: fijo, alElegir }: {
+  cultivos: ResumenCampo["by_crop"];
+  /** "grupo" o "grupo|cultivo". */
+  elegido: string | null;
+  alElegir: (clave: string | null) => void;
+}) {
   const { grupos, total } = useMemo(() => armarAnillo(cultivos), [cultivos]);
-  // "grupo" o "grupo|cultivo". Pasar por encima muestra; tocar deja fijo (en el teléfono no hay puntero).
+  // Pasar por encima muestra; tocar deja fijo (en el teléfono no hay puntero).
   const [encima, setEncima] = useState<string | null>(null);
-  const [fijo, setFijo] = useState<string | null>(null);
   const activo = encima ?? fijo;
   const [ga, ca] = activo?.split("|") ?? [];
   const elegido = grupos.find((g) => g.nombre === ga);
@@ -41,14 +46,17 @@ export function AnilloCultivos({ cultivos }: { cultivos: ResumenCampo["by_crop"]
   const eventos = (clave: string) => ({
     onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setEncima(clave),
     onPointerLeave: () => setEncima(null),
-    onClick: () => setFijo((f) => (f === clave ? null : clave)),
+    onClick: () => alElegir(fijo === clave ? null : clave),
   });
   const apagado = (g: string, c?: string) => !!activo && (g !== ga || (!!ca && !!c && c !== ca));
   const conCultivo = grupos.filter((g) => g.nombre !== SIN_CULTIVO);
 
   return (
     <div>
-      <p className="mb-2 text-xs font-bold tracking-wider text-texto uppercase">Cultivos</p>
+      <p className="mb-2 flex flex-wrap items-baseline gap-x-2.5 text-xs font-bold tracking-wider text-texto uppercase">
+        Cultivos
+        <span className="font-normal tracking-normal text-texto-3 normal-case">Elegí uno para ver solo sus lotes en el mapa</span>
+      </p>
       <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
         {total > 0 ? (
           <svg
@@ -116,7 +124,7 @@ export function AnilloCultivos({ cultivos }: { cultivos: ResumenCampo["by_crop"]
         <div className="min-w-[250px] flex-1 columns-[270px] gap-x-8 text-[13px]">
           {grupos.map((g) => (
             <div key={g.nombre} className="mb-2 break-inside-avoid border-t border-separador pt-1">
-              <Fila clave={g.nombre} apagada={apagado(g.nombre)} eventos={eventos}>
+              <Fila clave={g.nombre} elegida={fijo === g.nombre} apagada={apagado(g.nombre)} eventos={eventos}>
                 <IconoCultivo grupo={g.nombre === SIN_CULTIVO ? null : g.nombre} tamano={15} />
                 <span className="min-w-0 flex-1 truncate font-medium text-tinta">{g.nombre}</span>
                 {g.entero ? <span className="shrink-0 text-xs whitespace-nowrap text-texto-3">{lotes(g.plots)}</span> : null}
@@ -126,7 +134,7 @@ export function AnilloCultivos({ cultivos }: { cultivos: ResumenCampo["by_crop"]
               {g.entero
                 ? null
                 : g.cultivos.map((c, i) => (
-                    <Fila key={c.nombre} clave={`${g.nombre}|${c.nombre}`} apagada={apagado(g.nombre, c.nombre)} eventos={eventos}>
+                    <Fila key={c.nombre} clave={`${g.nombre}|${c.nombre}`} elegida={fijo === `${g.nombre}|${c.nombre}`} apagada={apagado(g.nombre, c.nombre)} eventos={eventos}>
                       <span className="ml-[3px] h-[9px] w-[9px] shrink-0 rounded-[2px]" style={{ background: colorCultivo(g, i) }} aria-hidden />
                       <span className="ml-[3px] min-w-0 flex-1 truncate text-texto-2">{c.nombre}</span>
                       <span className="shrink-0 text-xs whitespace-nowrap text-texto-3">{lotes(c.plots)}</span>
@@ -142,10 +150,15 @@ export function AnilloCultivos({ cultivos }: { cultivos: ResumenCampo["by_crop"]
   );
 }
 
-function Fila({ clave, apagada, eventos, children }: { clave: string; apagada: boolean; eventos: (c: string) => object; children: React.ReactNode }) {
+function Fila({ clave, apagada, elegida, eventos, children }: { clave: string; apagada: boolean; elegida: boolean; eventos: (c: string) => object; children: React.ReactNode }) {
   return (
-    <div className={`flex cursor-default items-center gap-2 py-0.5 transition-opacity ${apagada ? "opacity-40" : ""}`} {...eventos(clave)}>
+    <button
+      type="button"
+      aria-pressed={elegida}
+      className={`flex w-full cursor-pointer items-center gap-2 rounded-md py-0.5 text-left transition-opacity ${apagada ? "opacity-40" : ""}`}
+      {...eventos(clave)}
+    >
       {children}
-    </div>
+    </button>
   );
 }

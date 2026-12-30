@@ -1,7 +1,8 @@
 // Mapa de un campo o un lote: perímetro, lotes pintados y sitios con el ícono de su familia y el dato de
 // ahora. Encuadra todo. El fondo es un mapa de calles en gris claro, y se puede pasar a satélite. Con perímetro, el
 // campo va en verde pálido y lo de afuera se atenúa; el color fuerte queda para los lotes con algo que decir (D-184). El símbolo y el nombre de cada lote aparecen al acercarse (D-178).
-// En la página de un lote abre en satélite, con el lote destacado (pedido de Augusto, 29/12/2026).
+// En la página de un lote va fijo, en satélite y con el lote destacado: ahí se mira la foto, no se navega (pedidos de
+// Augusto, 29 y 30/12/2026).
 import { ZOOM_IMAGEN, ZOOM_MAXIMO } from "@/datos/geo";
 import L from "leaflet";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -25,7 +26,7 @@ export type PoligonoMapa = {
   nombre?: string;
   a?: string;
   perimetro?: boolean;
-  /** El lote de la página: contorno marcado y lo de afuera atenuado. Abre en satélite. */
+  /** El lote de la página: contorno marcado y lo de afuera atenuado. El mapa queda fijo, en satélite. */
   destacado?: boolean;
   cubierta?: TipoCubierta | null;
   /** Grupo del cultivo: da el símbolo. */
@@ -41,7 +42,7 @@ export type PoligonoMapa = {
   /** Dato de más de 2 horas: más claro. */
   claro?: boolean;
 };
-export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia | null; nombre: string; a?: string; dato?: string | null; cubierta?: TipoCubierta | null };
+export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia | null; nombre: string; a?: string; dato?: string | null; cubierta?: TipoCubierta | null; /** El lote en que está, para verlo solo con él. */ lote?: string | null };
 
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const FONDO = {
@@ -100,25 +101,45 @@ function Rotulos({ lotes, puntos }: { lotes: PoligonoMapa[]; puntos: PuntoMapa[]
   ));
 }
 
-function Encuadrar({ puntos }: { puntos: [number, number][] }) {
+function Encuadrar({ puntos, fijo }: { puntos: [number, number][]; /** Si no se puede mover, se vuelve a encuadrar cuando cambia el ancho. */ fijo: boolean }) {
   const mapa = useMap();
   const clave = puntos.map((p) => p.join(",")).join("|");
   useEffect(() => {
     if (!puntos.length) return;
-    if (puntos.length === 1) mapa.setView(puntos[0], 17);
-    else mapa.fitBounds(L.latLngBounds(puntos), { padding: [20, 20], maxZoom: 18 });
+    const encuadrar = () => {
+      if (puntos.length === 1) mapa.setView(puntos[0], 17, { animate: false });
+      else mapa.fitBounds(L.latLngBounds(puntos), { padding: [20, 20], maxZoom: 18, animate: false });
+    };
+    encuadrar();
+    if (!fijo) return;
+    mapa.on("resize", encuadrar);
+    return () => void mapa.off("resize", encuadrar);
     // Solo cuando cambia lo que hay que mostrar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [clave, mapa]);
+  }, [clave, mapa, fijo]);
   return null;
 }
 
-export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: { poligonos: PoligonoMapa[]; puntos: PuntoMapa[]; alto?: number; etiqueta: string; /** Leyenda en la esquina inferior izquierda. */ leyenda?: ReactNode }) {
+export function MapaCampo({ poligonos: todos, puntos: sitios, alto = 460, etiqueta, leyenda, solo = null, aviso }: {
+  poligonos: PoligonoMapa[];
+  puntos: PuntoMapa[];
+  alto?: number;
+  etiqueta: string;
+  /** Leyenda en la esquina inferior izquierda. */
+  leyenda?: ReactNode;
+  /** Ver solo estos lotes y sus sitios; el encuadre sigue siendo el de todos. */
+  solo?: ReadonlySet<string> | null;
+  /** Qué se está viendo, en la esquina inferior derecha. */
+  aviso?: ReactNode;
+}) {
   const navegar = useNavigate();
-  const todo = useMemo(() => [...poligonos.flatMap((p) => p.puntos), ...puntos.map((p) => [p.lat, p.lng] as [number, number])], [poligonos, puntos]);
+  const todo = useMemo(() => [...todos.flatMap((p) => p.puntos), ...sitios.map((p) => [p.lat, p.lng] as [number, number])], [todos, sitios]);
+  const poligonos = useMemo(() => (solo ? todos.filter((p) => p.perimetro || solo.has(p.id)) : todos), [todos, solo]);
+  const puntos = useMemo(() => (solo ? sitios.filter((p) => p.lote && solo.has(p.lote)) : sitios), [sitios, solo]);
   const destacado = poligonos.find((p) => p.destacado);
-  // En un lote no hay nada que comparar: abre en satélite, y lo que se elige ahí no cambia el mapa del campo.
-  const [fondo, setFondo] = usePreferencia<Fondo>(destacado ? "fondo-mapa-lote" : "fondo-mapa", destacado ? "satelite" : "mapa");
+  const fijo = !!destacado;
+  const [elegido, setFondo] = usePreferencia<Fondo>("fondo-mapa", "mapa");
+  const fondo: Fondo = fijo ? "satelite" : elegido;
   const f = FONDO[fondo] ?? FONDO.mapa;
   const [lienzo] = useState(lienzoSuave);
   const perimetro = poligonos.find((p) => p.perimetro);
@@ -127,6 +148,8 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
   return (
     <div className="mapa-campo relative overflow-hidden rounded-xl border border-linea" data-fondo={fondo} style={{ height: alto }}>
       {leyenda ? <div className="pointer-events-none absolute bottom-2 left-2 z-[500]">{leyenda}</div> : null}
+      {aviso ? <div className="absolute right-2 bottom-7 z-[500]">{aviso}</div> : null}
+      {fijo ? null : (
       <div className="absolute right-2 top-2 z-[500] flex rounded-lg border border-linea bg-white p-0.5 text-xs shadow-sm" role="group" aria-label="Fondo del mapa">
         {(["mapa", "satelite"] as const).map((v) => (
           <button
@@ -140,7 +163,23 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           </button>
         ))}
       </div>
-      <MapContainer renderer={lienzo} zoomSnap={0.1} maxZoom={ZOOM_MAXIMO} center={CATAMARCA} zoom={13} scrollWheelZoom className="h-full w-full bg-superficie" aria-label={etiqueta}>
+      )}
+      <MapContainer
+        renderer={lienzo}
+        zoomSnap={0.1}
+        maxZoom={ZOOM_MAXIMO}
+        center={CATAMARCA}
+        zoom={13}
+        scrollWheelZoom={!fijo}
+        dragging={!fijo}
+        doubleClickZoom={!fijo}
+        touchZoom={!fijo}
+        boxZoom={!fijo}
+        keyboard={!fijo}
+        zoomControl={!fijo}
+        className="h-full w-full bg-superficie"
+        aria-label={etiqueta}
+      >
         <TileLayer
           key={fondo}
           url={f.url}
@@ -148,7 +187,7 @@ export function MapaCampo({ poligonos, puntos, alto = 460, etiqueta, leyenda }: 
           maxZoom={ZOOM_MAXIMO}
           maxNativeZoom={f.zoom}
         />
-        <Encuadrar puntos={todo} />
+        <Encuadrar puntos={todo} fijo={fijo} />
         {enFoco ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, enFoco.puntos]} interactive={false} pathOptions={trazoVelo(fondo === "satelite", !perimetro)} /> : null}
         {poligonos.map((p) => (
           <Polygon

@@ -1,7 +1,7 @@
 // Resumen del campo por campaña (D-142, D-145): superficie, cultivos (en un anillo), edad de las plantaciones, riego,
 // lotes con y sin sitio, y el agua, las aplicaciones y la cosecha cargadas en la campaña por lote. Cada lote entra con lo que tenía en
 // esa campaña (forma, cultivo, riego), también los que ya terminaron. Se baja como planilla.
-import { Download, NotebookPen } from "lucide-react";
+import { ChartPie, Download, NotebookPen } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
@@ -9,6 +9,7 @@ import { AnilloCultivos } from "@/componentes/AnilloCultivos";
 import { BotonVer } from "@/componentes/Plegado";
 import { Aviso, Boton, Cargando, Tarjeta } from "@/componentes/ui";
 import { mm, NOMBRE_METODO, textoHa, type MetodoRiego } from "@/datos/campos";
+import { elegirCultivo, type CultivoElegido } from "@/datos/anillo";
 import { aguaPorUnidad, NOMBRE_TIPO_UNIDAD } from "@/datos/unidades";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import { csvResumen, RANGO_EDAD, resumenCampo, textoTotales, type Grupo, type LoteDelResumen } from "@/datos/lotes";
@@ -45,7 +46,13 @@ function Tabla({ titulo, filas }: { titulo: string; filas: (Grupo & { nombre: st
   );
 }
 
-export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string }) {
+export function ResumenCampo({ campo, nombre, cultivo, alElegirCultivo }: {
+  campo: string;
+  nombre: string;
+  /** El cultivo elegido en el anillo: el mapa del campo muestra solo sus lotes. */
+  cultivo: CultivoElegido | null;
+  alElegirCultivo: (c: CultivoElegido | null) => void;
+}) {
   const [fecha, setFecha] = useState<string | null>(null);
   const c = useConsulta(useCallback(() => resumenCampo(campo, fecha), [campo, fecha]));
   const r = c.datos?.resumen ?? null;
@@ -70,13 +77,17 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
   return (
     <Tarjeta
       titulo="Resumen de la campaña"
+      icono={ChartPie}
       derecha={
         r ? (
           <span className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Campaña"
               value={r.season.start}
-              onChange={(e) => setFecha(e.target.value)}
+              onChange={(e) => {
+                setFecha(e.target.value);
+                alElegirCultivo(null); // los lotes elegidos eran de la otra campaña
+              }}
               className="h-[30px] rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
             >
               {r.seasons.map((s) => (
@@ -114,7 +125,11 @@ export function ResumenCampo({ campo, nombre }: { campo: string; nombre: string 
               </p>
             ) : null}
           </div>
-          <AnilloCultivos cultivos={r.by_crop} />
+          <AnilloCultivos
+            cultivos={r.by_crop}
+            elegido={cultivo?.clave ?? null}
+            alElegir={(clave) => alElegirCultivo(clave ? elegirCultivo(clave, r.plots, hoy < r.season.end ? null : r.season.label) : null)}
+          />
           <div className="flex flex-wrap gap-5">
             <Tabla titulo="Riego" filas={r.by_irrigation.map((g) => ({ ...g, nombre: metodo(g.method) }))} />
             {r.by_cover?.length ? (

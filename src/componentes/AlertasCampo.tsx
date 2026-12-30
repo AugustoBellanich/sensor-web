@@ -22,6 +22,7 @@ export function AlertasCampo({ campo }: { campo: DetalleCampo }) {
   return (
     <Tarjeta
       titulo="Alertas activas"
+      icono={Bell}
       derecha={
         <Link
           to={`/alertas/nueva?campo=${campo.id}`}
