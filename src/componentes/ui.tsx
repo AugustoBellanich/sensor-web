@@ -15,10 +15,10 @@ type BotonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const VARIANTES = {
-  principal: "bg-tinta text-white border border-tinta hover:bg-[#1e293b] disabled:bg-[#334155]",
-  secundario: "bg-white text-texto-2 border border-linea hover:bg-fondo hover:text-tinta",
+  principal: "bg-boton text-white border border-tinta hover:bg-boton-2 disabled:bg-boton-2",
+  secundario: "bg-tarjeta text-texto-2 border border-linea hover:bg-fondo hover:text-tinta",
   texto: "bg-transparent text-acento-oscuro hover:underline px-1",
-  noche: "bg-noche-2 text-noche-texto border border-noche-borde hover:border-[#334155]",
+  noche: "bg-noche-2 text-noche-texto border border-noche-borde hover:border-(--t-334155)",
 } as const;
 
 const TAMANOS = {
@@ -65,7 +65,7 @@ export function Campo({ etiqueta, ayuda, icono: Icono, accion, id, type, classNa
         </label>
         {accion ? <span className="text-xs font-semibold">{accion}</span> : null}
       </div>
-      <div className="flex h-12 items-center gap-2.5 rounded-campo border border-borde bg-superficie px-3.5 transition-colors focus-within:border-transparent focus-within:bg-white focus-within:ring-2 focus-within:ring-acento-oscuro">
+      <div className="flex h-12 items-center gap-2.5 rounded-campo border border-borde bg-superficie px-3.5 transition-colors focus-within:border-transparent focus-within:bg-tarjeta focus-within:ring-2 focus-within:ring-acento-oscuro">
         {Icono ? <Icono size={16} className="shrink-0 text-texto-3" aria-hidden /> : null}
         <input id={campoId} type={esClave && ver ? "text" : type} {...resto} className="min-w-0 flex-1 bg-transparent text-[15px] text-tinta outline-none placeholder:text-texto-3" />
         {esClave ? (
@@ -85,9 +85,9 @@ export function Campo({ etiqueta, ayuda, icono: Icono, accion, id, type, classNa
 }
 
 const AVISOS = {
-  error: { Icono: CircleAlert, caja: "border-[#fecaca] bg-white", color: "text-error" },
-  aviso: { Icono: TriangleAlert, caja: "border-[#fde68a] bg-[#fffbeb] text-[#92400e]", color: "text-aviso" },
-  bien: { Icono: CircleCheck, caja: "border-[#a7f3d0] bg-white", color: "text-[#047857]" },
+  error: { Icono: CircleAlert, caja: "border-(--t-fecaca) bg-tarjeta", color: "text-error" },
+  aviso: { Icono: TriangleAlert, caja: "border-(--t-fde68a) bg-(--t-fffbeb) text-(--t-92400e)", color: "text-aviso" },
+  bien: { Icono: CircleCheck, caja: "border-(--t-a7f3d0) bg-tarjeta", color: "text-(--t-047857)" },
 } as const;
 
 /** Mensaje en una caja con borde e ícono del color del mensaje. */
@@ -106,7 +106,7 @@ export function Aviso({ tipo = "error", mensaje, accion }: { tipo?: keyof typeof
 /** Tarjeta blanca de borde fino; título de 14 px, con su ícono en el mismo color, y algo a la derecha (un enlace, un control). */
 export function Tarjeta({ children, className = "", titulo, icono: Icono, derecha, sinRelleno = false, guia }: PropsWithChildren<{ className?: string; titulo?: ReactNode; icono?: LucideIcon; derecha?: ReactNode; sinRelleno?: boolean; /** Ancla de la guía de la pantalla (datos/guias.ts). */ guia?: string }>) {
   return (
-    <section data-guia={guia} className={`rounded-xl border border-linea bg-white ${sinRelleno ? "" : "px-[18px] py-4"} ${className}`}>
+    <section data-guia={guia} className={`rounded-xl border border-linea bg-tarjeta ${sinRelleno ? "" : "px-[18px] py-4"} ${className}`}>
       {titulo ? (
         <div className={`mb-3 flex flex-wrap items-center justify-between gap-2.5 ${sinRelleno ? "px-[18px] pt-4" : ""}`}>
           <h2 className="flex min-w-0 items-center gap-2 text-sm font-semibold text-tinta">
@@ -160,7 +160,7 @@ export function FilaDato({ icono: Icono, etiqueta, children }: PropsWithChildren
 
 /** Estado en una frase con un punto de color (ok, aviso, error, gris). */
 export function Estado({ tipo, children }: PropsWithChildren<{ tipo: "ok" | "aviso" | "error" | "gris" }>) {
-  const color = { ok: "text-[#047857] bg-[#047857]", aviso: "text-aviso bg-aviso", error: "text-error bg-error", gris: "text-texto-3 bg-texto-3" }[tipo].split(" ");
+  const color = { ok: "text-(--t-047857) bg-(--t-047857)", aviso: "text-aviso bg-aviso", error: "text-error bg-error", gris: "text-texto-3 bg-texto-3" }[tipo].split(" ");
   return (
     <span className={`inline-flex items-center gap-1.5 text-[13px] ${color[0]}`}>
       <span aria-hidden className={`h-1.5 w-1.5 shrink-0 rounded-full ${color[1]}`} />
@@ -194,7 +194,7 @@ export function Segmento<T extends string>({
   chico?: boolean;
 }) {
   return (
-    <div role="radiogroup" aria-label={etiqueta} className="inline-flex gap-0.5 rounded-[9px] bg-[#eef1f5] p-[3px]">
+    <div role="radiogroup" aria-label={etiqueta} className="inline-flex gap-0.5 rounded-[9px] bg-segmento p-[3px]">
       {opciones.map((o) => {
         const activa = o.valor === valor;
         return (
@@ -204,7 +204,7 @@ export function Segmento<T extends string>({
             role="radio"
             aria-checked={activa}
             onClick={() => alCambiar(o.valor)}
-            className={`h-7 rounded-md px-2.5 text-[12.5px] transition-colors ${activa ? "bg-white font-semibold text-tinta shadow-[0_1px_2px_rgba(15,23,42,0.1)]" : "text-texto-2 hover:text-tinta"}`}
+            className={`h-7 rounded-md px-2.5 text-[12.5px] transition-colors ${activa ? "bg-segmento-activo font-semibold text-tinta shadow-[0_1px_2px_rgba(15,23,42,0.1)]" : "text-texto-2 hover:text-tinta"}`}
           >
             {o.texto}
           </button>

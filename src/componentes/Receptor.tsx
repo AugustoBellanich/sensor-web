@@ -32,6 +32,7 @@ import { ESCALA_WIFI } from "@/datos/medidor";
 import { saludRed, sensoresDe } from "@/datos/salud";
 import { actividadGateway, type Envio, type EstadoGateway } from "@/datos/series";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
 const PERIODOS_GW = [
   { valor: "24h", texto: "24 h" },
@@ -93,7 +94,7 @@ export function Receptor({ id }: { id: string }) {
                 <div className="mt-3.5 flex flex-col gap-1 border-t border-separador pt-3">
                   <span className="flex justify-between text-[13px]">
                     <span className="inline-flex items-center gap-1.5 font-medium text-tinta">
-                      <Wifi size={14} strokeWidth={1.9} className="text-[#7c3aed]" aria-hidden />
+                      <Wifi size={14} strokeWidth={1.9} className="text-(--t-7c3aed)" aria-hidden />
                       Señal WiFi
                     </span>
                     <span className="text-tinta">{e.rssi} dBm</span>
@@ -134,7 +135,7 @@ export function Receptor({ id }: { id: string }) {
             }}
           />
         </div>
-        <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-white px-1 py-3.5">
+        <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-tarjeta px-1 py-3.5">
           <h2 className="self-center px-3.5 text-[13px] font-semibold text-tinta">Envíos a la base</h2>
           <Numero icono={Activity} titulo="Envíos" valor={leido ? t.envios : null} />
           <Numero icono={TriangleAlert} titulo="Con error" valor={leido ? t.errores : null} alerta={t.errores > 0} />
@@ -153,8 +154,8 @@ export function Receptor({ id }: { id: string }) {
                 hasta={d.r.hasta}
                 intervaloS={d.r.intervalo}
                 series={[
-                  { nombre: "Nuevas", color: "#16a34a", valores: d.horas.map((h) => h.insertadas) },
-                  { nombre: "Repetidas", color: "#ea580c", valores: d.horas.map((h) => h.duplicadas) },
+                  { nombre: "Nuevas", color: tono("#16a34a"), valores: d.horas.map((h) => h.insertadas) },
+                  { nombre: "Repetidas", color: tono("#ea580c"), valores: d.horas.map((h) => h.duplicadas) },
                 ]}
               />
             </Tarjeta>
@@ -167,7 +168,7 @@ export function Receptor({ id }: { id: string }) {
                 desde={d.r.desde}
                 hasta={d.r.hasta}
                 intervaloS={d.r.intervalo}
-                series={[{ nombre: "Promedio", color: "#7c3aed", valores: d.horas.map((h) => h.demora_prom_s) }]}
+                series={[{ nombre: "Promedio", color: tono("#7c3aed"), valores: d.horas.map((h) => h.demora_prom_s) }]}
                 nota="Demora entre la medición y la llegada de la lectura a la base."
               />
             </Tarjeta>
@@ -216,7 +217,7 @@ function RecepcionLora({ e }: { e: EstadoGateway }) {
   return (
     <div className="mt-3.5 flex flex-col gap-1 border-t border-separador pt-3 text-[13px]">
       <span className="inline-flex items-center gap-1.5 font-medium text-tinta">
-        <RadioTower size={14} strokeWidth={1.9} className="text-[#7c3aed]" aria-hidden />
+        <RadioTower size={14} strokeWidth={1.9} className="text-(--t-7c3aed)" aria-hidden />
         Recepción LoRa
       </span>
       {info && n ? (
@@ -244,7 +245,7 @@ function Celda({ icono: Icono, titulo, valor, nota, alerta }: { icono: LucideIco
   return (
     <div className="flex min-w-0 flex-col">
       <span className="inline-flex items-center gap-1.5 text-xs text-texto-3">
-        <Icono size={14} strokeWidth={1.9} className="shrink-0 text-[#7c3aed]" aria-hidden />
+        <Icono size={14} strokeWidth={1.9} className="shrink-0 text-(--t-7c3aed)" aria-hidden />
         {titulo}
       </span>
       <span className={`truncate text-[15px] font-semibold ${alerta ? "text-aviso" : "text-tinta"}`}>{valor}</span>
@@ -257,7 +258,7 @@ function Numero({ icono: Icono, titulo, valor, alerta }: { icono: LucideIcon; ti
   return (
     <div className="flex min-w-[120px] flex-[1_1_120px] flex-col border-l border-separador px-4">
       <span className="inline-flex items-center gap-1.5 text-xs text-texto-3">
-        <Icono size={14} strokeWidth={1.9} className={`shrink-0 ${alerta ? "text-error" : "text-[#7c3aed]"}`} aria-hidden />
+        <Icono size={14} strokeWidth={1.9} className={`shrink-0 ${alerta ? "text-error" : "text-(--t-7c3aed)"}`} aria-hidden />
         {titulo}
       </span>
       <span className={`text-[17px] font-semibold ${alerta ? "text-error" : "text-tinta"}`}>{valor?.toLocaleString("es-AR") ?? "—"}</span>

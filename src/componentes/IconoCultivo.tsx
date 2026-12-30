@@ -17,24 +17,25 @@ import {
   Wheat,
   type LucideIcon,
 } from "lucide-react";
+import { tono } from "@/tema/tono";
 
 // También son los símbolos de los lotes en el mapa (simboloLote.tsx, D-178).
 // eslint-disable-next-line react-refresh/only-export-components
 export const GRUPOS_CULTIVO: Record<string, { icono: LucideIcon; color: string }> = {
-  "Frutos secos": { icono: Nut, color: "#92400e" },
-  Olivo: { icono: Leaf, color: "#4d7c0f" },
-  Vid: { icono: Grape, color: "#7e22ce" },
-  "Carozo y pepita": { icono: Apple, color: "#dc2626" },
-  Cítricos: { icono: Citrus, color: "#ea580c" },
-  "Otros frutales": { icono: Cherry, color: "#be185d" },
-  "Hortalizas y aromáticas": { icono: Carrot, color: "#16a34a" },
-  Extensivos: { icono: Wheat, color: "#ca8a04" },
-  Forrajes: { icono: Clover, color: "#65a30d" },
-  Forestal: { icono: Trees, color: "#166534" },
-  Otros: { icono: Shapes, color: "#64748b" },
+  "Frutos secos": { icono: Nut, color: tono("#92400e") },
+  Olivo: { icono: Leaf, color: tono("#4d7c0f") },
+  Vid: { icono: Grape, color: tono("#7e22ce") },
+  "Carozo y pepita": { icono: Apple, color: tono("#dc2626") },
+  Cítricos: { icono: Citrus, color: tono("#ea580c") },
+  "Otros frutales": { icono: Cherry, color: tono("#be185d") },
+  "Hortalizas y aromáticas": { icono: Carrot, color: tono("#16a34a") },
+  Extensivos: { icono: Wheat, color: tono("#ca8a04") },
+  Forrajes: { icono: Clover, color: tono("#65a30d") },
+  Forestal: { icono: Trees, color: tono("#166534") },
+  Otros: { icono: Shapes, color: tono("#64748b") },
 };
 
-const SIN_CULTIVO = { icono: Spline, color: "#334155" };
+const SIN_CULTIVO = { icono: Spline, color: tono("#334155") };
 
 export function IconoCultivo({ grupo, tamano = 16 }: { grupo: string | null; tamano?: number }) {
   const { icono: Icono, color } = (grupo && GRUPOS_CULTIVO[grupo]) || SIN_CULTIVO;

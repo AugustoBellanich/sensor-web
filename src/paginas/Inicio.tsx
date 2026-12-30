@@ -68,7 +68,7 @@ export function Inicio() {
           <Link
             to="/campos/nuevo"
             data-guia="nuevo-campo"
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Plus size={15} strokeWidth={1.9} aria-hidden />
             Nuevo campo

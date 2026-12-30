@@ -31,8 +31,9 @@ import { hoyArgentina, marcasEje } from "@/datos/grafico";
 import { aireHorario, type LecturaAire } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
-const COLOR = { dpv: "#ea580c", habitual: "#64748b", bien: "#0284c7", fuera: "#94a3b8", grilla: "#e2e8f0", ejes: "#64748b" };
+const COLOR = { dpv: tono("#ea580c"), habitual: tono("#64748b"), bien: tono("#0284c7"), fuera: tono("#94a3b8"), grilla: tono("#e2e8f0"), ejes: tono("#64748b") };
 const MIN_MS = 60_000;
 
 const fechaCorta = (dia: string) => `${Number(dia.slice(8, 10))}/${Number(dia.slice(5, 7))}`;

@@ -22,7 +22,7 @@ export function Procesando({ texto }: { texto: string | null }) {
       <div
         ref={caja}
         tabIndex={-1}
-        className="flex max-w-xs items-center gap-3 rounded-xl border border-linea bg-white px-5 py-4 text-[13px] text-tinta outline-none"
+        className="flex max-w-xs items-center gap-3 rounded-xl border border-linea bg-tarjeta px-5 py-4 text-[13px] text-tinta outline-none"
       >
         <LoaderCircle size={18} className="shrink-0 animate-spin text-acento-oscuro" aria-hidden />
         {texto}

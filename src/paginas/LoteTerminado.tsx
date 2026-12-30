@@ -129,7 +129,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
               const Icono = riego ? Droplets : CloudRain;
               return (
                 <div key={e.id} className="flex items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
-                  <span className={`inline-flex w-[80px] items-center gap-1.5 font-medium ${riego ? "text-[#0369a1]" : "text-[#4338ca]"}`}>
+                  <span className={`inline-flex w-[80px] items-center gap-1.5 font-medium ${riego ? "text-(--t-0369a1)" : "text-(--t-4338ca)"}`}>
                     <Icono size={15} strokeWidth={1.9} aria-hidden />
                     {riego ? "Riego" : "Lluvia"}
                   </span>

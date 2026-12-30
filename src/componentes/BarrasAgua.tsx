@@ -1,8 +1,9 @@
 // Riego y lluvia por día, semana o mes, en barras chicas: el resumen a la vista de una lista plegada (D-193).
 import { mm } from "@/datos/campos";
 import type { BarraAgua } from "@/datos/lluvia";
+import { tono } from "@/tema/tono";
 
-const COLOR = { riego: "#0ea5e9", lluvia: "#4f46e5" } as const;
+const COLOR = { riego: tono("#0ea5e9"), lluvia: tono("#4f46e5") } as const;
 const NOMBRE = { riego: "Riego", lluvia: "Lluvia" } as const;
 const W = 360;
 const ALTO = 58;
@@ -31,7 +32,7 @@ export function BarrasAgua({ barras, etiqueta }: { barras: BarraAgua[]; etiqueta
         </figcaption>
       ) : null}
       <svg viewBox={`0 0 ${W} ${base + 16}`} width="100%" role="img" aria-label={etiqueta} className="block">
-        <line x1={0} x2={W} y1={base} y2={base} stroke="#e2e8f0" />
+        <line x1={0} x2={W} y1={base} y2={base} stroke="var(--t-e2e8f0)" />
         {barras.map((b, i) => {
           const cx = i * paso + paso / 2;
           const total = tipos.length * ancho + (tipos.length - 1) * 2;
@@ -48,7 +49,7 @@ export function BarrasAgua({ barras, etiqueta }: { barras: BarraAgua[]; etiqueta
                   <g key={k}>
                     <path d={`M${x} ${base}V${base - h + r}q0 ${-r} ${r} ${-r}h${ancho - 2 * r}q${r} 0 ${r} ${r}V${base}z`} fill={COLOR[k]} />
                     {conValor(b, k) ? (
-                      <text x={Math.min(W - 10, Math.max(10, x + ancho / 2))} y={base - h - 4} textAnchor="middle" fontSize={11} fill="#475569">
+                      <text x={Math.min(W - 10, Math.max(10, x + ancho / 2))} y={base - h - 4} textAnchor="middle" fontSize={11} fill="var(--t-475569)">
                         {Math.round(b[k])}
                       </text>
                     ) : null}
@@ -56,7 +57,7 @@ export function BarrasAgua({ barras, etiqueta }: { barras: BarraAgua[]; etiqueta
                 );
               })}
               {i % cada === 0 ? (
-                <text x={Math.min(W - 14, Math.max(14, cx))} y={base + 13} textAnchor="middle" fontSize={11} fill="#64748b">
+                <text x={Math.min(W - 14, Math.max(14, cx))} y={base + 13} textAnchor="middle" fontSize={11} fill="var(--t-64748b)">
                   {b.etiqueta}
                 </text>
               ) : null}

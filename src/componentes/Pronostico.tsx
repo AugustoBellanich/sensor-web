@@ -28,6 +28,7 @@ import {
   type Pronostico,
 } from "@/datos/pronostico";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
 const ICONO: Record<
   IconoDia,
@@ -36,11 +37,11 @@ const ICONO: Record<
   sol: { Icono: Sun, color: "#f59e0b", nombre: "Soleado" },
   sol_nube: {
     Icono: CloudSun,
-    color: "#64748b",
+    color: tono("#64748b"),
     nombre: "Parcialmente nublado",
   },
-  nube: { Icono: Cloud, color: "#94a3b8", nombre: "Nublado" },
-  lluvia: { Icono: CloudRain, color: "#0284c7", nombre: "Lluvia" },
+  nube: { Icono: Cloud, color: tono("#94a3b8"), nombre: "Nublado" },
+  lluvia: { Icono: CloudRain, color: tono("#0284c7"), nombre: "Lluvia" },
 };
 
 const ICONO_AVISO: Record<string, LucideIcon> = { temperatura: Thermometer, aplicar: Mochila, lluvia: CloudRain };
@@ -174,7 +175,7 @@ export function TarjetaPronostico({
 
 function Lluvia({ texto }: { texto: string }) {
   return (
-    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-[#0369a1]">
+    <span className="inline-flex items-center gap-1 whitespace-nowrap tabular-nums text-(--t-0369a1)">
       <Droplet size={12} strokeWidth={2.2} aria-label="Lluvia" />
       {texto}
     </span>
@@ -273,14 +274,14 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
   const series = [
     {
       nombre: "Pronóstico (mediana)",
-      color: "#475569",
+      color: tono("#475569"),
       valores: s.pronosticada,
     },
     ...(medido
       ? [
           {
             nombre: `Medido (${medido.site_name})`,
-            color: "#dc2626",
+            color: tono("#dc2626"),
             valores: s.medida,
           },
         ]
@@ -294,7 +295,7 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
           <select
             value={medido?.site_id ?? ""}
             onChange={(e) => setElegida(e.target.value)}
-            className="h-[28px] min-w-0 flex-1 rounded-lg border border-linea bg-white px-2 text-[12.5px] text-tinta"
+            className="h-[28px] min-w-0 flex-1 rounded-lg border border-linea bg-tarjeta px-2 text-[12.5px] text-tinta"
           >
             {lista.map((m) => (
               <option key={m.site_id} value={m.site_id}>
@@ -317,7 +318,7 @@ function Grafico72({ p }: { p: Extract<Pronostico, { available: true }> }) {
           s.conBanda
             ? {
                 nombre: "Entre modelos",
-                color: "#64748b",
+                color: tono("#64748b"),
                 min: s.min,
                 max: s.max,
               }

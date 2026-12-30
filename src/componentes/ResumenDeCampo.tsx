@@ -68,7 +68,7 @@ type Props = {
 export function ResumenDeCampo({ campo, ficha, favorito, alternarFavorito }: Props) {
   const [ref, visto] = useALaVista();
   return (
-    <section ref={ref} data-guia="campo-inicio" aria-label={campo.nombre} className="min-w-0 overflow-hidden rounded-xl border border-linea bg-white">
+    <section ref={ref} data-guia="campo-inicio" aria-label={campo.nombre} className="min-w-0 overflow-hidden rounded-xl border border-linea bg-tarjeta">
       <div className="flex items-stretch bg-noche text-noche-texto">
       {alternarFavorito ? (
         <button
@@ -259,7 +259,7 @@ function Suelo({ sitios, ficha, campo }: { sitios: SueloSitio[]; ficha: boolean;
       </Rotulo>
       <div className="flex flex-col divide-y divide-separador">
         {vistos.map((s) => (
-          <Link key={s.id} to={`/sitio/${s.id}`} className={`grid ${columnas} items-center gap-3 py-1.5 text-[13px] text-inherit no-underline hover:bg-[#fafbfc]`}>
+          <Link key={s.id} to={`/sitio/${s.id}`} className={`grid ${columnas} items-center gap-3 py-1.5 text-[13px] text-inherit no-underline hover:bg-(--t-fafbfc)`}>
             <span className="min-w-0">
               <span className="block truncate text-tinta">{s.titulo}</span>
               <span className="block truncate text-xs text-texto-3">
@@ -338,7 +338,7 @@ function Dias({ p, error, ficha }: { p: Pronostico | null; error: string | null;
 
 function Lluvia({ texto }: { texto: string | null }) {
   return texto ? (
-    <span className="flex items-center gap-1 text-[12.5px] whitespace-nowrap text-[#0369a1]">
+    <span className="flex items-center gap-1 text-[12.5px] whitespace-nowrap text-(--t-0369a1)">
       <Droplet size={12} strokeWidth={2.2} aria-label="Lluvia" /> {texto}
     </span>
   ) : null;

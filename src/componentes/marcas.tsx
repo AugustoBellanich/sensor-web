@@ -9,6 +9,7 @@ import { ICONO_FAMILIA } from "@/componentes/familia";
 import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import type { TipoCubierta } from "@/datos/cubierta";
 import { FAMILIAS, type Familia } from "@/datos/familias";
+import { tono } from "@/tema/tono";
 
 /** Alcance típico del receptor medido en campo (m). Depende del terreno y la antena. */
 export const RADIO_RECEPTOR_M = 600;
@@ -19,7 +20,7 @@ export function marcaSitio(familia: Familia | null, etiqueta: string | null, act
   const clave = `${familia}|${etiqueta}|${activo}|${cubierta}`;
   const hecha = cache.get(clave);
   if (hecha) return hecha;
-  const color = familia ? FAMILIAS[familia].color : "#64748b";
+  const color = familia ? FAMILIAS[familia].color : tono("#64748b");
   const Icono = familia ? ICONO_FAMILIA[familia] : null;
   const tam = activo ? 34 : 28;
   const svg = Icono ? renderToStaticMarkup(<Icono size={Math.round(tam * 0.55)} color={color} strokeWidth={2.2} />) : "";

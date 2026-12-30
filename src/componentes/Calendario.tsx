@@ -27,7 +27,7 @@ export function CalendarioRango({ valor, alAplicar, alCerrar, minimo, maximo }: 
     <div
       role="dialog"
       aria-label="Elegir fechas"
-      className="w-[292px] rounded-xl border border-linea bg-white p-3 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+      className="w-[292px] rounded-xl border border-linea bg-tarjeta p-3 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
       onKeyDown={(e) => e.key === "Escape" && alCerrar()}
     >
       <div className="mb-1.5 flex items-center">
@@ -61,7 +61,7 @@ export function CalendarioRango({ valor, alAplicar, alCerrar, minimo, maximo }: 
                   onClick={() => setSel((s) => tocarDia(s, iso))}
                   className={`h-8 w-full rounded-md text-[12.5px] transition-colors ${
                     lugar === "borde"
-                      ? "bg-tinta font-semibold text-white"
+                      ? "bg-boton font-semibold text-white"
                       : fuera
                         ? "cursor-default text-texto-3/50"
                         : "text-texto hover:bg-superficie"
@@ -82,7 +82,7 @@ export function CalendarioRango({ valor, alAplicar, alCerrar, minimo, maximo }: 
           type="button"
           disabled={!elegido}
           onClick={() => elegido && alAplicar(elegido)}
-          className="h-7 rounded-md bg-tinta px-3 text-[12.5px] font-semibold text-white disabled:opacity-40"
+          className="h-7 rounded-md bg-boton px-3 text-[12.5px] font-semibold text-white disabled:opacity-40"
         >
           Aplicar
         </button>

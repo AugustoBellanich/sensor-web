@@ -68,7 +68,7 @@ export function useDatoAhora() {
 }
 
 const boton = (activo: boolean) =>
-  `inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] ${activo ? "bg-tinta text-white" : "text-texto-2 hover:bg-fondo"}`;
+  `inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] ${activo ? "bg-boton text-white" : "text-texto-2 hover:bg-fondo"}`;
 
 /** Botones: una por variable (las que miden los equipos del mapa) y, con humedad del suelo, la capa. */
 export function SelectorDato({

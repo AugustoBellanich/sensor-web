@@ -181,7 +181,7 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
               <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-tinta">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-[#0369a1]"
+                  className="h-4 w-4 accent-(--t-0369a1)"
                   checked={delProyecto}
                   onChange={(e) => setDelProyecto(e.target.checked)}
                 />
@@ -200,7 +200,7 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
                 id="mes"
                 value={mes}
                 onChange={(e) => setMes(Number(e.target.value))}
-                className="h-[38px] rounded-lg border border-linea bg-white px-2.5 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
+                className="h-[38px] rounded-lg border border-linea bg-tarjeta px-2.5 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
               >
                 {MESES.map((m, i) => (
                   <option key={m} value={i + 1}>
@@ -224,7 +224,7 @@ function Formulario({ campo }: { campo: DetalleCampo | null }) {
             </p>
             <Link
               to={`/campo/${campo.id}/dibujar?perimetro=1`}
-              className="mt-3 inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+              className="mt-3 inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
             >
               <Spline size={15} strokeWidth={1.9} aria-hidden />
               {campo.boundary ? "Redibujar el perímetro del campo" : "Dibujar el perímetro del campo"}

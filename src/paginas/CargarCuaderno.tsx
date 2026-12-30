@@ -262,7 +262,7 @@ function Formulario({
                 >
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-[#0369a1]"
+                    className="h-4 w-4 accent-(--t-0369a1)"
                     checked={lotes.includes(x.id)}
                     onChange={(e) => setLotes((l) => (e.target.checked ? [...l, x.id] : l.filter((y) => y !== x.id)))}
                   />

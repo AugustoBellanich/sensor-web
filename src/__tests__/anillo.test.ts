@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { GRUPOS_CULTIVO } from "@/componentes/IconoCultivo";
 import { aclarar, armarAnillo, contraste, elegirCultivo, lugarRotulo, textoParte, tintaSobre, trazoSector } from "@/datos/anillo";
+import { hexTono } from "@/tema/tono";
 
 const c = (crop_group: string | null, crop_name: string | null, area_ha: number | null, plots = 1) => ({ crop_group, crop_name, area_ha, plots });
 
@@ -76,11 +77,12 @@ describe("anillo de cultivos", () => {
   });
 
   it("los rótulos se leen sobre el color de cualquier grupo y sus tonos", () => {
-    for (const { color } of Object.values(GRUPOS_CULTIVO))
-      for (const t of [0, 0.5, 0.64, 0.82]) {
-        const f = aclarar(color, t);
-        expect(contraste(f, tintaSobre(f))).toBeGreaterThanOrEqual(4.5);
-      }
+    for (const oscuro of [false, true])
+      for (const { color } of Object.values(GRUPOS_CULTIVO))
+        for (const t of oscuro ? [0, 0.6, 0.72, 0.84] : [0, 0.5, 0.64, 0.82]) {
+          const f = aclarar(hexTono(color, oscuro), t, hexTono("#ffffff", oscuro));
+          expect(contraste(f, tintaSobre(f))).toBeGreaterThanOrEqual(4.5);
+        }
   });
 
   it("aclara hacia el blanco", () => {

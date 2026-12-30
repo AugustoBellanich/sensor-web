@@ -92,7 +92,7 @@ function Ahora({ info, tipo }: { info: InfoSitio | undefined; tipo: string }) {
             style={{ width: `${Math.min(100, Math.max(0, a.agua)) * 0.8}%` }}
           />
         </span>
-        <span className="font-semibold text-[#047857]">
+        <span className="font-semibold text-(--t-047857)">
           {Math.round(a.agua)} %
         </span>
         {a.temp != null ? (
@@ -177,7 +177,7 @@ export function Equipos() {
         <Link
           to="/vincular"
           data-guia="vincular"
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
         >
           <Link2 size={15} strokeWidth={1.9} aria-hidden />
           Vincular equipo
@@ -213,7 +213,7 @@ export function Equipos() {
         />
         <AvisoLectura consultas={[c]} />
         <div className="flex flex-wrap items-start gap-4">
-          <section className="min-w-0 flex-[1_1_640px] overflow-hidden rounded-xl border border-linea bg-white">
+          <section className="min-w-0 flex-[1_1_640px] overflow-hidden rounded-xl border border-linea bg-tarjeta">
             <div className="flex flex-wrap items-center gap-2.5 px-4 py-3">
               {esAdmin ? (
                 <>
@@ -251,7 +251,7 @@ export function Equipos() {
                       role="radio"
                       aria-checked={activo}
                       onClick={() => setFiltro(f)}
-                      className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] transition-colors ${activo ? "bg-tinta text-white" : "text-texto-2 hover:bg-fondo"}`}
+                      className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] transition-colors ${activo ? "bg-boton text-white" : "text-texto-2 hover:bg-fondo"}`}
                     >
                       {f !== "todos" && !activo ? (
                         <IconoFam familia={f} tamano={14} />
@@ -266,7 +266,7 @@ export function Equipos() {
                   );
                 })}
               </div>
-              <label className="ml-auto flex h-[30px] w-44 max-w-full items-center gap-1.5 rounded-lg border border-linea bg-white px-2.5 focus-within:border-acento-oscuro">
+              <label className="ml-auto flex h-[30px] w-44 max-w-full items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-2.5 focus-within:border-acento-oscuro">
                 <Search size={14} className="text-texto-3" aria-hidden />
                 <input
                   value={busqueda}
@@ -406,7 +406,7 @@ function Fila({
       type="button"
       onClick={alElegir}
       aria-pressed={activo}
-      className={`grid w-full ${COLUMNAS} items-center gap-3.5 border-t border-separador px-4 py-2.5 text-left transition-colors ${activo ? "bg-[#f0f9ff]" : "hover:bg-[#fafbfc]"}`}
+      className={`grid w-full ${COLUMNAS} items-center gap-3.5 border-t border-separador px-4 py-2.5 text-left transition-colors ${activo ? "bg-(--t-f0f9ff)" : "hover:bg-(--t-fafbfc)"}`}
       style={{
         boxShadow: activo
           ? `inset 2px 0 0 ${FAMILIAS[familia].color}`
@@ -465,7 +465,7 @@ function Panel({
       t: "Agua útil",
       v: `${Math.round(a.agua)} %`,
       i: "aguaUtil",
-      c: "text-[#047857]",
+      c: "text-(--t-047857)",
       ayuda: AYUDA.aguaUtil,
     });
   const suelo = a?.agua != null || !!info?.last_b01;
@@ -478,7 +478,7 @@ function Panel({
   if (a?.humedad != null)
     celdas.push({ t: "Humedad", v: `${num(a.humedad, 0)} %`, i: "humedad" });
   return (
-    <aside className="flex min-w-[280px] flex-[0_1_330px] flex-col gap-3.5 rounded-xl border border-linea bg-white p-[18px] lg:sticky lg:top-[84px]">
+    <aside className="flex min-w-[280px] flex-[0_1_330px] flex-col gap-3.5 rounded-xl border border-linea bg-tarjeta p-[18px] lg:sticky lg:top-[84px]">
       <div className="flex items-center gap-2.5">
         <span className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-fondo">
           <IconoFam familia={familia} tamano={18} />
@@ -542,14 +542,14 @@ function Panel({
         {e.site_id ? (
           <Link
             to={`/sitio/${e.site_id}`}
-            className="inline-flex h-[34px] items-center rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+            className="inline-flex h-[34px] items-center rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
           >
             Ver datos
           </Link>
         ) : null}
         <Link
           to={`/equipo/${e.id}`}
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
         >
           <Cpu size={15} strokeWidth={1.9} aria-hidden />
           Ficha del equipo

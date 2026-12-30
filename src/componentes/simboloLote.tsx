@@ -8,13 +8,14 @@ import { ICONO_CUBIERTA } from "@/componentes/IconoCubierta";
 import { GRUPOS_CULTIVO } from "@/componentes/IconoCultivo";
 import type { TipoCubierta } from "@/datos/cubierta";
 import { SIMBOLO_PX, type Rotulo } from "@/datos/rotulos";
+import { tono } from "@/tema/tono";
 
 export type SimboloLote = { Icono: LucideIcon; color: string };
 
 export function simboloLote(grupo: string | null | undefined, cubierta: TipoCubierta | null | undefined): SimboloLote | null {
   const g = grupo ? (GRUPOS_CULTIVO[grupo] ?? GRUPOS_CULTIVO.Otros) : null;
   if (g) return { Icono: g.icono, color: g.color };
-  if (cubierta) return { Icono: ICONO_CUBIERTA[cubierta], color: "#475569" };
+  if (cubierta) return { Icono: ICONO_CUBIERTA[cubierta], color: tono("#475569") };
   return null;
 }
 

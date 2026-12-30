@@ -165,7 +165,7 @@ function Confirmar({
         role="dialog"
         aria-modal="true"
         aria-label={`${conDatos ? Verbo : "Borrar"} ${el}`}
-        className="flex w-full max-w-[440px] flex-col gap-3.5 rounded-xl border border-linea bg-white p-5 shadow-[0_16px_40px_rgba(15,23,42,0.22)]"
+        className="flex w-full max-w-[440px] flex-col gap-3.5 rounded-xl border border-linea bg-tarjeta p-5 shadow-[0_16px_40px_rgba(15,23,42,0.22)]"
       >
         {conDatos === null && error ? (
           <>
@@ -219,7 +219,7 @@ function Confirmar({
                   icono={Trash2}
                   cargando={trabajando}
                   onClick={() => void confirmar()}
-                  className="border-error! bg-error! hover:bg-[#991b1b]!"
+                  className="border-[#b91c1c]! bg-[#b91c1c]! hover:bg-[#991b1b]!"
                 >
                   Borrar
                 </Boton>

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { tono } from "@/tema/tono";
+
 import {
   filasTabla,
   textoDiasTarjeta,
@@ -148,8 +150,8 @@ describe("pronóstico del campo (D-172)", () => {
   });
 
   it("los umbrales no usan el rojo de lo medido", () => {
-    expect(colorUmbral(0)).toBe("#0284c7");
-    expect(colorUmbral(35)).toBe("#7c3aed");
+    expect(colorUmbral(0)).toBe(tono("#0284c7"));
+    expect(colorUmbral(35)).toBe(tono("#7c3aed"));
   });
 
   it("con un solo modelo (respaldo) no hay banda", () => {

@@ -52,7 +52,7 @@ export function UmbralLote({ lote, estado, puedeEditar, alCambiar }: { lote: str
             <Boton variante="secundario" onClick={() => void guardar(null)}>Usar el del cultivo</Boton>
           ) : null}
           <Boton variante="secundario" onClick={() => setEditando(false)}>Cancelar</Boton>
-          {error ? <span className="w-full text-xs text-[#b91c1c]">{error}</span> : null}
+          {error ? <span className="w-full text-xs text-(--t-b91c1c)">{error}</span> : null}
         </span>
       ) : (
         <span className="flex flex-wrap items-center gap-2">

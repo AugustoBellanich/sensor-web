@@ -35,7 +35,7 @@ export function Ayuda({ que, texto }: { que: string; texto: string }) {
         aria-label={`Qué es ${que}`}
         aria-expanded={abierta}
         aria-controls={id}
-        className={`inline-flex h-5 w-5 items-center justify-center rounded-full transition-colors ${abierta ? "text-acento-oscuro" : "text-[#94a3b8] hover:text-texto-2"}`}
+        className={`inline-flex h-5 w-5 items-center justify-center rounded-full transition-colors ${abierta ? "text-acento-oscuro" : "text-(--t-94a3b8) hover:text-texto-2"}`}
       >
         <Info size={14} strokeWidth={2} aria-hidden />
       </button>
@@ -44,7 +44,7 @@ export function Ayuda({ que, texto }: { que: string; texto: string }) {
           id={id}
           role="dialog"
           aria-label={que}
-          className={`absolute top-6 z-[1100] flex w-72 max-w-[calc(100vw-32px)] flex-col ${aLaDerecha ? "right-[-8px]" : "left-[-8px]"} gap-1.5 rounded-[10px] border border-linea bg-white p-3.5 text-left shadow-[0_12px_32px_rgba(15,23,42,0.16)]`}
+          className={`absolute top-6 z-[1100] flex w-72 max-w-[calc(100vw-32px)] flex-col ${aLaDerecha ? "right-[-8px]" : "left-[-8px]"} gap-1.5 rounded-[10px] border border-linea bg-tarjeta p-3.5 text-left shadow-[0_12px_32px_rgba(15,23,42,0.16)]`}
         >
           <span className="flex items-center gap-2">
             <Info size={15} className="shrink-0 text-acento-oscuro" aria-hidden />

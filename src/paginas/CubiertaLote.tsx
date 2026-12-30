@@ -121,7 +121,7 @@ function Formulario({
                     setError(null);
                   }}
                   aria-pressed={tipo === t}
-                  className={`h-8 rounded-full border px-3 text-[13px] transition-colors ${tipo === t ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`}
+                  className={`h-8 rounded-full border px-3 text-[13px] transition-colors ${tipo === t ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2 hover:text-tinta"}`}
                 >
                   {t ? NOMBRE_TIPO_CUBIERTA[t] : "A cielo abierto"}
                 </button>

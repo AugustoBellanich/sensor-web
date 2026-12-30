@@ -169,7 +169,7 @@ function Formulario({
   }
 
   const chip = (activo: boolean) =>
-    `h-8 rounded-full border px-3 text-[13px] ${activo ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`;
+    `h-8 rounded-full border px-3 text-[13px] ${activo ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2 hover:text-tinta"}`;
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
       <Tarjeta

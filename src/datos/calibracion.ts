@@ -7,6 +7,7 @@ import type { Resultado } from "./cuenta";
 import { mensajeBase } from "./errores";
 import { nuevoId } from "./ids";
 import { supabase } from "./supabase";
+import { tono } from "@/tema/tono";
 
 /** "estandar": la curva estándar normalizada, sin puntos del electrodo que la corrijan (D-112). */
 export type EstadoCurva = "insuficiente" | "estandar" | "provisional" | "incierta" | "calibrada";
@@ -371,15 +372,15 @@ export async function estimarNiveles(sitio: string, electrodo: number): Promise<
 // ---------------------------------------------------------------- textos (puros)
 
 export const TEXTO_ESTADO_CURVA: Record<EstadoCurva, { titulo: string; detalle: string; color: string }> = {
-  insuficiente: { titulo: "Sin curva", detalle: "Hacen falta al menos dos puntos con mV distintos.", color: "#64748b" },
+  insuficiente: { titulo: "Sin curva", detalle: "Hacen falta al menos dos puntos con mV distintos.", color: tono("#64748b") },
   estandar: {
     titulo: "Curva estándar",
     detalle: "Sin muestras de esta sonda: usa la curva estándar normalizada, sin corregir. Una muestra gravimétrica la ajusta.",
-    color: "#b45309",
+    color: tono("#b45309"),
   },
-  provisional: { titulo: "Provisional", detalle: "1 o 2 puntos: la curva pasa por ellos; el error todavía no se puede estimar bien.", color: "#b45309" },
-  incierta: { titulo: "Calibración incierta", detalle: "3 o 4 puntos distintos: el error es una primera estimación.", color: "#b45309" },
-  calibrada: { titulo: "Calibrada", detalle: "5 o más puntos distintos: el modelo se eligió por su error de validación.", color: "#059669" },
+  provisional: { titulo: "Provisional", detalle: "1 o 2 puntos: la curva pasa por ellos; el error todavía no se puede estimar bien.", color: tono("#b45309") },
+  incierta: { titulo: "Calibración incierta", detalle: "3 o 4 puntos distintos: el error es una primera estimación.", color: tono("#b45309") },
+  calibrada: { titulo: "Calibrada", detalle: "5 o más puntos distintos: el modelo se eligió por su error de validación.", color: tono("#059669") },
 };
 
 export const TEXTO_MODELO: Record<ModeloCurva, string> = {

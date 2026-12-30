@@ -88,7 +88,7 @@ export function ResumenCampo({ campo, nombre, cultivo, alElegirCultivo }: {
                 setFecha(e.target.value);
                 alElegirCultivo(null); // los lotes elegidos eran de la otra campaña
               }}
-              className="h-[30px] rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
+              className="h-[30px] rounded-lg border border-linea bg-tarjeta px-2 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
             >
               {r.seasons.map((s) => (
                 <option key={s.start} value={s.start}>
@@ -101,7 +101,7 @@ export function ResumenCampo({ campo, nombre, cultivo, alElegirCultivo }: {
             </Boton>
             <Link
               to={`/campo/${campo}/cuaderno`}
-              className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-white px-2.5 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+              className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-2.5 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
             >
               <NotebookPen size={14} aria-hidden />
               Cuaderno
@@ -164,7 +164,7 @@ export function ResumenCampo({ campo, nombre, cultivo, alElegirCultivo }: {
                         {l.name}
                       </Link>
                       {l.ended_on ? <span className="ml-1.5 text-xs text-texto-3">terminó {l.ended_on.split("-").reverse().join("/")}</span> : null}
-                      {l.has_site ? <span className="ml-1.5 text-xs text-[#047857]">con sitio</span> : null}
+                      {l.has_site ? <span className="ml-1.5 text-xs text-(--t-047857)">con sitio</span> : null}
                     </td>
                     <td className="py-1.5 pr-2 text-texto-2">{[l.crop_name, l.variety].filter(Boolean).join(" ") || "—"}</td>
                     <td className="py-1.5 pr-2 text-right text-texto-2">{l.age_years != null ? `${l.age_years} años` : "—"}</td>

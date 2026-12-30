@@ -4,6 +4,7 @@
 import { supabase } from "./supabase";
 import { mensajeBase } from "./errores";
 import type { Nivel } from "./estadoCampo";
+import { tono } from "@/tema/tono";
 
 export type Rango = {
   med: number | null;
@@ -317,7 +318,7 @@ export function umbralesVisibles(
 
 /** Color de cada umbral: celeste los de frío, violeta los de calor (el rojo es de la temperatura medida). */
 export function colorUmbral(v: number): string {
-  return v <= 2 ? "#0284c7" : "#7c3aed";
+  return v <= 2 ? tono("#0284c7") : tono("#7c3aed");
 }
 
 /** Etiqueta de cada línea de umbral del gráfico. */

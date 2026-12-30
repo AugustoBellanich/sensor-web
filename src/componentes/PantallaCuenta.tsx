@@ -92,9 +92,9 @@ export function PantallaCuenta({ titulo, bajada, pie, children }: PropsWithChild
       </aside>
 
       <main className="relative flex min-w-0 flex-1 items-center justify-center p-5 sm:p-12">
-        <div className="w-full max-w-md rounded-3xl border border-[#f1f5f9] bg-white p-7 shadow-[0_24px_60px_rgba(0,0,0,0.4)] sm:p-10">
+        <div className="w-full max-w-md rounded-3xl border border-(--t-f1f5f9) bg-tarjeta p-7 shadow-[0_24px_60px_rgba(0,0,0,0.4)] sm:p-10">
           <div className="mb-8 flex items-center justify-center gap-5 border-b border-separador pb-6 lg:hidden">
-            <img src="/branding/logo-inta.svg" alt="INTA" className="h-12 w-auto brightness-0 opacity-90" />
+            <img src="/branding/logo-inta.svg" alt="INTA" className="h-12 w-auto brightness-0 opacity-90 in-data-[tema=oscuro]:invert" />
             <Logo alto="h-10" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-tinta">{titulo}</h1>

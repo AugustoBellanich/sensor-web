@@ -58,7 +58,7 @@ export function UnidadesRiego() {
         {editar && activas.length ? (
           <Link
             to={`/campo/${id}/agua?tipo=riego`}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
           >
             Cargar riego
           </Link>

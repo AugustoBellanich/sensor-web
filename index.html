@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#0b0f19" />
     <title>SENSOR · Panel de datos</title>
+    <script>
+      // Modo oscuro (src/tema/tema.ts), antes de dibujar: si no, se ve un destello blanco.
+      try {
+        var a = localStorage.getItem("pref:aspecto");
+        if (a === "oscuro" || (a === "auto" && matchMedia("(prefers-color-scheme: dark)").matches)) {
+          document.documentElement.dataset.tema = "oscuro";
+          document.documentElement.style.background = "#0e131e";
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

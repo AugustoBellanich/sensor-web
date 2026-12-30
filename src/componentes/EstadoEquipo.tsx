@@ -4,6 +4,7 @@
 import { BatteryLow, BatteryWarning, CircleCheck, CircleDashed, Clock, RadioTower, TriangleAlert, type LucideIcon } from "lucide-react";
 
 import { fraseCausa, nivel, TEXTO_ESTADO, type SaludEquipo } from "@/datos/salud";
+import { tono } from "@/tema/tono";
 
 const ICONO_CAUSA: Record<string, LucideIcon> = {
   "sin-conexion": Clock,
@@ -20,9 +21,9 @@ const ICONO_CAUSA: Record<string, LucideIcon> = {
 };
 
 export function colorEstado(s: SaludEquipo | undefined): string {
-  if (!s) return "#94a3b8";
+  if (!s) return tono("#94a3b8");
   const n = nivel(s);
-  return n === "grave" ? "#b91c1c" : n === "aviso" ? "#d97706" : n === "ok" ? "#059669" : "#94a3b8";
+  return n === "grave" ? tono("#b91c1c") : n === "aviso" ? tono("#d97706") : n === "ok" ? tono("#059669") : tono("#94a3b8");
 }
 
 /** Ícono del estado (y, con `texto`, el título corto de la causa), con la frase al pasar el mouse. */

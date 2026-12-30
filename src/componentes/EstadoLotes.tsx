@@ -26,6 +26,7 @@ import {
   type FilaTabla,
   type Nivel,
 } from "@/datos/estadoCampo";
+import { tono } from "@/tema/tono";
 
 /** Capa elegida, recordada en este navegador (como el dato del mapa, D-96). */
 export function useCapaLote(): [CapaLote, (c: CapaLote) => void] {
@@ -45,10 +46,10 @@ export function LeyendaCapa({ capa, lotes }: { capa: CapaLote; lotes: EstadoLote
   // En Cultivo, "Sin cultivo cargado" solo si hay alguno: el mapa puede estar mostrando un solo cultivo.
   const items = leyendaCapa(capa, lotes).filter((i) => capa !== "cultivo" || lotes.some((l) => colorLote(l, capa) === i.color));
   return (
-    <div data-guia="leyenda" className="pointer-events-auto rounded-lg bg-white/95 px-2.5 py-2 text-[11.5px] text-texto-2 shadow">
+    <div data-guia="leyenda" className="pointer-events-auto rounded-lg bg-tarjeta/95 px-2.5 py-2 text-[11.5px] text-texto-2 shadow">
       {items.map((i) => (
         <div key={i.texto} className="flex items-center gap-1.5 leading-5">
-          <span aria-hidden className="inline-block h-2.5 w-3.5 rounded-sm border" style={colorQuieto(i.color, capa) ? { background: "#ffffff", borderColor: "#a3b18f" } : { background: i.color, borderColor: i.color === "#e0f2fe" ? "#38bdf8" : i.color }} />
+          <span aria-hidden className="inline-block h-2.5 w-3.5 rounded-sm border" style={colorQuieto(i.color, capa) ? { background: tono("#ffffff"), borderColor: "#a3b18f" } : { background: i.color, borderColor: i.color === tono("#e0f2fe") ? "#38bdf8" : i.color }} />
           {i.texto}
         </div>
       ))}
@@ -83,7 +84,7 @@ export function TarjetasLotes({ campo, lotes, capa }: { campo: string; lotes: Es
           <Link
             key={l.id}
             to={`/campo/${campo}/lote/${l.id}`}
-            className="flex items-start gap-2.5 border-t border-separador py-2.5 text-inherit no-underline first:border-t-0 hover:bg-[#fafbfc]"
+            className="flex items-start gap-2.5 border-t border-separador py-2.5 text-inherit no-underline first:border-t-0 hover:bg-(--t-fafbfc)"
           >
             <span aria-hidden className="mt-1 h-8 w-1.5 shrink-0 rounded-full" style={{ background: colorLote(l, capa) }} />
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -157,13 +158,13 @@ export function TablaLotes({ lotes, nombreCampo }: { lotes: EstadoLote[]; nombre
         <button
           type="button"
           onClick={() => bajar(csvTabla(filas), `${nombreCampo} - lotes ${new Date().toISOString().slice(0, 10)}.csv`)}
-          className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-white px-2.5 text-[12.5px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
+          className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-2.5 text-[12.5px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
         >
           <Download size={14} aria-hidden />
           Descargar CSV
         </button>
       </div>
-      <div className="overflow-x-auto rounded-xl border border-linea bg-white">
+      <div className="overflow-x-auto rounded-xl border border-linea bg-tarjeta">
         <table className="w-full border-collapse text-[12.5px]">
           <thead>
             <tr>

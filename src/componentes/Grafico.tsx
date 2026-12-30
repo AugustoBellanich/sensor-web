@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
 import { aislados, banda as trazoBanda, etiquetaCorta, extremos, marcasEje, marcasTiempo, masCercano, soloHora, trazo } from "@/datos/grafico";
+import { tono } from "@/tema/tono";
 
 export type Referencia = { desde: number; hasta: number; color: string; lineas: { valor: number; etiqueta: string }[] };
 export type Serie = { nombre: string; color: string; valores: (number | null)[]; referencia?: Referencia | null };
@@ -30,7 +31,7 @@ type Props = {
   umbrales?: { valor: number; etiqueta: string; color: string }[];
 };
 
-const COLOR = { grilla: "#e2e8f0", ejes: "#64748b", riego: "#0891b2", lluvia: "#6366f1", guia: "#64748b" };
+const COLOR = { grilla: tono("#e2e8f0"), ejes: tono("#64748b"), riego: tono("#0891b2"), lluvia: tono("#6366f1"), guia: tono("#64748b") };
 const ALTO_AGUA = 0.3;
 const IZQ = 44;
 const DER = 12;
@@ -217,7 +218,7 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
               const base = y(u.valor) - 4 < ARRIBA + 8 ? y(u.valor) + 12 : y(u.valor) - 4;
               const px = lugarRotulo(u.etiqueta.length * 6 + 6, base - 4);
               return (
-                <text key={`r${u.valor}`} x={px} y={base} fontSize={11} fill={u.color} fontWeight={700} stroke="#fff" strokeWidth={3} paintOrder="stroke">
+                <text key={`r${u.valor}`} x={px} y={base} fontSize={11} fill={u.color} fontWeight={700} stroke="var(--t-ffffff)" strokeWidth={3} paintOrder="stroke">
                   {u.etiqueta}
                 </text>
               );
@@ -229,7 +230,7 @@ export function Grafico({ titulo, unidad, decimales = 0, tiempos, desde, hasta, 
               <g>
                 <line x1={x(tiempos[elegido])} x2={x(tiempos[elegido])} y1={ARRIBA} y2={ARRIBA + altoUtil} stroke={COLOR.guia} />
                 {series.map((s) =>
-                  s.valores[elegido] != null ? <circle key={`c${s.nombre}`} cx={x(tiempos[elegido])} cy={y(s.valores[elegido]!)} r={4} fill="#fff" stroke={s.color} strokeWidth={2} /> : null,
+                  s.valores[elegido] != null ? <circle key={`c${s.nombre}`} cx={x(tiempos[elegido])} cy={y(s.valores[elegido]!)} r={4} fill="var(--t-ffffff)" stroke={s.color} strokeWidth={2} /> : null,
                 )}
               </g>
             ) : null}

@@ -1,6 +1,8 @@
 // Sondas del B01 en el esquema del perfil (D-125): color de cada una y su última humedad.
 
-export const COLOR_SONDA = ["#2563eb", "#16a34a", "#ea580c"];
+import { tono } from "@/tema/tono";
+
+export const COLOR_SONDA = [tono("#2563eb"), tono("#16a34a"), tono("#ea580c")];
 
 export type HumedadSonda = { valor: number; unidad: string; t: string };
 

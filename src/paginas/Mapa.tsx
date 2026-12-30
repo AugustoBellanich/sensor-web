@@ -94,7 +94,7 @@ export function Mapa() {
                 role="radio"
                 aria-checked={activo}
                 onClick={() => setFiltro(f)}
-                className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] ${activo ? "bg-tinta text-white" : "text-texto-2 hover:bg-fondo"}`}
+                className={`inline-flex h-[30px] items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] ${activo ? "bg-boton text-white" : "text-texto-2 hover:bg-fondo"}`}
               >
                 {f !== "todos" && !activo ? (
                   <IconoFam familia={f} tamano={14} />
@@ -181,7 +181,7 @@ function TarjetaSitio({
     celdas.push({
       t: "Agua útil",
       v: `${Math.round(a.agua)} %`,
-      c: "text-[#047857]",
+      c: "text-(--t-047857)",
       ayuda: AYUDA.aguaUtil,
     });
   if (a?.temp != null)
@@ -197,7 +197,7 @@ function TarjetaSitio({
     salud?.battery_pct ??
     null;
   return (
-    <div className="absolute top-1/2 left-4 z-[600] flex w-[360px] max-w-[calc(100%-32px)] -translate-y-1/2 flex-col gap-3.5 rounded-xl bg-white p-[18px] shadow-[0_16px_40px_rgba(0,0,0,0.35)]">
+    <div className="absolute top-1/2 left-4 z-[600] flex w-[360px] max-w-[calc(100%-32px)] -translate-y-1/2 flex-col gap-3.5 rounded-xl bg-tarjeta p-[18px] shadow-[0_16px_40px_rgba(0,0,0,0.35)]">
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-fondo">
           <IconoFam familia={familia} tamano={20} />
@@ -277,7 +277,7 @@ function TarjetaSitio({
         {mide ? (
           <Link
             to={`/sitio/${sitio.site_id}`}
-            className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+            className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
           >
             Ver datos
             <ChevronRight size={15} aria-hidden />
@@ -286,7 +286,7 @@ function TarjetaSitio({
         {sitio.device_id ? (
           <Link
             to={`/equipo/${sitio.device_id}`}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             Ficha del equipo
           </Link>

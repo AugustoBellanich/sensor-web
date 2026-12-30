@@ -83,14 +83,15 @@ import {
 } from "@/datos/salud";
 import { useConsulta } from "@/datos/useConsulta";
 import { useSesion } from "@/sesion/SesionContexto";
+import { tono } from "@/tema/tono";
 
 const fecha = (t: string) =>
   fechaHoraArg(t).slice(0, 10).split("-").reverse().join("/");
 const COLOR_NIVEL = {
-  ok: "#059669",
-  aviso: "#d97706",
-  grave: "#b91c1c",
-  gris: "#94a3b8",
+  ok: tono("#059669"),
+  aviso: tono("#d97706"),
+  grave: tono("#b91c1c"),
+  gris: tono("#94a3b8"),
 } as const;
 
 const SECCIONES: {
@@ -222,7 +223,7 @@ function Usuarios() {
                 <tr
                   key={x.id}
                   onClick={() => setElegido(x.id)}
-                  className={`cursor-pointer border-t border-separador first:border-t-0 hover:bg-fondo ${x.id === elegido ? "bg-[#f0f9ff]" : ""}`}
+                  className={`cursor-pointer border-t border-separador first:border-t-0 hover:bg-fondo ${x.id === elegido ? "bg-(--t-f0f9ff)" : ""}`}
                 >
                   <td className="max-w-[320px] px-[18px] py-2">
                     <button
@@ -346,8 +347,8 @@ function FichaUsuario({ u, alCambiar }: { u: Usuario; alCambiar: () => void }) {
         ) : null}
       </Tarjeta>
       {pendiente ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-[#fde68a] bg-[#fffbeb] p-4">
-          <p className="text-[13px] text-[#92400e]">{pendiente.texto}</p>
+        <div className="flex flex-col gap-3 rounded-xl border border-(--t-fde68a) bg-(--t-fffbeb) p-4">
+          <p className="text-[13px] text-(--t-92400e)">{pendiente.texto}</p>
           <div className="flex gap-2">
             <Boton
               cargando={trabajando}
@@ -440,7 +441,7 @@ function BajaCuenta({
     );
   }
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-[#fecaca] bg-white p-4">
+    <div className="flex flex-col gap-3 rounded-xl border border-(--t-fecaca) bg-tarjeta p-4">
       <p className="text-[13px] font-semibold text-tinta">
         ¿Dar de baja la cuenta de {nombre}?
       </p>
@@ -511,7 +512,7 @@ function Redes() {
     <>
       <Aviso mensaje={c.error} />
       {c.cargando && !c.datos ? <Cargando /> : null}
-      <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-white px-1 py-3.5">
+      <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-tarjeta px-1 py-3.5">
         <h2 className="self-center px-3.5 text-[13px] font-semibold text-tinta">
           Todas las redes
         </h2>
@@ -791,7 +792,7 @@ function Buscador({
   texto: string;
 }) {
   return (
-    <label className="flex h-[34px] w-[200px] items-center sm:w-[240px] gap-2 rounded-lg border border-linea bg-white px-2.5 text-[13px] focus-within:ring-2 focus-within:ring-acento-oscuro">
+    <label className="flex h-[34px] w-[200px] items-center sm:w-[240px] gap-2 rounded-lg border border-linea bg-tarjeta px-2.5 text-[13px] focus-within:ring-2 focus-within:ring-acento-oscuro">
       <Search size={15} className="shrink-0 text-texto-3" aria-hidden />
       <input
         value={valor}

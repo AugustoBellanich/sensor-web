@@ -79,8 +79,8 @@ export function PasarA({
         />
         {aviso ? <Aviso tipo={aviso.tipo} mensaje={aviso.mensaje} /> : null}
         {confirmar ? (
-          <div className="flex flex-col gap-3 rounded-lg border border-[#fde68a] bg-[#fffbeb] p-3">
-            <p className="text-[13px] text-[#92400e]">
+          <div className="flex flex-col gap-3 rounded-lg border border-(--t-fde68a) bg-(--t-fffbeb) p-3">
+            <p className="text-[13px] text-(--t-92400e)">
               «{nombre}» pasa a {correo.trim()}. El dueño actual queda como
               editor.
             </p>

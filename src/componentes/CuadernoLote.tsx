@@ -20,6 +20,7 @@ import {
   type TipoCuaderno,
 } from "@/datos/cuaderno";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
 const dmy = (f: string) => f.split("-").reverse().join("/");
 const FILTROS = [{ valor: "todo" as const, texto: "Todo" }, ...TIPOS_CUADERNO.map((t) => ({ valor: t, texto: NOMBRE_TIPO_CUADERNO[t] }))];
@@ -114,7 +115,7 @@ function FilaEvento({
   ].filter(Boolean);
   return (
     <div className="grid grid-cols-[96px_86px_minmax(0,1fr)_auto] items-start gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
-      <span className="font-medium" style={{ color: anulado ? "#94a3b8" : COLOR_TIPO[e.kind] }}>
+      <span className="font-medium" style={{ color: anulado ? tono("#94a3b8") : COLOR_TIPO[e.kind] }}>
         {NOMBRE_TIPO_CUADERNO[e.kind]}
       </span>
       <span className="text-texto-2">
@@ -129,7 +130,7 @@ function FilaEvento({
           <span className="block text-xs text-texto-3">{extra.join(" · ")}</span>
         ) : null}
         {!anulado && e.withholding ? (
-          <span className="block text-xs text-[#b45309]">
+          <span className="block text-xs text-(--t-b45309)">
             {textoAvisoCarencia({ producto: e.withholding.product, aplicada: e.withholding.applied_on, desde: e.withholding.harvest_from })}
           </span>
         ) : null}

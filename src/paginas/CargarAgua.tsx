@@ -639,7 +639,7 @@ function Formulario({
             ) : null}
             {previa != null && lote && !repartida && tipo === "riego" ? (
               <p className="mt-4 inline-flex items-center gap-2 rounded-lg bg-fondo px-3 py-2 text-[14px] font-medium text-tinta">
-                <Droplets size={17} className="text-[#0369a1]" aria-hidden />
+                <Droplets size={17} className="text-(--t-0369a1)" aria-hidden />
                 ≈ {mm(previa)} mm
                 {lotes.length > 1 ? ` en ${lote.name}` : ""}
               </p>
@@ -696,7 +696,7 @@ function Formulario({
                     <label className="flex cursor-pointer items-center gap-3 text-[13px]">
                       <input
                         type="checkbox"
-                        className="h-4 w-4 accent-[#0369a1]"
+                        className="h-4 w-4 accent-(--t-0369a1)"
                         checked={!!e}
                         onChange={(ev) => elegirUnidad(u.id, ev.target.checked)}
                       />
@@ -758,7 +758,7 @@ function Formulario({
                 >
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-[#0369a1]"
+                    className="h-4 w-4 accent-(--t-0369a1)"
                     checked={lotes.includes(x.id)}
                     onChange={(e) =>
                       setLotes((l) =>
