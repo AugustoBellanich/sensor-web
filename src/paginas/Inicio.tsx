@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { Link } from "react-router";
 
+import { CartelSinVer } from "@/componentes/AlertasSinVer";
 import { CamposArchivados } from "@/componentes/Archivados";
 import { useGuia } from "@/componentes/Guia";
 import { AvisoLectura } from "@/componentes/Lectura";
@@ -74,6 +75,7 @@ export function Inicio() {
           </Link>
         }
       />
+      <CartelSinVer />
       <AvisoLectura consultas={ids ? [c, lotes] : [c]} />
       {c.cargando ? <Cargando texto="Leyendo los campos…" /> : null}
       {c.datos && !c.fallo && !campos.length ? (

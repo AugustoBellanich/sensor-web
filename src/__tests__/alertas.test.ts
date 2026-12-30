@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
   csvRegistro,
+  fechaCorta,
   reglaDesdePlantilla,
   reglasDelCampo,
   textoCondicion,
+  textoEvento,
   textoPrueba,
   type Evento,
   type Plantilla,
@@ -213,5 +215,30 @@ describe("registro en CSV", () => {
     expect(lineas[1]).toBe(
       '2026-12-02 03:40:00,2026-12-02T06:40:00Z,Helada · Pecan,No avisó: dato atrasado,Temperatura del aire,-0.5,-1.5,Clima Pecan,grave,"Habría avisado, ""tarde""",',
     );
+  });
+});
+
+describe("texto y fecha del evento", () => {
+  const created_at = "2026-12-29T15:50:00Z";
+  const otroDia = Date.parse("2026-12-30T12:00:00Z");
+  it("el mismo día queda como lo escribió la base", () => {
+    const body = "Clima Pecan: temperatura del aire 39,0 °C hoy a las 12:47.";
+    expect(textoEvento({ body, created_at }, Date.parse("2026-12-30T02:59:00Z"))).toBe(body);
+  });
+  it("otro día, hoy y mañana pasan a la fecha", () => {
+    expect(textoEvento({ body: "Clima Pecan: 39,0 °C hoy a las 12:47.", created_at }, otroDia)).toBe(
+      "Clima Pecan: 39,0 °C el 29/12 a las 12:47.",
+    );
+    expect(textoEvento({ body: "Pecan: sin datos desde hoy a las 9:05.", created_at }, otroDia)).toBe(
+      "Pecan: sin datos desde el 29/12 a las 9:05.",
+    );
+    expect(textoEvento({ body: "Mínima de 1 °C mañana a las 5:00", created_at }, otroDia)).toBe(
+      "Mínima de 1 °C el 30/12 a las 5:00",
+    );
+    const lunes = "Pecan: sin datos desde el lunes 28 a las 9:05.";
+    expect(textoEvento({ body: lunes, created_at }, otroDia)).toBe(lunes);
+  });
+  it("fecha corta en hora de Argentina", () => {
+    expect(fechaCorta("2026-12-29T15:47:11+00:00")).toBe("29/12 12:47");
   });
 });

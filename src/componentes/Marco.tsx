@@ -14,6 +14,10 @@ import {
 import type { PropsWithChildren, ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 
+import {
+  NumeroSinVer,
+  ProveedorAlertasSinVer,
+} from "@/componentes/AlertasSinVer";
 import { AvisoApp } from "@/componentes/AvisoApp";
 import { BotonGuia } from "@/componentes/Guia";
 import { cerrarSesion } from "@/datos/cuenta";
@@ -40,6 +44,14 @@ const ROL = {
 } as const;
 
 export function Marco({ children }: PropsWithChildren) {
+  return (
+    <ProveedorAlertasSinVer>
+      <MarcoConMenu>{children}</MarcoConMenu>
+    </ProveedorAlertasSinVer>
+  );
+}
+
+function MarcoConMenu({ children }: PropsWithChildren) {
   const { perfil, sesion, esAdmin } = useSesion();
   const nombre = perfil?.nombre ?? sesion?.user.email ?? "";
   const iniciales = nombre
@@ -81,7 +93,7 @@ export function Marco({ children }: PropsWithChildren) {
                     to={ruta}
                     end={fin}
                     className={({ isActive }) =>
-                      `flex h-9 items-center gap-2 rounded-lg px-3 text-[13.5px] no-underline transition-colors ${
+                      `flex h-9 items-center gap-2 rounded-lg px-2 text-[13.5px] sm:px-3 no-underline transition-colors ${
                         isActive
                           ? "bg-white/10 font-medium text-white"
                           : "text-[#cbd5e1] hover:bg-white/5 hover:text-white"
@@ -90,14 +102,17 @@ export function Marco({ children }: PropsWithChildren) {
                   >
                     {({ isActive }) => (
                       <>
-                        <Icono
-                          size={16}
-                          strokeWidth={1.9}
-                          className={
-                            isActive ? "text-acento" : "text-noche-texto-2"
-                          }
-                          aria-hidden
-                        />
+                        <span className="relative">
+                          <Icono
+                            size={16}
+                            strokeWidth={1.9}
+                            className={
+                              isActive ? "text-acento" : "text-noche-texto-2"
+                            }
+                            aria-hidden
+                          />
+                          {ruta === "/alertas" ? <NumeroSinVer /> : null}
+                        </span>
                         {texto}
                       </>
                     )}

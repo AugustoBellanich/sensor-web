@@ -2,9 +2,10 @@
 // los últimos 90 días, con lo que avisó y lo que no avisó y por qué. El registro se baja en CSV. Las notificaciones
 // llegan a la app; la web arma y revisa. Igual que la pantalla Alertas de la app (sensor-app), en el ritmo de la web.
 import { Bell, Download, Plus, Trash2 } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { useAlertasSinVer } from "@/componentes/AlertasSinVer";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Procesando } from "@/componentes/Procesando";
 import {
@@ -20,14 +21,16 @@ import {
   borrarRegla,
   cargarAlertas,
   csvRegistro,
-  marcarVistos,
+  fechaCorta,
+  marcarVistosHasta,
   QUE_PASO,
   textoCondicion,
+  textoEvento,
+  TIPOS_A_VER,
   VARIABLES,
   type Evento,
   type Regla,
 } from "@/datos/alertas";
-import { fechaHoraArg } from "@/datos/grafico";
 import { useAccion } from "@/datos/useAccion";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -36,11 +39,6 @@ const GRAVEDAD = {
   aviso: "Aviso",
   info: "Información",
 } as const;
-
-function fechaCorta(t: string): string {
-  const f = fechaHoraArg(t); // "2026-12-02 03:40:00"
-  return `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))} ${f.slice(11, 16)}`;
-}
 
 function descargar(eventos: Evento[], sitios: Record<string, string>) {
   const archivo = new Blob([csvRegistro(eventos, sitios)], {
@@ -134,11 +132,15 @@ export function Alertas() {
   const eventos = useMemo(() => d?.eventos ?? [], [d]);
   const activas = reglas.filter((r) => r.active).length;
 
-  // Lo que se ve en el registro queda como visto (la app usa lo mismo para el número del ícono).
+  // Abrir el registro deja todo como visto y apaga el número del menú. Lo que era nuevo sigue señalado hasta salir.
+  const { releer } = useAlertasSinVer();
+  const [nuevas, setNuevas] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => {
-    const nuevos = eventos.filter((e) => !e.seen_at).map((e) => e.id);
-    if (nuevos.length) void marcarVistos(nuevos);
-  }, [eventos]);
+    const sinVer = eventos.filter((e) => !e.seen_at);
+    if (!sinVer.length) return;
+    setNuevas((x) => new Set([...x, ...sinVer.map((e) => e.id)]));
+    void marcarVistosHasta(eventos[0].created_at).then(releer);
+  }, [eventos, releer]);
 
   const cambiar = (r: Regla, v: boolean) =>
     void ejecutar(v ? "Activando…" : "Pausando…", async () => {
@@ -176,7 +178,7 @@ export function Alertas() {
         <Titulo
           titulo="Alertas"
           icono={<Bell size={20} aria-hidden />}
-          datos={d ? `${activas} activas de 30` : null}
+          datos={d ? `${activas} ${activas === 1 ? "activa" : "activas"} de 30` : null}
         />
         <Aviso mensaje={c.error} />
         {c.cargando && !d ? <Cargando texto="Leyendo las alertas…" /> : null}
@@ -202,6 +204,14 @@ export function Alertas() {
                   cuántas veces habría avisado en los últimos 30 días.
                 </p>
               )}
+              {reglas.length && d.telefonos === 0 ? (
+                <div className="mt-3">
+                  <Aviso
+                    tipo="aviso"
+                    mensaje="Ningún teléfono recibe estas alertas. Para que lleguen, abrí la app SENSOR con esta cuenta, entrá en Cuenta, Alertas y permití las notificaciones."
+                  />
+                </div>
+              ) : null}
               <p className="mt-3 text-[12px] text-texto-3">
                 Las notificaciones llegan a la app SENSOR del teléfono. Solo
                 cuentan las lecturas válidas.
@@ -241,7 +251,15 @@ export function Alertas() {
                           <td className="py-2 pr-3 whitespace-nowrap text-texto-2 tabular-nums">
                             {fechaCorta(e.started_at)}
                           </td>
-                          <td className="py-2 pr-3 text-tinta">{e.title}</td>
+                          <td className="py-2 pr-3 text-tinta">
+                            {e.title}
+                            {nuevas.has(e.id) &&
+                            TIPOS_A_VER.includes(e.kind) ? (
+                              <span className="ml-2 rounded-full bg-[#dc2626] px-1.5 py-px text-[11px] font-semibold text-white">
+                                Nueva
+                              </span>
+                            ) : null}
+                          </td>
                           <td className="py-2 pr-3 whitespace-nowrap">
                             <Estado
                               tipo={
@@ -255,7 +273,7 @@ export function Alertas() {
                               {QUE_PASO[e.kind]}
                             </Estado>
                           </td>
-                          <td className="py-2 text-texto-2">{e.body}</td>
+                          <td className="py-2 text-texto-2">{textoEvento(e)}</td>
                         </tr>
                       ))}
                     </tbody>
