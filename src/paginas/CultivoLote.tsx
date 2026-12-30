@@ -1,6 +1,7 @@
 // Cultivo del lote (D-54), como en la app: cultivo de la lista de la base (o "otro" escrito),
 // variedad con sugerencias, marco de plantación (con plantas por hectárea), año de implantación si es
-// perenne, cubierta entre hileras, estado fenológico y fechas. Se puede copiar de otro lote. Un cultivo
+// perenne, cubierta entre hileras y fechas. El estado fenológico se elige de la lista del cultivo con la
+// fecha en que se vio y queda en el cuaderno (datos/fenologia.ts). Se puede copiar de otro lote. Un cultivo
 // nuevo en el mismo lote (se arrancó y se plantó otra cosa) cierra el anterior el día antes y queda en
 // el historial del lote (D-145); si las fechas se pisan con otro cultivo, se avisa. Un cultivo anterior
 // se abre con ?actividad=<id> para corregirlo o borrarlo (R53): sacarle el fin lo deja en curso otra vez.
@@ -32,6 +33,9 @@ import {
   type Lote,
   type Variedad,
 } from "@/datos/campos";
+import { armarEventoCuaderno, cuadernoLote, enviarEventoCuaderno, hoyArg, type EventoCuaderno, type EventoCuadernoParaBase } from "@/datos/cuaderno";
+import type { EstadoFenologico } from "@/datos/estadoCampo";
+import { avisoInicio, errorEstado, estadosDelGrupo, listaFenologia, nombreEstado, ultimoEstado } from "@/datos/fenologia";
 import { actividadesLote, actividadSuperpuesta, type ActividadConFechas, type ActividadDelLote } from "@/datos/lotes";
 import { leerNumero } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
@@ -54,17 +58,21 @@ export function CultivoLote() {
   const pedida = params.get("actividad");
   const c = useConsulta(
     useCallback(async () => {
-      const [d, l, h] = await Promise.all([
+      const [d, l, h, f, n] = await Promise.all([
         detalleCampo(campoId),
         listasCultivos(),
         actividadesLote(loteId),
+        listaFenologia(),
+        cuadernoLote(loteId),
       ]);
       return {
         campo: d.campo,
         cultivos: l.cultivos,
         variedades: l.variedades,
         actividades: h.actividades,
-        error: d.error ?? l.error ?? h.error,
+        estados: f.estados,
+        eventos: n.eventos,
+        error: d.error ?? l.error ?? h.error ?? f.error ?? n.error,
       };
     }, [campoId, loteId]),
   );
@@ -106,6 +114,8 @@ export function CultivoLote() {
               cultivos={c.datos.cultivos}
               variedades={c.datos.variedades}
               actividades={c.datos.actividades}
+              estados={c.datos.estados}
+              eventos={c.datos.eventos}
             />
           </>
         ) : null}
@@ -120,6 +130,8 @@ function Formulario({
   cultivos,
   variedades,
   actividades,
+  estados,
+  eventos,
   anterior,
 }: {
   campo: DetalleCampo;
@@ -127,6 +139,10 @@ function Formulario({
   cultivos: Cultivo[];
   variedades: Variedad[];
   actividades: ActividadDelLote[];
+  /** Estados fenológicos de todos los grupos. */
+  estados: EstadoFenologico[];
+  /** Cuaderno del lote, para mostrar el último estado anotado. */
+  eventos: EventoCuaderno[];
   /** Cultivo anterior que se corrige; sin él, se edita el actual. */
   anterior: ActividadDelLote | null;
 }) {
@@ -154,7 +170,10 @@ function Formulario({
   const [cubierta, setCubierta] = useState<Cubierta | null>(
     inicial?.inter_row_cover ?? null,
   );
-  const [estado, setEstado] = useState(inicial?.phenological_stage ?? "");
+  const [estado, setEstado] = useState("");
+  const [visto, setVisto] = useState(hoyArg());
+  // El cultivo ya se guardó y falta su estado: se reintenta solo el estado, con el mismo client_id.
+  const [pendiente, setPendiente] = useState<EventoCuadernoParaBase | null>(null);
   const [inicio, setInicio] = useState(inicial?.start_date ?? "");
   const [fin, setFin] = useState(inicial?.end_date ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -164,8 +183,13 @@ function Formulario({
   const anteriores = actividades.filter((x) => x.id !== actual?.id && x.id !== lote.activity?.id);
 
   const cultivo = cultivos.find((x) => x.code === codigo);
+  const perenne = !!cultivo?.perennial || (!cultivo && !!otro);
+  const opcionesEstado = estadosDelGrupo(estados, cultivo?.group_name);
+  const anotado = inicial ? ultimoEstado(eventos, inicial.start_date, inicial.end_date) : null;
+  const sinFecha = !anotado && inicial?.phenological_stage ? inicial.phenological_stage : null;
   const hileras = leerNumero(entreHileras);
   const plantas = leerNumero(entrePlantas);
+  const avisoAnio = avisoInicio(perenne, /^\d{4}$/.test(anio.trim()) ? Number(anio) : null, inicio);
   const pl = plantasPorHa(hileras, plantas);
   const otrosLotes = campo.plots.filter((p) => p.id !== lote.id && p.activity);
   const grupos = useMemo(() => {
@@ -200,6 +224,7 @@ function Formulario({
     const a = p.activity;
     if (!a) return;
     setCodigo(a.crop_code ?? "");
+    setEstado("");
     setOtro(!a.crop_code || a.crop_code === "otro" ? (a.crop ?? "") : "");
     setVariedad(a.variety ?? "");
     setEntreHileras(numTexto(a.row_spacing_m));
@@ -216,7 +241,7 @@ function Formulario({
       return setError("Escribí qué cultivo es.");
     if (!inicio)
       return setError(
-        "Poné la fecha de inicio (siembra o implantación).",
+        codigo && !perenne ? "Poné la fecha de siembra." : "Poné la fecha de inicio; puede ser aproximada.",
       );
     if (fin && fin < inicio)
       return setError("La fecha de fin tiene que ser posterior al inicio.");
@@ -230,10 +255,12 @@ function Formulario({
       (plantas == null || plantas <= 0 || plantas > 50)
     )
       return setError("Distancia entre plantas: entre 0 y 50 m.");
+    const malEstado = estado ? errorEstado(visto, inicio, fin || null, hoyArg()) : null;
+    if (malEstado) return setError(malEstado);
     const a = anio.trim() ? Number(anio) : null;
     if (
       a != null &&
-      (!Number.isInteger(a) || a < 1900 || a > new Date().getFullYear() + 1)
+      (!Number.isInteger(a) || a < 1900 || a > Number(hoyArg().slice(0, 4)) + 1)
     )
       return setError("Revisá el año de implantación.");
     if (modo === "nuevo" && actual?.start_date && inicio <= actual.start_date)
@@ -259,18 +286,49 @@ function Formulario({
       plant_spacing_m: plantas,
       planted_year: a,
       inter_row_cover: cubierta,
-      phenological_stage: estado,
+      // Lo que ya decía la ficha no se toca: si se elige un estado, la base lo copia desde el cuaderno.
+      phenological_stage: inicial?.phenological_stage ?? null,
       start_date: inicio,
       end_date: fin || null,
     });
     if (!r.ok && cierre && actual) await guardarActividad(lote.id, actual);
+    if (!r.ok) {
+      setGuardando(false);
+      return setError(r.mensaje);
+    }
+    const repetido = anotado?.codigo === estado && anotado.fecha === visto;
+    const obs = estado && !repetido ? armarEventoCuaderno({ tipo: "observacion", fecha: visto, valores: { phenology_code: estado }, notas: "" }) : null;
+    if (obs?.ok) return anotar(obs.evento);
+    volver();
+  }
+
+  const volver = () => navegar(`/campo/${campo.id}/lote/${lote.id}`);
+
+  async function anotar(e: EventoCuadernoParaBase) {
+    setGuardando(true);
+    const r = await enviarEventoCuaderno([lote.id], e);
     setGuardando(false);
-    if (r.ok) navegar(`/campo/${campo.id}/lote/${lote.id}`);
-    else setError(r.mensaje);
+    if (r.ok) return volver();
+    setPendiente(e);
+    setError(r.sinRed ? "sin conexión con la base." : r.mensaje);
   }
 
   const chip = (activo: boolean) =>
     `h-8 rounded-full border px-3 text-[13px] ${activo ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2 hover:text-tinta"}`;
+  if (pendiente)
+    return (
+      <div className="flex flex-col gap-4">
+        <Aviso mensaje={`El cultivo se guardó, pero el estado fenológico no: ${error ?? ""}`} />
+        <div className="flex flex-wrap gap-2">
+          <Boton type="button" icono={Save} cargando={guardando} onClick={() => void anotar(pendiente)}>
+            Guardar el estado
+          </Boton>
+          <Boton type="button" variante="secundario" onClick={volver}>
+            Volver al lote
+          </Boton>
+        </div>
+      </div>
+    );
   return (
     <form onSubmit={guardar} className="flex flex-col gap-4">
       {anterior ? (
@@ -291,6 +349,7 @@ function Formulario({
           valor={modo}
           alCambiar={(m) => {
             setModo(m);
+            setEstado("");
             setInicio(m === "nuevo" ? "" : (actual.start_date ?? ""));
             setFin(m === "nuevo" ? "" : (actual.end_date ?? ""));
           }}
@@ -329,7 +388,10 @@ function Formulario({
             <select
               id="cultivo"
               value={codigo}
-              onChange={(e) => setCodigo(e.target.value)}
+              onChange={(e) => {
+                setCodigo(e.target.value);
+                setEstado("");
+              }}
               className="h-12 rounded-campo border border-borde bg-superficie px-3 text-[15px] text-tinta"
             >
               <option value="">Elegí un cultivo</option>
@@ -356,6 +418,7 @@ function Formulario({
               etiqueta="Variedad (opcional)"
               value={variedad}
               onChange={(e) => setVariedad(e.target.value)}
+              ayuda="Queda registrada; todavía no cambia la etapa ni el consumo estimados."
             />
             {sugeridas.length && codigo ? (
               <div className="flex flex-wrap gap-1.5">
@@ -372,16 +435,43 @@ function Formulario({
               </div>
             ) : null}
           </div>
-          <Campo
-            etiqueta="Estado fenológico (opcional)"
-            value={estado}
-            onChange={(e) => setEstado(e.target.value)}
-            placeholder="Ej.: floración"
-          />
         </div>
       </Tarjeta>
+      {anterior || (!codigo && !otro) ? null : (
+        <Tarjeta titulo="Estado fenológico">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <label htmlFor="estado-fenologico" className="text-xs font-bold tracking-wider text-texto uppercase">
+                Estado (opcional)
+              </label>
+              <select
+                id="estado-fenologico"
+                value={estado}
+                onChange={(e) => setEstado(e.target.value)}
+                className="h-12 rounded-campo border border-borde bg-superficie px-3 text-[15px] text-tinta"
+              >
+                <option value="">{anotado ? "Sin cambios" : "Elegí un estado"}</option>
+                {opcionesEstado.map((x) => (
+                  <option key={x.code} value={x.code}>
+                    {x.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {estado ? <Campo etiqueta="Visto el" type="date" value={visto} max={hoyArg()} onChange={(e) => setVisto(e.target.value)} /> : null}
+          </div>
+          <p className="mt-2 text-[13px] text-texto-2">
+            {anotado
+              ? `Último anotado: ${nombreEstado(anotado, opcionesEstado)}, visto el ${dmy(anotado.fecha)}. `
+              : sinFecha
+                ? `La ficha dice “${sinFecha}”, sin fecha. Elegí el estado y qué día lo viste. `
+                : ""}
+            Queda en el cuaderno con su fecha.
+          </p>
+        </Tarjeta>
+      )}
       <Tarjeta titulo="Marco de plantación">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Campo
             etiqueta="Entre hileras (m)"
             inputMode="decimal"
@@ -396,15 +486,6 @@ function Formulario({
             onChange={(e) => setEntrePlantas(e.target.value)}
             placeholder="Ej.: 5"
           />
-          {cultivo?.perennial || (!cultivo && otro) ? (
-            <Campo
-              etiqueta="Año de implantación"
-              inputMode="numeric"
-              value={anio}
-              onChange={(e) => setAnio(e.target.value)}
-              placeholder="Ej.: 2018"
-            />
-          ) : null}
         </div>
         {pl ? (
           <p className="mt-2 text-[13px] text-texto-2">
@@ -431,13 +512,16 @@ function Formulario({
         </div>
       </Tarjeta>
       <Tarjeta titulo="Fechas">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className={`grid gap-4 ${perenne ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+          {perenne ? (
+            <Campo etiqueta="Año de implantación" inputMode="numeric" value={anio} onChange={(e) => setAnio(e.target.value)} placeholder="Ej.: 2018" ayuda="Dice la edad de las plantas." />
+          ) : null}
           <Campo
-            etiqueta="Inicio"
+            etiqueta={!codigo || perenne ? "Inicio" : "Fecha de siembra"}
             type="date"
             value={inicio}
             onChange={(e) => setInicio(e.target.value)}
-            ayuda="Siembra o implantación. No se renueva en cada campaña."
+            ayuda={!codigo ? "Siembra o implantación." : perenne ? "Desde cuándo está en el lote; puede ser aproximada. No se renueva en cada campaña." : "Con esta fecha se estima la etapa del cultivo."}
           />
           <Campo
             etiqueta="Fin (opcional)"
@@ -446,6 +530,11 @@ function Formulario({
             onChange={(e) => setFin(e.target.value)}
           />
         </div>
+        {avisoAnio ? (
+          <div className="mt-3">
+            <Aviso tipo="aviso" mensaje={avisoAnio} />
+          </div>
+        ) : null}
         {pisa && !(modo === "nuevo" && pisa.id === actual?.id) ? (
           <div className="mt-3">
             <Aviso

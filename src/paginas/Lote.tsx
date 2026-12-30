@@ -71,11 +71,13 @@ import { grupoDeLote, useGruposCultivo } from "@/datos/gruposCultivo";
 import { BotonQuitar } from "@/componentes/Quitar";
 import { HistoriaLote } from "@/componentes/HistoriaLote";
 import { LoteTerminado } from "@/paginas/LoteTerminado";
+import { HoyLote } from "@/componentes/HoyLote";
 import { SueloLote } from "@/componentes/SueloLote";
 import { BarrasAgua } from "@/componentes/BarrasAgua";
 import { CorregirLluviaLote } from "@/componentes/LluviaLote";
 import { BotonVer } from "@/componentes/Plegado";
 import { CuadernoLote } from "@/componentes/CuadernoLote";
+import { SeguimientoCultivo } from "@/componentes/SeguimientoCultivo";
 import { useSesion } from "@/sesion/SesionContexto";
 import { SelectorDato, useDatoAhora } from "@/componentes/SelectorDato";
 
@@ -151,6 +153,7 @@ export function Lote() {
   const a = l?.activity ?? null;
   const poligono = l ? paraExportar(l, cultivoDe(l)) : null;
   const estadoLote = c.datos?.estado?.plots.find((x) => x.id === id) ?? null;
+  const feno = estadoLote?.crop?.phenology ?? null;
   const s = c.datos?.sistema ?? null;
   const eventos: EventoAgua[] = [
     ...(agua.datos?.eventos ?? []).filter((e) => !e.voided_at),
@@ -268,6 +271,7 @@ export function Lote() {
             ) : null}
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
+                {estadoLote ? <HoyLote estado={estadoLote} datos={dato.datos} puedeEditar={!!k?.can_edit} /> : null}
                 <Tarjeta titulo={`Sitios del lote (${sitios.length})`} icono={MapPin} guia="sitios">
                   {sitios.length ? (
                     sitios.map((x) => (
@@ -283,7 +287,10 @@ export function Lote() {
                     </p>
                   )}
                 </Tarjeta>
-                {sitios.length ? <SueloLote lote={id} /> : null}
+                {k && a ? (
+                  <SeguimientoCultivo campo={k} lote={l} estado={estadoLote} />
+                ) : null}
+                {sitios.length ? <SueloLote lote={id} sitios={sitios} puedeEditar={!!k?.can_edit} /> : null}
                 <Tarjeta
                   titulo="Riegos y lluvias"
                   icono={CloudRain}
@@ -439,9 +446,13 @@ export function Lote() {
                           {NOMBRE_CUBIERTA[a.inter_row_cover]}
                         </FilaDato>
                       ) : null}
-                      {a.phenological_stage ? (
+                      {feno ? (
                         <FilaDato etiqueta="Estado fenológico">
-                          {a.phenological_stage}
+                          {feno.label ?? feno.text}, visto el {feno.on.split("-").reverse().join("/")}
+                        </FilaDato>
+                      ) : a.phenological_stage ? (
+                        <FilaDato etiqueta="Estado fenológico">
+                          {a.phenological_stage}, sin fecha
                         </FilaDato>
                       ) : null}
                       {estadoLote ? (
@@ -451,13 +462,6 @@ export function Lote() {
                           puedeEditar={!!k?.can_edit}
                           alCambiar={c.actualizar}
                         />
-                      ) : null}
-                      {estadoLote?.water.days_to_threshold?.text ? (
-                        <FilaDato etiqueta="Días hasta el umbral">
-                          <span title="Estimado con lo que se secó el suelo en los días sin riego ni lluvia y la evapotranspiración pronosticada. Se recalcula con cada lectura.">
-                            {estadoLote.water.days_to_threshold.text}
-                          </span>
-                        </FilaDato>
                       ) : null}
                     </>
                   ) : (
@@ -612,13 +616,13 @@ function FilaAgua({
   const medidas = totalDia.filter((x) => x.gross_mm != null);
   const delCampo = totalDia.filter((x) => x.source === "campo" && x.gross_mm != null);
   return (
-    <div className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
+    <div className="grid grid-cols-[72px_minmax(0,1fr)_62px_auto_auto] items-center gap-x-2 gap-y-0.5 border-t sm:grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] sm:gap-2.5 border-separador py-2 text-[13px] first:border-t-0">
       <span className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-(--t-0369a1)" : "text-(--t-4338ca)"}`}>
         <Icono size={15} strokeWidth={1.9} aria-hidden />
         {riego ? "Riego" : "Lluvia"}
       </span>
       <span className="text-texto-2">{riego ? fechaHora(e.started_at) : fecha(e.started_at)}</span>
-      <span className="truncate text-texto-3">
+      <span className="order-last col-span-full truncate text-texto-3 empty:hidden sm:order-none sm:col-span-1 sm:empty:block">
         {[
           e.unit_name,
           e.group_id && (e.group_plots ?? 0) > 1 ? `repartido en ${e.group_plots} lotes` : null,

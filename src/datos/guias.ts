@@ -43,7 +43,9 @@ export const GUIAS = {
     { ancla: "red", titulo: "Red del campo", texto: "Cuántos equipos están al día y cuáles piden atención." },
   ],
   lote: [
+    { ancla: "hoy", titulo: "Hoy", texto: "Los avisos del lote, si le falta agua y cuándo fue el último riego o lluvia. Si falta un dato, dice cuál." },
     { ancla: "sitios", titulo: "Sitios del lote", texto: "Abrí un sitio para ver sus gráficos y descargar sus lecturas." },
+    { ancla: "seguimiento", titulo: "Etapa y agua", texto: "Cuánta agua consumiría esta semana y, si cambia de etapa, en cuál está. Mejora si anotás la siembra o el estado fenológico." },
     { ancla: "cultivo", titulo: "Cultivo", texto: "Cultivo, variedad y marco de plantación. El marco se usa para pasar el riego por goteo a mm." },
     { ancla: "riego", titulo: "Riego del lote", texto: "Con el sistema cargado, las horas de riego se pasan a mm." },
     { ancla: "eventos", titulo: "Riegos y lluvias", texto: AYUDA.eventos },
