@@ -184,6 +184,29 @@ export const QUE_PASO: Record<TipoEvento, string> = {
   sin_permiso: "En pausa: sin permiso",
 };
 
+/** "2/12 3:40", hora de Argentina. */
+export function fechaCorta(t: string): string {
+  const f = fechaHoraArg(t); // "2026-12-02 03:40:00"
+  return `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))} ${f.slice(11, 16)}`;
+}
+
+/**
+ * El texto del evento para leerlo cualquier día: la base escribe "hoy" y "mañana" al disparar. Si no es de hoy, van
+ * con la fecha ("el 29/12 a las 12:47").
+ */
+export function textoEvento(
+  e: Pick<Evento, "body" | "created_at">,
+  ahora = Date.now(),
+): string {
+  const dia = (ms: number) => fechaHoraArg(new Date(ms).toISOString());
+  const creado = Date.parse(e.created_at);
+  if (dia(creado).slice(0, 10) === dia(ahora).slice(0, 10)) return e.body;
+  return e.body.replace(/(hoy|mañana) a las (?=\d)/g, (_, cual: string) => {
+    const f = dia(creado + (cual === "hoy" ? 0 : 86400e3));
+    return `el ${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))} a las `;
+  });
+}
+
 /** "En los últimos 30 días habría avisado 4 veces: 2/12, 5/12…". */
 export function textoPrueba(p: Prueba, maximo = 6): string {
   if (!p.disponible) return p.motivo;
@@ -301,10 +324,12 @@ export async function cargarAlertas(): Promise<
     reglas: Regla[];
     eventos: Evento[];
     sitios: Record<string, string>;
+    /** Teléfonos propios que reciben los avisos; null si no se pudo saber. */
+    telefonos: number | null;
   }>
 > {
   const desde = new Date(Date.now() - 90 * 86400e3).toISOString();
-  const [p, r, e] = await Promise.all([
+  const [p, r, e, t] = await Promise.all([
     supabase.rpc("alert_templates"),
     supabase
       .from("alert_rules")
@@ -318,6 +343,10 @@ export async function cargarAlertas(): Promise<
       .gte("created_at", desde)
       .order("created_at", { ascending: false })
       .limit(500),
+    supabase
+      .from("push_tokens")
+      .select("platform", { count: "exact" })
+      .limit(1),
   ]);
   const reglas = (r.data ?? []) as Regla[];
   const eventos = (e.data ?? []) as Evento[];
@@ -343,7 +372,39 @@ export async function cargarAlertas(): Promise<
     reglas,
     eventos,
     sitios,
+    telefonos: t.error ? null : (t.count ?? null),
     error: fallo(p.error ?? r.error ?? e.error),
+  };
+}
+
+/** Lo que el dueño de la regla tiene que ver: lo que avisó y la regla que quedó en pausa por falta de permiso. */
+export const TIPOS_A_VER: TipoEvento[] = ["disparo", "sin_permiso"];
+
+export type SinVer = {
+  cantidad: number;
+  ultima: Pick<
+    Evento,
+    "id" | "severity" | "title" | "body" | "started_at" | "created_at"
+  > | null;
+};
+
+/** Cuántas alertas quedaron sin ver y la última, en los mismos 90 días que muestra el registro. */
+export async function alertasSinVer(): Promise<ConError<SinVer>> {
+  const desde = new Date(Date.now() - 90 * 86400e3).toISOString();
+  const { data, count, error } = await supabase
+    .from("alert_events")
+    .select("id, severity, title, body, started_at, created_at", {
+      count: "exact",
+    })
+    .is("seen_at", null)
+    .in("kind", TIPOS_A_VER)
+    .gte("created_at", desde)
+    .order("created_at", { ascending: false })
+    .limit(1);
+  return {
+    cantidad: count ?? 0,
+    ultima: ((data ?? []) as NonNullable<SinVer["ultima"]>[])[0] ?? null,
+    error: fallo(error),
   };
 }
 
@@ -410,6 +471,13 @@ export async function probarRegla(
   };
 }
 
-export async function marcarVistos(ids: string[]): Promise<void> {
+/** Marca como vistos los eventos hasta `hasta` (created_at), también los que no entraron en las 500 filas del registro. */
+export async function marcarVistosHasta(hasta: string): Promise<void> {
+  const { data } = await supabase
+    .from("alert_events")
+    .select("id")
+    .is("seen_at", null)
+    .lte("created_at", hasta);
+  const ids = ((data ?? []) as { id: string }[]).map((x) => x.id);
   if (ids.length) await supabase.rpc("mark_alert_events_seen", { p_ids: ids });
 }
