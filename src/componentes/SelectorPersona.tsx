@@ -114,7 +114,7 @@ export function SelectorPersona({
       id={listaId}
       role="listbox"
       aria-label="Personas sugeridas"
-      className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-lg border border-linea bg-white py-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
+      className="absolute top-full right-0 left-0 z-20 mt-1 max-h-64 overflow-auto rounded-lg border border-linea bg-tarjeta py-1 shadow-[0_8px_24px_rgba(15,23,42,0.12)]"
     >
       {visibles.length === 0 ? (
         <li className="px-3 py-2 text-xs text-texto-3" role="presentation">
@@ -162,7 +162,7 @@ export function SelectorPersona({
         {etiqueta}
       </label>
       <div className="relative">
-        <div className="flex h-12 items-center gap-2.5 rounded-campo border border-borde bg-superficie px-3.5 transition-colors focus-within:border-transparent focus-within:bg-white focus-within:ring-2 focus-within:ring-acento-oscuro">
+        <div className="flex h-12 items-center gap-2.5 rounded-campo border border-borde bg-superficie px-3.5 transition-colors focus-within:border-transparent focus-within:bg-tarjeta focus-within:ring-2 focus-within:ring-acento-oscuro">
           <Mail size={16} className="shrink-0 text-texto-3" aria-hidden />
           {entrada}
         </div>

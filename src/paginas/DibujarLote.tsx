@@ -467,7 +467,7 @@ function ImportarVarios({
                 <div className="flex items-center gap-2">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 accent-[#0369a1]"
+                    className="h-4 w-4 accent-(--t-0369a1)"
                     checked={x.incluir}
                     disabled={x.cruzado}
                     aria-label={`Crear ${x.nombre}`}
@@ -483,7 +483,7 @@ function ImportarVarios({
                 </div>
                 {x.cruzado ? <span className="text-xs text-error">El borde se cruza: no se puede crear así.</span> : null}
                 {x.avisos?.map((a) => (
-                  <span key={a} className="text-xs text-[#b45309]">
+                  <span key={a} className="text-xs text-(--t-b45309)">
                     {a}
                   </span>
                 ))}

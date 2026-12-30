@@ -70,11 +70,11 @@ function Interruptor({
       aria-checked={activo}
       aria-label={etiqueta}
       onClick={() => alCambiar(!activo)}
-      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors ${activo ? "bg-acento-oscuro" : "bg-[#cbd5e1]"}`}
+      className={`relative h-[22px] w-[38px] shrink-0 rounded-full transition-colors ${activo ? "bg-acento-oscuro" : "bg-(--t-cbd5e1)"}`}
     >
       <span
         aria-hidden
-        className={`absolute top-[3px] h-4 w-4 rounded-full bg-white transition-[left] ${activo ? "left-[19px]" : "left-[3px]"}`}
+        className={`absolute top-[3px] h-4 w-4 rounded-full bg-tarjeta transition-[left] ${activo ? "left-[19px]" : "left-[3px]"}`}
       />
     </button>
   );
@@ -167,7 +167,7 @@ export function Alertas() {
       <Barra migas={[{ texto: "Alertas" }]}>
         <Link
           to="/alertas/nueva"
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
         >
           <Plus size={15} strokeWidth={2} aria-hidden />
           Nueva alerta

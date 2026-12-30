@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { tono } from "@/tema/tono";
+
 import { aguaUtilPerfil, type Referencias } from "@/datos/agro";
 import {
   COLOR_NIVEL,
@@ -71,7 +73,7 @@ describe("estado del campo", () => {
     const l = lote("L", "aviso");
     expect(colorLote(l, "agua")).toBe(COLOR_NIVEL.grave.relleno);
     expect(colorLote(l, "avisos")).toBe(COLOR_NIVEL.aviso.relleno);
-    expect(colorLote(l, "cultivo")).toBe("#92400e");
+    expect(colorLote(l, "cultivo")).toBe(tono("#92400e"));
     expect(colorLote(l, "riego")).toBe(colorRiego(3));
     const sin = lote("S", "sin_dato", { layers: { ...l.layers, agua: { level: "sin_dato", reason: "Sin sensor de suelo" } } });
     expect(colorLote(sin, "agua")).toBe(COLOR_NIVEL.sin_dato.relleno);
@@ -88,10 +90,10 @@ describe("estado del campo", () => {
   });
 
   it("riego: más oscuro cuanto más reciente", () => {
-    expect(colorRiego(0)).toBe("#0369a1");
-    expect(colorRiego(5)).toBe("#0ea5e9");
-    expect(colorRiego(10)).toBe("#7dd3fc");
-    expect(colorRiego(30)).toBe("#e0f2fe");
+    expect(colorRiego(0)).toBe(tono("#0369a1"));
+    expect(colorRiego(5)).toBe(tono("#0ea5e9"));
+    expect(colorRiego(10)).toBe(tono("#7dd3fc"));
+    expect(colorRiego(30)).toBe(tono("#e0f2fe"));
     expect(colorRiego(null)).toBe(COLOR_NIVEL.sin_dato.relleno);
   });
 

@@ -15,7 +15,7 @@ function Plegable({ titulo, children }: { titulo: ReactNode; children: ReactNode
   const [abierto, setAbierto] = useState(false);
   const Chevron = abierto ? ChevronDown : ChevronRight;
   return (
-    <section className="rounded-xl border border-linea bg-white">
+    <section className="rounded-xl border border-linea bg-tarjeta">
       <button
         type="button"
         aria-expanded={abierto}

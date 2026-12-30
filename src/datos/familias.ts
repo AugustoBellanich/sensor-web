@@ -1,18 +1,20 @@
 // Copiado de sensor-app/src/datos/familias.ts (misma lógica en app y web, D-83). Cambiar en los dos.
 // Qué mide cada equipo, en palabras del usuario. El modelo (B01, C01…) es la línea de
 // fabricación; al productor le importa si es de suelo, de clima o un gateway.
+import { tono } from "@/tema/tono";
+
 export type Familia = "suelo" | "clima" | "gateway" | "lluvia" | "agua" | "otro";
 
 // `color`: ícono y texto sobre claro (tono 600). `noche`: el mismo ícono sobre el fondo noche
 // (tono 400, se lee con brillo). Sin fondos de color (D-82).
 export const FAMILIAS: Record<Familia, { nombre: string; corto: string; color: string; noche: string }> = {
-  suelo: { nombre: "Humedad de suelo", corto: "Suelo", color: "#0284c7", noche: "#38bdf8" },
-  clima: { nombre: "Clima", corto: "Clima", color: "#ea580c", noche: "#fb923c" },
+  suelo: { nombre: "Humedad de suelo", corto: "Suelo", color: tono("#0284c7"), noche: "#38bdf8" },
+  clima: { nombre: "Clima", corto: "Clima", color: tono("#ea580c"), noche: "#fb923c" },
   // Lluvia en índigo: el azul es del suelo y no deben confundirse.
-  lluvia: { nombre: "Lluvia", corto: "Lluvia", color: "#4f46e5", noche: "#818cf8" },
-  agua: { nombre: "Agua (nivel y caudal)", corto: "Agua", color: "#0891b2", noche: "#22d3ee" },
-  gateway: { nombre: "Receptor", corto: "Receptor", color: "#7c3aed", noche: "#a78bfa" },
-  otro: { nombre: "Otro", corto: "Otro", color: "#475569", noche: "#94a3b8" },
+  lluvia: { nombre: "Lluvia", corto: "Lluvia", color: tono("#4f46e5"), noche: "#818cf8" },
+  agua: { nombre: "Agua (nivel y caudal)", corto: "Agua", color: tono("#0891b2"), noche: "#22d3ee" },
+  gateway: { nombre: "Receptor", corto: "Receptor", color: tono("#7c3aed"), noche: "#a78bfa" },
+  otro: { nombre: "Otro", corto: "Otro", color: tono("#475569"), noche: "#94a3b8" },
 };
 
 export const ORDEN_FAMILIAS: Familia[] = ["suelo", "clima", "lluvia", "agua", "gateway", "otro"];

@@ -105,7 +105,7 @@ function Editor({ campo }: { campo: DetalleCampo }) {
               <label key={l.id} className="flex cursor-pointer items-center gap-2.5 border-t border-separador py-1.5 text-[13px] first:border-t-0">
                 <input
                   type="checkbox"
-                  className="h-4 w-4 accent-[#0369a1]"
+                  className="h-4 w-4 accent-(--t-0369a1)"
                   checked={elegidos.includes(l.id)}
                   onChange={(e) => {
                     setElegidos((x) => (e.target.checked ? [...x, l.id] : x.filter((y) => y !== l.id)));
@@ -137,7 +137,7 @@ function Editor({ campo }: { campo: DetalleCampo }) {
                 id="copiar"
                 value={copiarDe}
                 onChange={(e) => setCopiarDe(e.target.value)}
-                className="h-[38px] rounded-lg border border-linea bg-white px-2.5 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
+                className="h-[38px] rounded-lg border border-linea bg-tarjeta px-2.5 text-[13px] text-tinta outline-none focus:ring-2 focus:ring-acento-oscuro"
               >
                 <option value="">Sin copiar (se cargan después)</option>
                 {campo.plots
@@ -150,7 +150,7 @@ function Editor({ campo }: { campo: DetalleCampo }) {
               </select>
             </div>
             <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-tinta">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0369a1]" checked={dibujar} onChange={(e) => setDibujar(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-(--t-0369a1)" checked={dibujar} onChange={(e) => setDibujar(e.target.checked)} />
               Dibujar el borde del lote nuevo (si no, es la unión de los lotes, que tienen que tocarse)
             </label>
             {dibujar ? (

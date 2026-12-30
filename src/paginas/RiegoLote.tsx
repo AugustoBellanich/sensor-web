@@ -250,7 +250,7 @@ function Formulario({
                   type="button"
                   onClick={() => setMetodo(m)}
                   aria-pressed={metodo === m}
-                  className={`h-8 rounded-full border px-3 text-[13px] transition-colors ${metodo === m ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`}
+                  className={`h-8 rounded-full border px-3 text-[13px] transition-colors ${metodo === m ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2 hover:text-tinta"}`}
                 >
                   {NOMBRE_METODO[m]}
                 </button>
@@ -341,7 +341,7 @@ function Formulario({
                       type="button"
                       onClick={() => setFuente(f === fuente ? null : f)}
                       aria-pressed={fuente === f}
-                      className={`h-8 rounded-full border px-3 text-[13px] ${fuente === f ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`}
+                      className={`h-8 rounded-full border px-3 text-[13px] ${fuente === f ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2 hover:text-tinta"}`}
                     >
                       {NOMBRE_FUENTE[f]}
                     </button>

@@ -4,13 +4,15 @@
 // SNR de unos -15 dB, así que el margen es SNR + 15. Los niveles se eligen por ese margen; el RSSI
 // solo cuenta si no hay SNR. Sin dependencias, para poder probarlo solo.
 
+import { tono } from "@/tema/tono";
+
 export type NivelSenal = "buena" | "aceptable" | "debil" | "limite";
 
 export const NIVELES_SENAL: Record<NivelSenal, { nombre: string; explicacion: string; color: string }> = {
-  buena: { nombre: "Buena", explicacion: "llega con margen", color: "#15803d" },
-  aceptable: { nombre: "Aceptable", explicacion: "llega bien; con lluvia o follaje puede perder alguna", color: "#65a30d" },
-  debil: { nombre: "Débil", explicacion: "se pierden lecturas a veces", color: "#d97706" },
-  limite: { nombre: "Al límite", explicacion: "se pierden lecturas seguido", color: "#dc2626" },
+  buena: { nombre: "Buena", explicacion: "llega con margen", color: tono("#15803d") },
+  aceptable: { nombre: "Aceptable", explicacion: "llega bien; con lluvia o follaje puede perder alguna", color: tono("#65a30d") },
+  debil: { nombre: "Débil", explicacion: "se pierden lecturas a veces", color: tono("#d97706") },
+  limite: { nombre: "Al límite", explicacion: "se pierden lecturas seguido", color: tono("#dc2626") },
 };
 
 /** Límites de SNR (dB) entre niveles; debajo de SNR_MINIMO la radio ya no entiende el paquete. */

@@ -7,6 +7,8 @@ import { useMemo, useState } from "react";
 import { GRUPOS_CULTIVO, IconoCultivo } from "@/componentes/IconoCultivo";
 import { aclarar, armarAnillo, lugarRotulo, SIN_CULTIVO, textoParte, tintaSobre, trazoSector, type GrupoDelAnillo } from "@/datos/anillo";
 import { textoHa } from "@/datos/campos";
+import { useOscuro } from "@/tema/tema";
+import { hexTono } from "@/tema/tono";
 import type { ResumenCampo } from "@/datos/lotes";
 
 const R = [66, 98, 152] as const;
@@ -15,9 +17,10 @@ const LETRA = 11;
 const ancho = (t: string) => t.length * LETRA * 0.57;
 const lotes = (n: number) => (n === 1 ? "1 lote" : `${n} lotes`);
 
-const colorGrupo = (g: string) => (g === SIN_CULTIVO ? "#e2e8f0" : (GRUPOS_CULTIVO[g] ?? GRUPOS_CULTIVO.Otros).color);
-/** Cada cultivo, un tono más claro que el anterior dentro de su grupo. */
-const colorCultivo = (g: GrupoDelAnillo, i: number) => (g.entero ? colorGrupo(g.nombre) : aclarar(colorGrupo(g.nombre), Math.min(0.5 + i * 0.14, 0.82)));
+const colorGrupo = (g: string, oscuro: boolean) => hexTono(g === SIN_CULTIVO ? "#e2e8f0" : (GRUPOS_CULTIVO[g] ?? GRUPOS_CULTIVO.Otros).color, oscuro);
+/** Cada cultivo, un tono más cerca del fondo de la tarjeta que el anterior dentro de su grupo. */
+const colorCultivo = (g: GrupoDelAnillo, i: number, oscuro: boolean) =>
+  g.entero ? colorGrupo(g.nombre, oscuro) : aclarar(colorGrupo(g.nombre, oscuro), oscuro ? Math.min(0.6 + i * 0.12, 0.84) : Math.min(0.5 + i * 0.14, 0.82), hexTono("#ffffff", oscuro));
 
 function Rotulo({ texto, sobre, r0, r1, desde, hasta }: { texto: string; sobre: string; r0: number; r1: number; desde: number; hasta: number }) {
   const l = lugarRotulo(r0, r1, desde, hasta, ancho(texto), LETRA);
@@ -39,6 +42,7 @@ export function AnilloCultivos({ cultivos, elegido: fijo, alElegir }: {
   // Pasar por encima muestra; tocar deja fijo (en el teléfono no hay puntero).
   const [encima, setEncima] = useState<string | null>(null);
   const activo = encima ?? fijo;
+  const oscuro = useOscuro();
   const [ga, ca] = activo?.split("|") ?? [];
   const elegido = grupos.find((g) => g.nombre === ga);
   const foco = elegido?.cultivos.find((c) => c.nombre === ca) ?? elegido;
@@ -66,7 +70,7 @@ export function AnilloCultivos({ cultivos, elegido: fijo, alElegir }: {
             className="mx-auto w-full max-w-[312px] shrink-0 sm:mx-0"
           >
             {grupos.map((g) => {
-              const color = colorGrupo(g.nombre);
+              const color = colorGrupo(g.nombre, oscuro);
               const Icono = (GRUPOS_CULTIVO[g.nombre] ?? GRUPOS_CULTIVO.Otros).icono;
               const icono = !g.entero ? lugarRotulo(R[0], R[1], g.desde, g.hasta, 16, 16) : null;
               return (
@@ -75,46 +79,46 @@ export function AnilloCultivos({ cultivos, elegido: fijo, alElegir }: {
                     d={trazoSector(R[0], g.entero ? R[2] : R[1], g.desde, g.hasta)}
                     fill={color}
                     fillRule="evenodd"
-                    stroke="#ffffff"
+                    stroke="var(--color-tarjeta)"
                     strokeWidth={2}
                     opacity={apagado(g.nombre) ? 0.3 : 1}
                     className="cursor-pointer transition-opacity"
                     {...eventos(g.nombre)}
                   />
                   {g.entero ? <Rotulo texto={g.nombre} sobre={color} r0={R[0]} r1={R[2]} desde={g.desde} hasta={g.hasta} /> : null}
-                  {icono ? <Icono x={icono.x - 8} y={icono.y - 8} size={16} strokeWidth={2} color="#ffffff" pointerEvents="none" aria-hidden /> : null}
+                  {icono ? <Icono x={icono.x - 8} y={icono.y - 8} size={16} strokeWidth={2} color={oscuro ? tintaSobre(color) : "#ffffff"} pointerEvents="none" aria-hidden /> : null}
                   {g.entero
                     ? null
                     : g.cultivos.map((c, i) => (
                         <g key={c.nombre} opacity={apagado(g.nombre, c.nombre) ? 0.3 : 1} className="transition-opacity">
                           <path
                             d={trazoSector(R[1], R[2], c.desde, c.hasta)}
-                            fill={colorCultivo(g, i)}
+                            fill={colorCultivo(g, i, oscuro)}
                             fillRule="evenodd"
-                            stroke="#ffffff"
+                            stroke="var(--color-tarjeta)"
                             strokeWidth={2}
                             className="cursor-pointer"
                             {...eventos(`${g.nombre}|${c.nombre}`)}
                           />
-                          <Rotulo texto={c.nombre} sobre={colorCultivo(g, i)} r0={R[1]} r1={R[2]} desde={c.desde} hasta={c.hasta} />
+                          <Rotulo texto={c.nombre} sobre={colorCultivo(g, i, oscuro)} r0={R[1]} r1={R[2]} desde={c.desde} hasta={c.hasta} />
                         </g>
                       ))}
                 </g>
               );
             })}
             <g textAnchor="middle" pointerEvents="none">
-              <text y={-6} fontSize={20} fontWeight={600} fill="#0f172a">
+              <text y={-6} fontSize={20} fontWeight={600} fill="var(--color-tinta)">
                 {foco ? textoParte(foco.parte) : textoHa(total)}
               </text>
-              <text y={13} fontSize={LETRA} fill="#475569">
+              <text y={13} fontSize={LETRA} fill="var(--color-texto-2)">
                 {foco ? textoHa(foco.area_ha) : lotes(grupos.reduce((s, g) => s + g.plots, 0))}
               </text>
               {foco ? (
-                <text y={28} fontSize={LETRA} fill="#64748b">
+                <text y={28} fontSize={LETRA} fill="var(--color-texto-3)">
                   {lotes(foco.plots)}
                 </text>
               ) : conCultivo.length && conCultivo.length < grupos.length ? (
-                <text y={28} fontSize={LETRA} fill="#64748b">
+                <text y={28} fontSize={LETRA} fill="var(--color-texto-3)">
                   {textoParte(conCultivo.reduce((s, g) => s + g.parte, 0))} con cultivo
                 </text>
               ) : null}
@@ -135,7 +139,7 @@ export function AnilloCultivos({ cultivos, elegido: fijo, alElegir }: {
                 ? null
                 : g.cultivos.map((c, i) => (
                     <Fila key={c.nombre} clave={`${g.nombre}|${c.nombre}`} elegida={fijo === `${g.nombre}|${c.nombre}`} apagada={apagado(g.nombre, c.nombre)} eventos={eventos}>
-                      <span className="ml-[3px] h-[9px] w-[9px] shrink-0 rounded-[2px]" style={{ background: colorCultivo(g, i) }} aria-hidden />
+                      <span className="ml-[3px] h-[9px] w-[9px] shrink-0 rounded-[2px]" style={{ background: colorCultivo(g, i, oscuro) }} aria-hidden />
                       <span className="ml-[3px] min-w-0 flex-1 truncate text-texto-2">{c.nombre}</span>
                       <span className="shrink-0 text-xs whitespace-nowrap text-texto-3">{lotes(c.plots)}</span>
                       <span className="w-[62px] shrink-0 text-right whitespace-nowrap text-texto-2">{textoHa(c.area_ha)}</span>

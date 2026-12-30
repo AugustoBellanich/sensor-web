@@ -124,10 +124,10 @@ export function lugarRotulo(r0: number, r1: number, desde: number, hasta: number
   return null;
 }
 
-/** El color mezclado con blanco: 0 queda igual, 1 es blanco. */
-export function aclarar(color: string, cuanto: number): string {
-  const v = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-  return `#${v.map((c) => Math.round(c + (255 - c) * cuanto).toString(16).padStart(2, "0")).join("")}`;
+/** El color mezclado con el fondo de la tarjeta (blanco; en modo oscuro, azul noche): 0 queda igual, 1 es el fondo. */
+export function aclarar(color: string, cuanto: number, fondo = "#ffffff"): string {
+  const [v, f] = [color, fondo].map((x) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16)));
+  return `#${v.map((c, i) => Math.round(c + (f[i] - c) * cuanto).toString(16).padStart(2, "0")).join("")}`;
 }
 
 const luz = (color: string) => {

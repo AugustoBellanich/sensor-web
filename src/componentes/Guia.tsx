@@ -228,7 +228,7 @@ function Recorrido({ pasos, sola, alCerrar: cerrar }: { pasos: Paso[]; sola: boo
         aria-labelledby={`${id}t`}
         aria-describedby={`${id}d`}
         tabIndex={-1}
-        className="absolute flex w-[330px] max-w-[calc(100vw-24px)] flex-col gap-2 rounded-xl bg-white p-4 shadow-[0_16px_40px_rgba(0,0,0,0.35)] outline-none"
+        className="absolute flex w-[330px] max-w-[calc(100vw-24px)] flex-col gap-2 rounded-xl bg-tarjeta p-4 shadow-[0_16px_40px_rgba(0,0,0,0.35)] outline-none"
         style={lugar ? { left: lugar.x, top: lugar.y } : { visibility: "hidden" }}
       >
         <div className="flex items-baseline justify-between gap-3">

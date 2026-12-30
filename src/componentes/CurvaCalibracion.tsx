@@ -6,15 +6,16 @@ import { useEffect, useRef, useState } from "react";
 
 import { TEXTO_METODO, TEXTO_NIVEL, type ElectrodoCal } from "@/datos/calibracion";
 import { extremos, marcasEje } from "@/datos/grafico";
+import { tono } from "@/tema/tono";
 
 const IZQ = 44;
 const DER = 36;
 const ARRIBA = 24;
 const ABAJO = 30;
-const EJES = "#64748b";
-const GRILLA = "#e2e8f0";
-const NIVEL = "#059669";
-const ESTANDAR = "#94a3b8";
+const EJES = tono("#64748b");
+const GRILLA = tono("#e2e8f0");
+const NIVEL = tono("#059669");
+const ESTANDAR = tono("#94a3b8");
 
 const coma = (v: number, d = 1) => v.toLocaleString("es-AR", { maximumFractionDigits: d });
 
@@ -100,8 +101,8 @@ export function CurvaCalibracion({ e, color, alto = 300 }: { e: ElectrodoCal; co
               cx={x(p.mv)}
               cy={y(p.theta_v)}
               r={p.active ? 5 : 4}
-              fill={p.active ? (p.method === "legado" ? "#ffffff" : color) : "none"}
-              stroke={p.active ? color : "#94a3b8"}
+              fill={p.active ? (p.method === "legado" ? tono("#ffffff") : color) : "none"}
+              stroke={p.active ? color : tono("#94a3b8")}
               strokeWidth={p.active ? 2 : 1.5}
             >
               <title>{`${coma(p.mv, 0)} mV · ${coma(p.theta_v)} % vol · ${TEXTO_METODO[p.method]}${p.active ? "" : " (desactivado)"}`}</title>

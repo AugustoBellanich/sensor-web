@@ -96,7 +96,7 @@ export function Accesos({ titulo, tipo, id, miId, miembros, gestiona, compartir,
                 value={m.role}
                 onChange={(ev) => void cambiarRol(m, ev.target.value as "editor" | "viewer")}
                 aria-label={`Permiso de ${m.full_name ?? m.email}`}
-                className="h-[30px] rounded-lg border border-linea bg-white px-1.5 text-[13px] text-tinta"
+                className="h-[30px] rounded-lg border border-linea bg-tarjeta px-1.5 text-[13px] text-tinta"
               >
                 <option value="viewer">Solo ver</option>
                 <option value="editor">Editor</option>
@@ -158,7 +158,7 @@ export function Accesos({ titulo, tipo, id, miId, miembros, gestiona, compartir,
               value={rol}
               onChange={(ev) => setRol(ev.target.value as "viewer" | "editor")}
               aria-label="Permiso"
-              className="h-[34px] rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta"
+              className="h-[34px] rounded-lg border border-linea bg-tarjeta px-2 text-[13px] text-tinta"
             >
               <option value="viewer">Solo ver</option>
               <option value="editor">Editor</option>

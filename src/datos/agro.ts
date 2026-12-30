@@ -3,6 +3,8 @@
 // período (horas de frío, grados-día…) los hace la base (site_daily); acá se interpreta y se
 // agrupa lo que llega. Criterios tomados del panel web (sensor-web/src/lib) para que coincidan.
 
+import { tono } from "@/tema/tono";
+
 export type Unidad = "hv" | "hg" | "mv";
 
 export const UNIDADES: Record<Unidad, { corto: string; largo: string; simbolo: string; decimales: number }> = {
@@ -47,10 +49,10 @@ export type Zona = "estres" | "disponible" | "exceso" | "saturado";
 
 // Color del valor y del estado de cada zona (tono 700: se lee al sol sobre blanco, D-82).
 export const ZONAS: Record<Zona, { texto: string; color: string }> = {
-  estres: { texto: "Estrés hídrico", color: "#b91c1c" },
-  disponible: { texto: "Agua disponible", color: "#047857" },
-  exceso: { texto: "Sobre capacidad de campo", color: "#0369a1" },
-  saturado: { texto: "Saturado", color: "#4338ca" },
+  estres: { texto: "Estrés hídrico", color: tono("#b91c1c") },
+  disponible: { texto: "Agua disponible", color: tono("#047857") },
+  exceso: { texto: "Sobre capacidad de campo", color: tono("#0369a1") },
+  saturado: { texto: "Saturado", color: tono("#4338ca") },
 };
 
 /**
@@ -123,10 +125,10 @@ export function tendencia(actual: number | null | undefined, antes: number | nul
 /** Lectura orientativa del déficit de presión de vapor (kPa). */
 export function lecturaDpv(dpv: number | null | undefined): { texto: string; color: string } | null {
   if (dpv == null || !Number.isFinite(dpv)) return null;
-  if (dpv < 0.4) return { texto: "Muy bajo: aire casi saturado, riesgo de enfermedades", color: "#2563eb" };
-  if (dpv <= 1.2) return { texto: "Adecuado para la transpiración", color: "#059669" };
-  if (dpv <= 2) return { texto: "Alto: demanda atmosférica fuerte", color: "#b45309" };
-  return { texto: "Muy alto: estrés por demanda de agua", color: "#b91c1c" };
+  if (dpv < 0.4) return { texto: "Muy bajo: aire casi saturado, riesgo de enfermedades", color: tono("#2563eb") };
+  if (dpv <= 1.2) return { texto: "Adecuado para la transpiración", color: tono("#059669") };
+  if (dpv <= 2) return { texto: "Alto: demanda atmosférica fuerte", color: tono("#b45309") };
+  return { texto: "Muy alto: estrés por demanda de agua", color: tono("#b91c1c") };
 }
 
 /** Inicio de la temporada de frío: 1 de mayo del año en curso (o del anterior antes de mayo). */

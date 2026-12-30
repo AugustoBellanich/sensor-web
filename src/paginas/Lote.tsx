@@ -176,7 +176,7 @@ export function Lote() {
           <>
             <Link
               to={`/campo/${campo}/cuaderno/cargar?lote=${id}`}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
             >
               <NotebookPen size={15} strokeWidth={1.9} aria-hidden />
               Cuaderno
@@ -184,7 +184,7 @@ export function Lote() {
             {sinLluvia(l.cover) ? null : (
             <Link
               to={`/campo/${campo}/agua?lote=${id}&tipo=lluvia`}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
             >
               <CloudRain size={15} strokeWidth={1.9} aria-hidden />
               Cargar lluvia
@@ -192,7 +192,7 @@ export function Lote() {
             )}
             <Link
               to={`/campo/${campo}/agua?lote=${id}&tipo=riego`}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
             >
               <Droplets size={15} strokeWidth={1.9} aria-hidden />
               Cargar riego
@@ -613,7 +613,7 @@ function FilaAgua({
   const delCampo = totalDia.filter((x) => x.source === "campo" && x.gross_mm != null);
   return (
     <div className="grid grid-cols-[92px_minmax(110px,1fr)_minmax(0,1.4fr)_70px_auto_auto] items-center gap-2.5 border-t border-separador py-2 text-[13px] first:border-t-0">
-      <span className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-[#0369a1]" : "text-[#4338ca]"}`}>
+      <span className={`inline-flex items-center gap-1.5 font-medium ${riego ? "text-(--t-0369a1)" : "text-(--t-4338ca)"}`}>
         <Icono size={15} strokeWidth={1.9} aria-hidden />
         {riego ? "Riego" : "Lluvia"}
       </span>

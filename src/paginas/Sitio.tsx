@@ -111,11 +111,12 @@ import {
   SNR_MINIMO,
 } from "@/datos/senal";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
-const COLOR_E = ["#2563eb", "#16a34a", "#ea580c"];
-const COLOR_CARCASA = "#a16207"; // temperatura dentro de la caja, como en la app
-const COLOR_SENAL = "#0e7490"; // señal LoRa (SNR), como en la app
-const COLOR_REF_SENAL = "#b45309";
+const COLOR_E = [tono("#2563eb"), tono("#16a34a"), tono("#ea580c")];
+const COLOR_CARCASA = tono("#a16207"); // temperatura dentro de la caja, como en la app
+const COLOR_SENAL = tono("#0e7490"); // señal LoRa (SNR), como en la app
+const COLOR_REF_SENAL = tono("#b45309");
 const TIERRA = ["#a9875a", "#8f6f45", "#755a36"];
 const diaArg = (t: number) => fechaHoraArg(t).slice(0, 10);
 const fecha = (t: string) =>
@@ -221,7 +222,7 @@ export function Sitio() {
           <Link
             to={`/sitio/${info.id}/gestion`}
             title="Cambiar el sitio o su equipo"
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Settings2 size={15} strokeWidth={1.9} aria-hidden />
             Sitio
@@ -230,7 +231,7 @@ export function Sitio() {
         {d ? (
           <Link
             to={`/equipo/${d.id}`}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Cpu size={15} strokeWidth={1.9} aria-hidden />
             Equipo
@@ -240,7 +241,7 @@ export function Sitio() {
           <Link
             to={`/alertas/nueva?sitio=${info.id}&campo=${info.establishment_id}`}
             title="Armar una alerta para este sitio"
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Bell size={15} strokeWidth={1.9} aria-hidden />
             Avisarme
@@ -265,7 +266,7 @@ export function Sitio() {
         {info ? (
           <Titulo
             icono={
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-linea bg-white">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-linea bg-tarjeta">
                 <IconoFam familia={familia} tamano={20} />
               </span>
             }
@@ -463,7 +464,7 @@ export function Sitio() {
                         series={[
                           {
                             nombre: "Batería",
-                            color: "#64748b",
+                            color: tono("#64748b"),
                             valores: (conSuelo ? s.datos.b01 : s.datos.c01).map(
                               (p) => p.battery_pct,
                             ),
@@ -581,7 +582,7 @@ function Descarga({
       {mensaje ? <span className="text-xs text-texto-3">{mensaje}</span> : null}
       <span
         data-guia="descarga"
-        className="inline-flex overflow-hidden rounded-lg border border-linea bg-white"
+        className="inline-flex overflow-hidden rounded-lg border border-linea bg-tarjeta"
       >
         <button
           type="button"
@@ -596,7 +597,7 @@ function Descarga({
             <FileSpreadsheet
               size={16}
               strokeWidth={1.9}
-              className="text-[#107c41]"
+              className="text-(--t-107c41)"
               aria-hidden
             />
           )}
@@ -720,7 +721,7 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
             </ConAyuda>
           </span>
           {perfil.pct != null ? (
-            <span className="text-[28px] leading-tight font-semibold text-[#047857]">
+            <span className="text-[28px] leading-tight font-semibold text-(--t-047857)">
               {Math.round(perfil.pct)} %
             </span>
           ) : unidad === "mv" ? (
@@ -738,7 +739,7 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
             </span>
           )}
           {sobreCC ? (
-            <span className="text-[11.5px] text-[#0369a1]">{sobreCC}</span>
+            <span className="text-[11.5px] text-(--t-0369a1)">{sobreCC}</span>
           ) : null}
         </div>
         <div className="flex flex-col items-end">
@@ -802,7 +803,7 @@ function PerfilSuelo({ info }: { info: InfoSitio }) {
 /** Color del valor según su zona hídrica (el mismo de la app). */
 function colorValor(v: number | null, r: Referencias | null): string {
   const est = r ? estadoHidrico(v, r) : null;
-  return est ? ZONAS[est.zona].color : "#0f172a";
+  return est ? ZONAS[est.zona].color : tono("#0f172a");
 }
 
 function Suelo({
@@ -844,7 +845,7 @@ function Suelo({
         ? {
             desde: refs.pmp,
             hasta: refs.cc,
-            color: "#059669",
+            color: tono("#059669"),
             lineas: [
               { valor: refs.cc, etiqueta: "CC" },
               { valor: refs.pmp, etiqueta: "PMP" },
@@ -908,13 +909,13 @@ function Suelo({
           series={[
             {
               nombre: "Promedio",
-              color: "#dc2626",
+              color: tono("#dc2626"),
               valores: serie.map((p) => p.soil_temp),
             },
           ]}
           banda={{
             nombre: "Mín. y máx.",
-            color: "#dc2626",
+            color: tono("#dc2626"),
             min: serie.map((p) => p.soil_temp_min),
             max: serie.map((p) => p.soil_temp_max),
           }}
@@ -946,14 +947,14 @@ function ClimaAhora({
         <div className="grid grid-cols-2 gap-3">
           <Grande
             etiqueta="Temperatura"
-            color="#dc2626"
+            color="var(--t-dc2626)"
             icono={<IconoIndice que="temperatura" tamano={20} />}
             valor={num(a.air_temp)}
             unidad="°C"
           />
           <Grande
             etiqueta="Humedad"
-            color="#2563eb"
+            color="var(--t-2563eb)"
             icono={<IconoIndice que="humedad" tamano={20} />}
             valor={num(a.humidity, 0)}
             unidad="%"
@@ -1071,13 +1072,13 @@ function Aire({
           series={[
             {
               nombre: "Promedio",
-              color: "#dc2626",
+              color: tono("#dc2626"),
               valores: serie.map((p) => p.air_temp),
             },
           ]}
           banda={{
             nombre: "Mín. y máx.",
-            color: "#dc2626",
+            color: tono("#dc2626"),
             min: serie.map((p) => p.air_temp_min),
             max: serie.map((p) => p.air_temp_max),
           }}
@@ -1092,7 +1093,7 @@ function Aire({
           series={[
             {
               nombre: "Humedad",
-              color: "#2563eb",
+              color: tono("#2563eb"),
               valores: serie.map((p) => p.humidity),
             },
           ]}
@@ -1199,7 +1200,7 @@ function Periodo({
     });
   }
   return (
-    <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-white px-1 py-3.5">
+    <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-tarjeta px-1 py-3.5">
       {/* En el aire son cinco índices: el título va arriba para que entren en una línea. */}
       <h2
         className={`px-3 text-[13px] font-semibold text-tinta ${suelo ? "self-center" : "w-full"}`}

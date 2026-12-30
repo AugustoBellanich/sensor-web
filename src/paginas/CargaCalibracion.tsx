@@ -47,7 +47,7 @@ import { useConsulta } from "@/datos/useConsulta";
 const coma = (v: number | null | undefined, d = 1) =>
   v == null ? "—" : v.toLocaleString("es-AR", { maximumFractionDigits: d });
 const chip = (activo: boolean) =>
-  `h-8 rounded-full border px-3 text-[13px] ${activo ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2 hover:text-tinta"}`;
+  `h-8 rounded-full border px-3 text-[13px] ${activo ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2 hover:text-tinta"}`;
 
 /** Cabecera común: sitio, electrodo y permiso. */
 function useElectrodo() {

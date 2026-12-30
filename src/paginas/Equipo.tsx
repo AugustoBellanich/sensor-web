@@ -97,7 +97,7 @@ export function Equipo() {
         {e?.site_id ? (
           <Link
             to={`/sitio/${e.site_id}`}
-            className="inline-flex h-[34px] items-center rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+            className="inline-flex h-[34px] items-center rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
           >
             Ver datos
           </Link>
@@ -116,7 +116,7 @@ export function Equipo() {
           <>
             <Titulo
               icono={
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-linea bg-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] border border-linea bg-tarjeta">
                   <IconoFam familia={familia} tamano={20} />
                 </span>
               }

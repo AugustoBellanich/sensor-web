@@ -28,7 +28,7 @@ export function DibujoHoja({ mojada }: { mojada: boolean }) {
       </g>
       {mojada
         ? GOTAS.map(([x, y, e]) => (
-            <path key={x} d={GOTA} transform={`translate(${x} ${y}) scale(${e})`} fill="#0891b2" stroke="#fff" strokeWidth={1.2 / e} />
+            <path key={x} d={GOTA} transform={`translate(${x} ${y}) scale(${e})`} fill="var(--t-0891b2)" stroke="var(--color-tarjeta)" strokeWidth={1.2 / e} />
           ))
         : null}
     </svg>

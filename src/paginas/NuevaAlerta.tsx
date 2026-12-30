@@ -226,8 +226,8 @@ export function NuevaAlerta() {
                     onClick={() => elegir(x)}
                     className={`flex flex-col gap-0.5 rounded-lg border px-3 py-2.5 text-left transition-colors ${
                       activa
-                        ? "border-acento-oscuro bg-white ring-1 ring-acento-oscuro"
-                        : "border-linea bg-white hover:bg-fondo"
+                        ? "border-acento-oscuro bg-tarjeta ring-1 ring-acento-oscuro"
+                        : "border-linea bg-tarjeta hover:bg-fondo"
                     }`}
                   >
                     <span className="flex items-center gap-1.5 text-[13.5px] font-semibold text-tinta">

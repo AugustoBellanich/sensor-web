@@ -5,6 +5,7 @@
 import { mensajeBase } from "./errores";
 import { nuevoId } from "./ids";
 import { supabase } from "./supabase";
+import { tono } from "@/tema/tono";
 
 export type TipoCuaderno = "aplicacion" | "fertilizacion" | "labor" | "cosecha" | "dano" | "observacion";
 
@@ -21,12 +22,12 @@ export const NOMBRE_TIPO_CUADERNO: Record<TipoCuaderno, string> = {
 
 /** Color de cada tipo en las listas. */
 export const COLOR_TIPO: Record<TipoCuaderno, string> = {
-  aplicacion: "#b45309",
-  fertilizacion: "#15803d",
-  labor: "#475569",
-  cosecha: "#7c3aed",
-  dano: "#b91c1c",
-  observacion: "#0369a1",
+  aplicacion: tono("#b45309"),
+  fertilizacion: tono("#15803d"),
+  labor: tono("#475569"),
+  cosecha: tono("#7c3aed"),
+  dano: tono("#b91c1c"),
+  observacion: tono("#0369a1"),
 };
 
 type Opcion = { valor: string; texto: string };

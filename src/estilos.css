@@ -11,6 +11,7 @@
   --color-noche-borde: #1e293b;
   --color-noche-texto: #e2e8f0;
   --color-noche-texto-2: #94a3b8;
+  --color-acento: #38bdf8;
   --color-tinta: #0f172a;
   --color-texto: #1e293b;
   --color-texto-2: #475569;
@@ -21,7 +22,11 @@
   --color-separador: #eef1f5;
   --color-linea: #e6eaf0;
   --color-fondo: #f6f8fb;
-  --color-acento: #38bdf8;
+  --color-tarjeta: #ffffff;
+  --color-boton: #0f172a;
+  --color-boton-2: #1e293b;
+  --color-segmento: #eef1f5;
+  --color-segmento-activo: #ffffff;
   --color-acento-oscuro: #0284c7;
   --color-ok: #059669;
   --color-ok-noche: #34d399;
@@ -37,8 +42,57 @@
   --shadow-tarjeta: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
+/* Modo oscuro (D-199): los mismos nombres con su par sobre noche. Las tarjetas quedan un escalón más claras que el
+   fondo y los campos, un escalón más que la tarjeta. El botón principal pasa a azul: el casi negro no se vería.
+   Los colores de los datos cambian en tema/tonos.ts. La hoja del informe (.tema-claro) queda siempre en claro. */
+:root[data-tema="oscuro"] {
+  --color-tinta: #f1f5f9;
+  --color-texto: #dbe3ed;
+  --color-texto-2: #aebaca;
+  --color-texto-3: #93a2b8;
+  --color-icono: #bac6d5;
+  --color-superficie: #202a3c;
+  --color-borde: #2f3c52;
+  --color-separador: #232e41;
+  --color-linea: #253044;
+  --color-fondo: #0e131e;
+  --color-tarjeta: #161d2b;
+  --color-boton: #0b72ab;
+  --color-boton-2: #0a608f;
+  --color-segmento: #0e131e;
+  --color-segmento-activo: #2b374c;
+  --color-acento-oscuro: #38bdf8;
+  --color-ok: #34d399;
+  --color-aviso: #fbbf24;
+  --color-error: #f87171;
+}
+.tema-claro {
+  --color-tinta: #0f172a;
+  --color-texto: #1e293b;
+  --color-texto-2: #475569;
+  --color-texto-3: #64748b;
+  --color-icono: #334155;
+  --color-superficie: #f1f5f9;
+  --color-borde: #e2e8f0;
+  --color-separador: #eef1f5;
+  --color-linea: #e6eaf0;
+  --color-fondo: #f6f8fb;
+  --color-tarjeta: #ffffff;
+  --color-boton: #0f172a;
+  --color-boton-2: #1e293b;
+  --color-segmento: #eef1f5;
+  --color-segmento-activo: #ffffff;
+  --color-acento-oscuro: #0284c7;
+  --color-ok: #059669;
+  --color-aviso: #b45309;
+  --color-error: #b91c1c;
+  color-scheme: light;
+}
+
 @layer base {
   html { color-scheme: light; }
+  html[data-tema="oscuro"] { color-scheme: dark; }
+  @media print { body { background: #ffffff; } }
   body {
     margin: 0;
     background: var(--color-fondo);
@@ -92,11 +146,11 @@
 .rotulo-lote.solo-nombre { transform: translate(-50%, -50%); }
 .rotulo-simbolo {
   display: inline-flex; align-items: center; justify-content: center; border-radius: 50%;
-  background: #ffffff; border: 2px solid currentColor;
+  background: var(--color-tarjeta); border: 2px solid currentColor;
 }
 .rotulo-nombre {
   white-space: nowrap; padding: 1px 6px; border-radius: 6px;
-  background: rgba(255, 255, 255, 0.92); color: #0f172a; font: 600 12px/16px var(--font-sans);
+  background: color-mix(in srgb, var(--color-tarjeta) 92%, transparent); color: var(--color-tinta); font: 600 12px/16px var(--font-sans);
 }
 
 /* Marca de un sitio en el mapa (componentes/marcas.tsx). */
@@ -104,7 +158,7 @@
 .marca-circulo {
   display: flex; align-items: center; justify-content: center;
   width: var(--tam); height: var(--tam); border-radius: 50%;
-  background: #ffffff; border: 2px solid var(--color);
+  background: var(--color-tarjeta); border: 2px solid var(--color);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
   transition: transform 0.15s;
 }
@@ -120,10 +174,23 @@
 
 /* Mapa de un campo o un lote (componentes/MapaCampo.tsx): marcas y controles más livianos que en el mapa de la red (D-184). */
 .mapa-campo .marca-circulo { scale: 0.82; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35); }
-.mapa-campo .marca-dato { top: calc(var(--tam) - 1px); background: #ffffff; color: #0f172a; box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3); }
+.mapa-campo .marca-dato { top: calc(var(--tam) - 1px); background: var(--color-tarjeta); color: var(--color-tinta); box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3); }
 .mapa-campo .rotulo-simbolo { scale: 0.8; border-width: 1.5px; }
-.mapa-campo .rotulo-nombre { background: none; padding: 0; font-size: 11px; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+.mapa-campo .rotulo-nombre { background: none; padding: 0; font-size: 11px; text-shadow: 0 0 3px var(--color-tarjeta), 0 0 3px var(--color-tarjeta), 0 0 3px var(--color-tarjeta); }
 .mapa-campo[data-fondo="satelite"] .rotulo-nombre { color: #ffffff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 4px #000; }
 .mapa-campo .leaflet-bar { border: 1px solid var(--color-linea); border-radius: 8px; overflow: hidden; box-shadow: none; }
-.mapa-campo .leaflet-bar a { width: 32px; height: 32px; line-height: 32px; color: #475569; font-weight: 500; }
+.mapa-campo .leaflet-bar a { width: 32px; height: 32px; line-height: 32px; color: var(--color-texto-2); font-weight: 500; }
 .mapa-campo .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.7); }
+
+/* El mapa oscuro de Esri es gris neutro: se lleva al azul noche. */
+:root[data-tema="oscuro"] .mapa-campo[data-fondo="mapa"] .leaflet-tile-pane { filter: brightness(0.62) sepia(1) hue-rotate(178deg) saturate(1.5); }
+/* Los controles y globos de Leaflet vienen en blanco. */
+:root[data-tema="oscuro"] .leaflet-bar a { background: var(--color-tarjeta); color: var(--color-texto-2); border-color: var(--color-linea); }
+:root[data-tema="oscuro"] .leaflet-bar a:hover { background: var(--color-superficie); }
+:root[data-tema="oscuro"] .leaflet-bar a.leaflet-disabled { color: var(--t-cbd5e1); }
+:root[data-tema="oscuro"] .leaflet-tooltip { background: var(--color-superficie); border-color: var(--color-borde); color: var(--color-tinta); }
+:root[data-tema="oscuro"] .leaflet-tooltip-top::before { border-top-color: var(--color-superficie); }
+:root[data-tema="oscuro"] .leaflet-tooltip-right::before { border-right-color: var(--color-superficie); }
+:root[data-tema="oscuro"] .leaflet-tooltip-left::before { border-left-color: var(--color-superficie); }
+:root[data-tema="oscuro"] .leaflet-control-attribution { background: rgba(14, 19, 30, 0.75); color: var(--color-texto-3); }
+:root[data-tema="oscuro"] .leaflet-control-attribution a { color: var(--color-texto-2); }

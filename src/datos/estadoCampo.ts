@@ -4,6 +4,7 @@
 import { mensajeBase } from "./errores";
 import { valorDiasUmbral, type DiasUmbral } from "./pronostico";
 import { supabase } from "./supabase";
+import { tono } from "@/tema/tono";
 
 export type Nivel = "grave" | "aviso" | "info" | "bien" | "neutro" | "sin_dato";
 export type CapaLote = "avisos" | "agua" | "riego" | "cultivo" | "cuaderno";
@@ -143,42 +144,42 @@ export async function estadosFenologicos(lote: string): Promise<{ estados: Estad
 
 /** Colores de nivel de docs/estilo.md ("Medidor por zonas y niveles"): relleno y texto. */
 export const COLOR_NIVEL: Record<Nivel, { relleno: string; texto: string; nombre: string }> = {
-  grave: { relleno: "#dc2626", texto: "#b91c1c", nombre: "Grave" },
-  aviso: { relleno: "#f59e0b", texto: "#b45309", nombre: "Aviso" },
-  info: { relleno: "#0284c7", texto: "#0369a1", nombre: "Sobre capacidad de campo" },
-  bien: { relleno: "#059669", texto: "#047857", nombre: "Bien" },
-  neutro: { relleno: "#64748b", texto: "#475569", nombre: "Sin aviso" },
-  sin_dato: { relleno: "#94a3b8", texto: "#64748b", nombre: "Sin dato" },
+  grave: { relleno: tono("#dc2626"), texto: tono("#b91c1c"), nombre: "Grave" },
+  aviso: { relleno: "#f59e0b", texto: tono("#b45309"), nombre: "Aviso" },
+  info: { relleno: tono("#0284c7"), texto: tono("#0369a1"), nombre: "Sobre capacidad de campo" },
+  bien: { relleno: tono("#059669"), texto: tono("#047857"), nombre: "Bien" },
+  neutro: { relleno: tono("#64748b"), texto: tono("#475569"), nombre: "Sin aviso" },
+  sin_dato: { relleno: tono("#94a3b8"), texto: tono("#64748b"), nombre: "Sin dato" },
 };
 
 /** Color del grupo del cultivo (docs/estilo.md, "Lote (ícono por cultivo)"). */
 export const COLOR_GRUPO: Record<string, string> = {
-  "Frutos secos": "#92400e",
-  Olivo: "#4d7c0f",
-  Vid: "#7e22ce",
-  "Carozo y pepita": "#dc2626",
-  Cítricos: "#ea580c",
-  "Otros frutales": "#be185d",
-  "Hortalizas y aromáticas": "#16a34a",
-  Extensivos: "#ca8a04",
-  Forrajes: "#65a30d",
-  Otros: "#64748b",
+  "Frutos secos": tono("#92400e"),
+  Olivo: tono("#4d7c0f"),
+  Vid: tono("#7e22ce"),
+  "Carozo y pepita": tono("#dc2626"),
+  Cítricos: tono("#ea580c"),
+  "Otros frutales": tono("#be185d"),
+  "Hortalizas y aromáticas": tono("#16a34a"),
+  Extensivos: tono("#ca8a04"),
+  Forrajes: tono("#65a30d"),
+  Otros: tono("#64748b"),
 };
 
 /** Riego: un solo tono, más oscuro cuanto más reciente (sin ET0 no hay bueno ni malo). */
 export function colorRiego(dias: number | null | undefined): string {
   if (dias == null) return COLOR_NIVEL.sin_dato.relleno;
-  if (dias <= 2) return "#0369a1";
-  if (dias <= 7) return "#0ea5e9";
-  if (dias <= 14) return "#7dd3fc";
-  return "#e0f2fe";
+  if (dias <= 2) return tono("#0369a1");
+  if (dias <= 7) return tono("#0ea5e9");
+  if (dias <= 14) return tono("#7dd3fc");
+  return tono("#e0f2fe");
 }
 
 export const LEYENDA_RIEGO: readonly { color: string; texto: string }[] = [
-  { color: "#0369a1", texto: "Hasta 2 días" },
-  { color: "#0ea5e9", texto: "3 a 7 días" },
-  { color: "#7dd3fc", texto: "8 a 14 días" },
-  { color: "#e0f2fe", texto: "Más de 14 días" },
+  { color: tono("#0369a1"), texto: "Hasta 2 días" },
+  { color: tono("#0ea5e9"), texto: "3 a 7 días" },
+  { color: tono("#7dd3fc"), texto: "8 a 14 días" },
+  { color: tono("#e0f2fe"), texto: "Más de 14 días" },
   { color: COLOR_NIVEL.sin_dato.relleno, texto: "Sin riegos ni lluvias" },
 ];
 

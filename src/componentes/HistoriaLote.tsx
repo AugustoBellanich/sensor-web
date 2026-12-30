@@ -57,7 +57,7 @@ export function HistoriaLote({ campo, lote, puedeEditar }: { campo: string; lote
         <div className="mt-3 flex flex-wrap gap-2">
           <Link
             to={`/campo/${campo}/lote/${lote.id}/dividir`}
-            className="inline-flex h-[32px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[32px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Scissors size={14} strokeWidth={1.9} aria-hidden />
             Dividir

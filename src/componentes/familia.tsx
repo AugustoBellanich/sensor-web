@@ -19,6 +19,7 @@ import {
 
 import { esReciente, hace, haceCorto } from "@/datos/estado";
 import { FAMILIAS, type Familia } from "@/datos/familias";
+import { tono } from "@/tema/tono";
 
 export const ICONO_FAMILIA: Record<Familia, LucideIcon> = {
   suelo: Sprout,
@@ -36,7 +37,7 @@ export const conAlfa = (hex: string, alfa: number) => `${hex}${Math.round(alfa *
 export function IconoFamilia({ familia, tamano = 40, noche = false, icono }: { familia: Familia | null; tamano?: number; noche?: boolean; icono?: LucideIcon }) {
   const f = familia ? FAMILIAS[familia] : null;
   const Icono = icono ?? (familia ? ICONO_FAMILIA[familia] : MapPin);
-  const tono = noche ? (f?.noche ?? "#38bdf8") : (f?.color ?? "#475569");
+  const matiz = noche ? (f?.noche ?? "#38bdf8") : (f?.color ?? tono("#475569"));
   return (
     <span
       aria-hidden
@@ -45,10 +46,10 @@ export function IconoFamilia({ familia, tamano = 40, noche = false, icono }: { f
         width: tamano,
         height: tamano,
         borderRadius: Math.round(tamano * 0.29),
-        background: noche ? "#111827" : "#ffffff",
-        borderColor: noche ? conAlfa(tono, 0.35) : "#e6eaf0",
-        boxShadow: noche ? `0 0 28px ${conAlfa(tono, 0.2)}` : undefined,
-        color: tono,
+        background: noche ? "#111827" : tono("#ffffff"),
+        borderColor: noche ? conAlfa(matiz, 0.35) : tono("#e6eaf0"),
+        boxShadow: noche ? `0 0 28px ${conAlfa(matiz, 0.2)}` : undefined,
+        color: matiz,
       }}
     >
       <Icono size={Math.round(tamano * 0.5)} strokeWidth={noche ? 2 : 1.9} />
@@ -68,7 +69,7 @@ export function EtiquetaFamilia({ familia }: { familia: Familia }) {
 /** Ícono de la familia, solo, en su color (filas y listas de la web). */
 export function IconoFam({ familia, tamano = 16 }: { familia: Familia | null; tamano?: number }) {
   const Icono = familia ? ICONO_FAMILIA[familia] : MapPin;
-  return <Icono size={tamano} strokeWidth={1.9} className="shrink-0" style={{ color: familia ? FAMILIAS[familia].color : "#64748b" }} aria-hidden />;
+  return <Icono size={tamano} strokeWidth={1.9} className="shrink-0" style={{ color: familia ? FAMILIAS[familia].color : tono("#64748b") }} aria-hidden />;
 }
 
 /** "Suelo B01-24E4F6": nombre de la familia en su color y el código en mono. */

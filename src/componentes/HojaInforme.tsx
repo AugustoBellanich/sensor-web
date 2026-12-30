@@ -43,7 +43,7 @@ export function HojaInforme({ informe: i, crudo, conAutor }: { informe: Informe;
   let n = 0;
 
   return (
-    <div className="hoja-caja">
+    <div className="hoja-caja tema-claro">
       <style>{CSS}</style>
       <article className="hoja">
         <header>

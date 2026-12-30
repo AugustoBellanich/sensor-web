@@ -225,7 +225,7 @@ function Editor({ campo, lote }: { campo: DetalleCampo; lote: Lote }) {
               ayuda={`${lote.name} termina ese día; las partes empiezan ese día.`}
             />
             <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-tinta">
-              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[#0369a1]" checked={copiar} onChange={(e) => setCopiar(e.target.checked)} />
+              <input type="checkbox" className="mt-0.5 h-4 w-4 accent-(--t-0369a1)" checked={copiar} onChange={(e) => setCopiar(e.target.checked)} />
               Las partes siguen con el cultivo, el sistema de riego y la cubierta de {lote.name} (la superficie regada se vuelve a cargar)
             </label>
           </div>

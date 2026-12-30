@@ -111,7 +111,7 @@ export function SueloSitio() {
             <Titulo
               titulo={`Suelo · ${suelo.name}`}
               icono={
-                <Layers size={18} className="text-[#8f6f45]" aria-hidden />
+                <Layers size={18} className="text-(--t-8f6f45)" aria-hidden />
               }
               datos={
                 vigente ? (
@@ -435,7 +435,7 @@ function Historial({
 // ------------------------------------------------------------------ editor
 
 const ENTRADA =
-  "h-8 w-full min-w-0 rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta outline-none placeholder:text-texto-3 focus:ring-2 focus:ring-acento-oscuro";
+  "h-8 w-full min-w-0 rounded-lg border border-linea bg-tarjeta px-2 text-[13px] text-tinta outline-none placeholder:text-texto-3 focus:ring-2 focus:ring-acento-oscuro";
 
 function Metodo({
   opciones,
@@ -527,7 +527,7 @@ function AyudaClase({
   }
   return (
     <p
-      className={`text-[11.5px] sm:col-span-2 sm:col-start-2 ${alerta ? "text-[#b45309]" : "text-texto-3"}`}
+      className={`text-[11.5px] sm:col-span-2 sm:col-start-2 ${alerta ? "text-(--t-b45309)" : "text-texto-3"}`}
     >
       {texto}
     </p>
@@ -565,7 +565,7 @@ function EditorCapa({
       r.valores.some((v) => (capa[v.clave] ?? "").trim()),
     ).length;
   return (
-    <div className="rounded-xl border border-linea bg-white">
+    <div className="rounded-xl border border-linea bg-tarjeta">
       <div className="flex flex-wrap items-end gap-3 border-b border-separador px-4 py-3">
         <span className="pb-1.5 text-[13px] font-semibold text-tinta">
           Capa {n}
@@ -601,14 +601,14 @@ function EditorCapa({
           <button
             type="button"
             onClick={alQuitar}
-            className="mb-1.5 inline-flex items-center gap-1 text-xs text-texto-3 hover:text-[#b91c1c]"
+            className="mb-1.5 inline-flex items-center gap-1 text-xs text-texto-3 hover:text-(--t-b91c1c)"
           >
             <Trash2 size={13} aria-hidden /> Quitar
           </button>
         ) : null}
       </div>
       {error ? (
-        <p className="px-4 pt-2 text-[12.5px] text-[#b91c1c]">{error}</p>
+        <p className="px-4 pt-2 text-[12.5px] text-(--t-b91c1c)">{error}</p>
       ) : null}
       {(Object.keys(GRUPOS) as Grupo[]).map((g) => (
         <details
@@ -839,7 +839,7 @@ function EditorPerfil({
             capaVacia(cs[cs.length - 1]?.bottom_cm ?? "", ""),
           ])
         }
-        className="inline-flex h-[34px] items-center gap-1.5 self-start rounded-lg border border-dashed border-linea bg-white px-3 text-[13px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
+        className="inline-flex h-[34px] items-center gap-1.5 self-start rounded-lg border border-dashed border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
       >
         <Plus size={15} aria-hidden /> Agregar una capa
       </button>

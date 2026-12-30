@@ -20,6 +20,7 @@ import {
 import { detalleCampo } from "@/datos/campos";
 import { resumenCampo } from "@/datos/lotes";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
 const dmy = (f: string) => f.split("-").reverse().join("/");
 const diaAntes = (f: string) => new Date(Date.parse(`${f}T12:00:00Z`) - 86400e3).toISOString().slice(0, 10);
@@ -65,7 +66,7 @@ export function CuadernoCampo() {
         {k?.can_edit && k.plots.length ? (
           <Link
             to={`/campo/${id}/cuaderno/cargar`}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
           >
             <Plus size={15} strokeWidth={1.9} aria-hidden />
             Cargar
@@ -86,7 +87,7 @@ export function CuadernoCampo() {
                     aria-label="Campaña"
                     value={r.season.start}
                     onChange={(e) => setCampana(e.target.value)}
-                    className="h-[34px] rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta"
+                    className="h-[34px] rounded-lg border border-linea bg-tarjeta px-2 text-[13px] text-tinta"
                   >
                     {r.seasons.map((s) => (
                       <option key={s.start} value={s.start}>
@@ -131,7 +132,7 @@ export function CuadernoCampo() {
                     aria-label="Lote"
                     value={lote}
                     onChange={(e) => setLote(e.target.value)}
-                    className="h-[30px] rounded-lg border border-linea bg-white px-2 text-[13px] text-tinta"
+                    className="h-[30px] rounded-lg border border-linea bg-tarjeta px-2 text-[13px] text-tinta"
                   >
                     <option value="">Todos los lotes</option>
                     {lotes.map(([lid, nombre]) => (
@@ -167,7 +168,7 @@ export function CuadernoCampo() {
                                 {e.plot_name}
                               </Link>
                             </td>
-                            <td className="py-2 pr-3 font-medium" style={{ color: anulado ? "#94a3b8" : COLOR_TIPO[e.kind] }}>
+                            <td className="py-2 pr-3 font-medium" style={{ color: anulado ? tono("#94a3b8") : COLOR_TIPO[e.kind] }}>
                               {NOMBRE_TIPO_CUADERNO[e.kind]}
                             </td>
                             <td className={`py-2 pr-3 ${anulado ? "text-texto-3 line-through" : "text-tinta"}`}>

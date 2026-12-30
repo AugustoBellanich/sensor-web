@@ -16,6 +16,7 @@ import {
   textoSobre,
   variante,
 } from "@/datos/textura";
+import { tono } from "@/tema/tono";
 
 
 const X0 = 46; // borde izquierdo del frente
@@ -77,14 +78,14 @@ export function PerfilSuelo({
           cy={Y0 + ALTO + 6}
           rx={ANCHO / 2 + 16}
           ry={7}
-          fill="#94a3b8"
+          fill="var(--t-94a3b8)"
           opacity={0.14}
         />
 
         {/* cara de arriba con pasto */}
         <polygon
           points={`${X0},${Y0} ${X0 + ANCHO},${Y0} ${X0 + ANCHO + DX},${Y0 + DY} ${X0 + DX},${Y0 + DY}`}
-          fill={capas.length ? variante(arriba, 10) : "#f1f5f9"}
+          fill={capas.length ? variante(arriba, 10) : tono("#f1f5f9")}
         />
         {capas.length
           ? Array.from({ length: 7 }, (_, g) => {
@@ -120,15 +121,15 @@ export function PerfilSuelo({
               y={Y0}
               width={ANCHO}
               height={ALTO}
-              fill="#f8fafc"
-              stroke="#cbd5e1"
+              fill="var(--t-f8fafc)"
+              stroke="var(--t-cbd5e1)"
               strokeDasharray="4 4"
             />
             <text
               x={X0 + ANCHO / 2}
               y={Y0 + ALTO / 2}
               fontSize={11.5}
-              fill="#64748b"
+              fill="var(--t-64748b)"
               textAnchor="middle"
             >
               Sin capas descriptas
@@ -142,7 +143,7 @@ export function PerfilSuelo({
             width={ANCHO}
             height={y(Math.max(...capas.map((c) => c.bottom_cm))) - Y0}
             fill="none"
-            stroke="#fff"
+            stroke="var(--t-ffffff)"
             strokeOpacity={0.5}
           />
         ) : null}
@@ -157,14 +158,14 @@ export function PerfilSuelo({
                 x2={X0 - 2}
                 y1={y(m)}
                 y2={y(m)}
-                stroke="#94a3b8"
+                stroke="var(--t-94a3b8)"
               />
               {mayor ? (
                 <text
                   x={X0 - 13}
                   y={y(m) + 4}
                   fontSize={11}
-                  fill="#64748b"
+                  fill="var(--t-64748b)"
                   textAnchor="end"
                 >
                   {m}
@@ -173,7 +174,7 @@ export function PerfilSuelo({
             </g>
           );
         })}
-        <text x={X0 - 13} y={Y0 - 12} fontSize={10.5} fill="#94a3b8" textAnchor="end">
+        <text x={X0 - 13} y={Y0 - 12} fontSize={10.5} fill="var(--t-94a3b8)" textAnchor="end">
           cm
         </text>
 
@@ -196,7 +197,7 @@ export function PerfilSuelo({
                 width={62}
                 height={6}
                 rx={3}
-                fill="#fff"
+                fill="var(--t-ffffff)"
                 fillOpacity={0.92}
               />
               <rect
@@ -222,7 +223,7 @@ export function PerfilSuelo({
                 width={ancho}
                 height={24}
                 rx={12}
-                fill="#fff"
+                fill="var(--t-ffffff)"
                 stroke={col}
                 strokeWidth={1.2}
               />
@@ -232,11 +233,11 @@ export function PerfilSuelo({
                 y={yy + 4}
                 fontSize={11.5}
                 fontWeight={600}
-                fill="#0f172a"
+                fill="var(--t-0f172a)"
               >
                 S{s.index}
               </text>
-              <text x={derecha + 38} y={yy + 4} fontSize={11} fill="#475569">
+              <text x={derecha + 38} y={yy + 4} fontSize={11} fill="var(--t-475569)">
                 {texto}
               </text>
             </g>
@@ -293,7 +294,7 @@ function CapaDibujo({
           x2={X0 + ANCHO}
           y1={a}
           y2={a}
-          stroke="#fff"
+          stroke="var(--t-ffffff)"
           strokeOpacity={0.45}
         />
       ) : null}
@@ -348,7 +349,7 @@ function granos({
         cx={x()}
         cy={yy()}
         r={0.8 + r() * 0.8}
-        fill="#fff"
+        fill="var(--t-ffffff)"
         opacity={(0.18 + r() * 0.16) * tenue}
       />,
     );

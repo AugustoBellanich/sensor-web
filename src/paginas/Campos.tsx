@@ -34,7 +34,7 @@ export function Campos() {
         <Link
           to="/campos/nuevo"
           data-guia="nuevo-campo"
-          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+          className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
         >
           <Plus size={15} strokeWidth={1.9} aria-hidden />
           Nuevo campo
@@ -73,7 +73,7 @@ function TarjetaCampo({ k, estado }: { k: Campo; estado?: EstadoMisCampos }) {
   return (
     <Link
       to={`/campo/${k.id}`}
-      className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-xl border border-linea bg-white px-[18px] py-4 text-inherit no-underline transition-colors hover:border-[#cbd5e1] lg:max-w-[420px]"
+      className="flex min-w-0 flex-[1_1_300px] flex-col gap-3 rounded-xl border border-linea bg-tarjeta px-[18px] py-4 text-inherit no-underline transition-colors hover:border-(--t-cbd5e1) lg:max-w-[420px]"
     >
       <span className="flex items-start justify-between gap-2.5">
         <span className="flex min-w-0 flex-col gap-0.5">
@@ -89,7 +89,7 @@ function TarjetaCampo({ k, estado }: { k: Campo; estado?: EstadoMisCampos }) {
         </span>
         <ChevronRight
           size={16}
-          className="mt-0.5 shrink-0 text-[#94a3b8]"
+          className="mt-0.5 shrink-0 text-(--t-94a3b8)"
           aria-hidden
         />
       </span>

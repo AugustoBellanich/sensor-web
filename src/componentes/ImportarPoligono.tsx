@@ -91,7 +91,7 @@ export function ImportarPoligono({
               <button
                 key={i}
                 type="button"
-                className="flex items-center justify-between gap-2 border-t border-separador px-3 py-2 text-left text-[13px] text-tinta first:border-t-0 hover:bg-[#fafbfc]"
+                className="flex items-center justify-between gap-2 border-t border-separador px-3 py-2 text-left text-[13px] text-tinta first:border-t-0 hover:bg-(--t-fafbfc)"
                 onClick={() => {
                   setOpciones([]);
                   alCargar(p.puntos, `${p.nombre} (${archivo})`);

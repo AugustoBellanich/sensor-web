@@ -60,17 +60,18 @@ import { infoSitio } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { useAccion } from "@/datos/useAccion";
 import { useConsulta } from "@/datos/useConsulta";
+import { tono } from "@/tema/tono";
 
-const COLOR_E = ["#2563eb", "#16a34a", "#ea580c"];
+const COLOR_E = [tono("#2563eb"), tono("#16a34a"), tono("#ea580c")];
 const fecha = (t: string) =>
   fechaHoraArg(t).slice(0, 10).split("-").reverse().join("/");
 const coma = (v: number | null | undefined, d = 1) =>
   v == null ? "—" : v.toLocaleString("es-AR", { maximumFractionDigits: d });
 /** Enlace con la forma del botón principal (agregar un punto, D-109: más visible). */
 const ENLACE_PRINCIPAL =
-  "inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]";
+  "inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2";
 const ENLACE_SECUNDARIO =
-  "inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta";
+  "inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta";
 
 type Ejecutar = ReturnType<typeof useAccion>["ejecutar"];
 type Cambio = () => Promise<void> | void;
@@ -319,7 +320,7 @@ function Electrodo({
                 <Layers
                   size={15}
                   strokeWidth={1.9}
-                  className="text-[#8f6f45]"
+                  className="text-(--t-8f6f45)"
                   aria-hidden
                 />
                 Suelo
@@ -387,7 +388,7 @@ function Electrodo({
               <div className="mt-3">
                 <Link
                   to={`/sitio/${sitio}/calibracion/suelo?e=${e.index}`}
-                  className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+                  className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
                 >
                   <Layers size={15} strokeWidth={1.9} aria-hidden />
                   Cargar medición junto a la sonda
@@ -549,7 +550,7 @@ function Niveles({
             className="border-t border-separador py-2.5 first:border-t-0"
           >
             <div className="flex items-start gap-3">
-              <span className="w-10 shrink-0 text-[13px] font-bold text-[#047857]">
+              <span className="w-10 shrink-0 text-[13px] font-bold text-(--t-047857)">
                 {TEXTO_NIVEL[l].corto}
               </span>
               <span className="flex min-w-0 flex-1 flex-col">
@@ -713,7 +714,7 @@ function EditarNivel({
             type="button"
             aria-pressed={origen === o.valor}
             onClick={() => setOrigen(o.valor)}
-            className={`h-7 rounded-full border px-2.5 text-xs ${origen === o.valor ? "border-tinta bg-tinta text-white" : "border-linea bg-white text-texto-2"}`}
+            className={`h-7 rounded-full border px-2.5 text-xs ${origen === o.valor ? "border-boton bg-boton text-white" : "border-linea bg-tarjeta text-texto-2"}`}
           >
             {o.texto}
           </button>

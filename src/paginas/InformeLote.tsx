@@ -142,7 +142,7 @@ export function InformeLote() {
 
 function Flecha({ etiqueta, children, ...resto }: { etiqueta: string; children: React.ReactNode; disabled?: boolean; onClick: () => void }) {
   return (
-    <button type="button" aria-label={etiqueta} title={etiqueta} className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-white hover:text-tinta disabled:opacity-35" {...resto}>
+    <button type="button" aria-label={etiqueta} title={etiqueta} className="flex h-8 w-8 items-center justify-center rounded-lg hover:bg-tarjeta hover:text-tinta disabled:opacity-35" {...resto}>
       {children}
     </button>
   );

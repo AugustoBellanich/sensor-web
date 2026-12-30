@@ -16,6 +16,7 @@ import { lienzoSuave } from "@/componentes/lienzoSuave";
 import { trazoDestacado, trazoLote, trazoPerimetro, trazoVelo } from "@/componentes/trazos";
 import { NOMBRE_TIPO_CUBIERTA, type TipoCubierta } from "@/datos/cubierta";
 import type { Familia } from "@/datos/familias";
+import { useOscuro } from "@/tema/tema";
 import { decidirRotulos, type Caja } from "@/datos/rotulos";
 
 const CATAMARCA: [number, number] = [-28.47, -65.78];
@@ -47,9 +48,10 @@ export type PuntoMapa = { id: string; lat: number; lng: number; familia: Familia
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services";
 const FONDO = {
   mapa: { url: `${ESRI}/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: 16 },
+  oscuro: { url: `${ESRI}/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}`, credito: "Mapa: Esri y colaboradores", zoom: 16 },
   satelite: { url: `${ESRI}/World_Imagery/MapServer/tile/{z}/{y}/{x}`, credito: "Imagen: Esri, Maxar, Earthstar Geographics", zoom: ZOOM_IMAGEN },
 } as const;
-type Fondo = keyof typeof FONDO;
+type Fondo = "mapa" | "satelite";
 
 /** Borde exterior del velo: todo el mundo, con el campo como hueco. */
 const MUNDO: [number, number][] = [[-85, -180], [-85, 180], [85, 180], [85, -180]];
@@ -140,7 +142,9 @@ export function MapaCampo({ poligonos: todos, puntos: sitios, alto = 460, etique
   const fijo = !!destacado;
   const [elegido, setFondo] = usePreferencia<Fondo>("fondo-mapa", "mapa");
   const fondo: Fondo = fijo ? "satelite" : elegido;
-  const f = FONDO[fondo] ?? FONDO.mapa;
+  const oscuro = useOscuro();
+  const capa = fondo === "satelite" ? "satelite" : oscuro ? "oscuro" : "mapa";
+  const f = FONDO[capa];
   const [lienzo] = useState(lienzoSuave);
   const perimetro = poligonos.find((p) => p.perimetro);
   const enFoco = perimetro ?? destacado;
@@ -150,14 +154,14 @@ export function MapaCampo({ poligonos: todos, puntos: sitios, alto = 460, etique
       {leyenda ? <div className="pointer-events-none absolute bottom-2 left-2 z-[500]">{leyenda}</div> : null}
       {aviso ? <div className="absolute right-2 bottom-7 z-[500]">{aviso}</div> : null}
       {fijo ? null : (
-      <div className="absolute right-2 top-2 z-[500] flex rounded-lg border border-linea bg-white p-0.5 text-xs shadow-sm" role="group" aria-label="Fondo del mapa">
+      <div className="absolute right-2 top-2 z-[500] flex rounded-lg border border-linea bg-tarjeta p-0.5 text-xs shadow-sm" role="group" aria-label="Fondo del mapa">
         {(["mapa", "satelite"] as const).map((v) => (
           <button
             key={v}
             type="button"
             aria-pressed={fondo === v}
             onClick={() => setFondo(v)}
-            className={`rounded-md px-2.5 py-1 ${fondo === v ? "bg-noche font-semibold text-white" : "text-texto-2 hover:bg-superficie"}`}
+            className={`rounded-md px-2.5 py-1 ${fondo === v ? "bg-boton font-semibold text-white" : "text-texto-2 hover:bg-superficie"}`}
           >
             {v === "mapa" ? "Mapa" : "Satélite"}
           </button>
@@ -181,19 +185,19 @@ export function MapaCampo({ poligonos: todos, puntos: sitios, alto = 460, etique
         aria-label={etiqueta}
       >
         <TileLayer
-          key={fondo}
+          key={capa}
           url={f.url}
           attribution={f.credito}
           maxZoom={ZOOM_MAXIMO}
           maxNativeZoom={f.zoom}
         />
         <Encuadrar puntos={todo} fijo={fijo} />
-        {enFoco ? <Polygon key={`velo-${fondo}`} positions={[MUNDO, enFoco.puntos]} interactive={false} pathOptions={trazoVelo(fondo === "satelite", !perimetro)} /> : null}
+        {enFoco ? <Polygon key={`velo-${capa}`} positions={[MUNDO, enFoco.puntos]} interactive={false} pathOptions={trazoVelo(capa, !perimetro)} /> : null}
         {poligonos.map((p) => (
           <Polygon
             key={p.id}
             positions={p.puntos}
-            pathOptions={p.perimetro ? trazoPerimetro(fondo === "satelite") : p.destacado ? trazoDestacado(fondo === "satelite") : trazoLote(p, fondo === "satelite")}
+            pathOptions={p.perimetro ? trazoPerimetro(capa) : p.destacado ? trazoDestacado(capa) : trazoLote(p, capa)}
             eventHandlers={p.a ? { click: () => navegar(p.a!) } : undefined}
           >
             {p.nombre ? (

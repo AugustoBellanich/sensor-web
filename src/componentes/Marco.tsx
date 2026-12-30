@@ -8,7 +8,9 @@ import {
   House,
   LogOut,
   MapPinned,
+  Moon,
   ShieldCheck,
+  Sun,
   type LucideIcon,
 } from "lucide-react";
 import type { PropsWithChildren, ReactNode } from "react";
@@ -22,6 +24,7 @@ import { AvisoApp } from "@/componentes/AvisoApp";
 import { BotonGuia } from "@/componentes/Guia";
 import { cerrarSesion } from "@/datos/cuenta";
 import { useSesion } from "@/sesion/SesionContexto";
+import { elegirAspecto, useOscuro } from "@/tema/tema";
 
 const SECCIONES: {
   ruta: string;
@@ -124,6 +127,7 @@ function MarcoConMenu({ children }: PropsWithChildren) {
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           <BotonGuia />
+          <BotonAspecto />
           <NavLink
             to="/cuenta"
             className="flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1 no-underline hover:bg-white/5"
@@ -161,13 +165,31 @@ function MarcoConMenu({ children }: PropsWithChildren) {
   );
 }
 
+/** Cambia entre claro y oscuro. "Automático" se elige en Cuenta. */
+function BotonAspecto() {
+  const oscuro = useOscuro();
+  const Icono = oscuro ? Sun : Moon;
+  const texto = oscuro ? "Modo claro" : "Modo oscuro";
+  return (
+    <button
+      type="button"
+      onClick={() => elegirAspecto(oscuro ? "claro" : "oscuro")}
+      aria-label={texto}
+      title={texto}
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-noche-texto-2 hover:bg-white/5 hover:text-white"
+    >
+      <Icono size={17} strokeWidth={1.9} aria-hidden />
+    </button>
+  );
+}
+
 /** Barra de cada pantalla: el camino hasta acá (cada tramo es un enlace) y acciones. */
 export function Barra({
   migas,
   children,
 }: PropsWithChildren<{ migas: { texto: ReactNode; a?: string }[] }>) {
   return (
-    <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-2.5 border-b border-linea bg-white px-5 py-1.5 lg:px-7 print:hidden">
+    <div className="flex min-h-[48px] flex-wrap items-center justify-between gap-2.5 border-b border-linea bg-tarjeta px-5 py-1.5 lg:px-7 print:hidden">
       <nav
         aria-label="Ubicación"
         className="flex min-w-0 flex-wrap items-center gap-1.5 text-[13px]"
@@ -177,7 +199,7 @@ export function Barra({
             {i > 0 ? (
               <ChevronRight
                 size={13}
-                className="shrink-0 text-[#94a3b8]"
+                className="shrink-0 text-(--t-94a3b8)"
                 aria-hidden
               />
             ) : null}

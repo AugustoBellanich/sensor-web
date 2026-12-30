@@ -103,7 +103,7 @@ export function BarraAgua({ pct }: { pct: number }) {
           style={{ width: `${Math.min(100, Math.max(0, pct)) * 0.8}%` }}
         />
       </span>
-      <span className="font-semibold text-[#047857]">{Math.round(pct)} %</span>
+      <span className="font-semibold text-(--t-047857)">{Math.round(pct)} %</span>
     </span>
   );
 }
@@ -151,7 +151,7 @@ export function FilaSitio({
       {destino ? (
         <ChevronRight
           size={15}
-          className="shrink-0 text-[#94a3b8]"
+          className="shrink-0 text-(--t-94a3b8)"
           aria-hidden
         />
       ) : null}
@@ -162,7 +162,7 @@ export function FilaSitio({
   return destino ? (
     <Link
       to={destino}
-      className={`${clase} text-inherit no-underline hover:bg-[#fafbfc]`}
+      className={`${clase} text-inherit no-underline hover:bg-(--t-fafbfc)`}
     >
       {cuerpo}
     </Link>
@@ -278,7 +278,7 @@ export function Campo() {
         {k?.can_edit ? (
           <Link
             to={`/campo/${k.id}/editar`}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Pencil size={15} strokeWidth={1.9} aria-hidden />
             Editar
@@ -287,7 +287,7 @@ export function Campo() {
         {k?.plots.length ? (
           <Link
             to={`/campo/${k.id}/unidades`}
-            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+            className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Waypoints size={15} strokeWidth={1.9} aria-hidden />
             Unidades de riego
@@ -297,7 +297,7 @@ export function Campo() {
           <>
             <Link
               to={`/campo/${k.id}/agua?tipo=lluvia`}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-white px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
             >
               <CloudRain size={15} strokeWidth={1.9} aria-hidden />
               Cargar lluvia
@@ -305,7 +305,7 @@ export function Campo() {
             <Link
               to={`/campo/${k.id}/agua?tipo=riego`}
               data-guia="cargar-riego"
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-tinta bg-tinta px-3 text-[13px] font-medium text-white no-underline hover:bg-[#1e293b]"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
             >
               <Droplets size={15} strokeWidth={1.9} aria-hidden />
               Cargar riego
@@ -390,7 +390,7 @@ export function Campo() {
                       onClick={() =>
                         setSensores(sensores === "si" ? "no" : "si")
                       }
-                      className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-white px-2.5 text-[12.5px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
+                      className="inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-2.5 text-[12.5px] font-medium text-texto-2 hover:bg-fondo hover:text-tinta"
                     >
                       {sensores === "si" ? (
                         <EyeOff size={14} aria-hidden />
@@ -465,7 +465,7 @@ export function Campo() {
                         <Link
                           key={e.device_id}
                           to={`/equipo/${e.device_id}`}
-                          className="flex items-center gap-2.5 border-t border-separador py-2 text-inherit no-underline first:border-t-0 hover:bg-[#fafbfc]"
+                          className="flex items-center gap-2.5 border-t border-separador py-2 text-inherit no-underline first:border-t-0 hover:bg-(--t-fafbfc)"
                         >
                           <IconoFam familia={familiaDeModelo(e.type)} />
                           <span className="min-w-0 flex-1 truncate text-[13px] text-tinta">
@@ -536,9 +536,9 @@ export function Campo() {
                         <Link
                           key={l.id}
                           to={`/campo/${k.id}/lote/${l.id}`}
-                          className="flex items-center gap-2.5 border-t border-separador py-2.5 text-inherit no-underline first:border-t-0 hover:bg-[#fafbfc]"
+                          className="flex items-center gap-2.5 border-t border-separador py-2.5 text-inherit no-underline first:border-t-0 hover:bg-(--t-fafbfc)"
                         >
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-linea bg-white">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-linea bg-tarjeta">
                             <IconoCultivo grupo={grupoDeLote(l, grupos)} />
                           </span>
                           <span className="flex min-w-0 flex-1 flex-col gap-px">
@@ -563,7 +563,7 @@ export function Campo() {
                           </span>
                           <ChevronRight
                             size={15}
-                            className="shrink-0 text-[#94a3b8]"
+                            className="shrink-0 text-(--t-94a3b8)"
                             aria-hidden
                           />
                         </Link>
@@ -586,7 +586,7 @@ export function Campo() {
                       <Link
                         key={l.id}
                         to={`/campo/${k.id}/lote/${l.id}`}
-                        className="flex items-center gap-2.5 border-t border-separador py-2 text-inherit no-underline first:border-t-0 hover:bg-[#fafbfc]"
+                        className="flex items-center gap-2.5 border-t border-separador py-2 text-inherit no-underline first:border-t-0 hover:bg-(--t-fafbfc)"
                       >
                         <span className="flex min-w-0 flex-1 flex-col gap-px">
                           <span className="truncate text-[13px] font-medium text-texto-2">
@@ -604,7 +604,7 @@ export function Campo() {
                         </span>
                         <ChevronRight
                           size={15}
-                          className="shrink-0 text-[#94a3b8]"
+                          className="shrink-0 text-(--t-94a3b8)"
                           aria-hidden
                         />
                       </Link>
@@ -691,7 +691,7 @@ function SoloCultivo({ cultivo, enMapa, alQuitar }: { cultivo: CultivoElegido; e
       onClick={alQuitar}
       title="Ver todos los lotes"
       aria-label={`Solo ${cultivo.nombre}. Ver todos los lotes`}
-      className="inline-flex max-w-[220px] items-center gap-2 rounded-lg bg-noche px-2.5 py-1.5 text-left text-[12.5px] text-white shadow hover:bg-[#1e293b]"
+      className="inline-flex max-w-[220px] items-center gap-2 rounded-lg bg-boton px-2.5 py-1.5 text-left text-[12.5px] text-white shadow hover:bg-boton-2"
     >
       <span className="min-w-0">
         <span className="font-semibold">{cultivo.nombre}</span>

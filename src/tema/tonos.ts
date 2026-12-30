@@ -1,0 +1,62 @@
+// Modo oscuro (docs/estilo.md de sensor-central, "Modo oscuro", D-199): de cada color del modo claro, su par sobre noche.
+// Este archivo es igual en sensor-app y sensor-web; cada una lo aplica a su manera (tema/tono.ts). Un color que no está
+// acá se ve igual en los dos modos: los del suelo, la hoja y los que ya van sobre noche o sobre la foto satelital.
+export const TONOS = {
+  // Superficies y textos sueltos
+  "#ffffff": "#161d2b",
+  "#f8fafc": "#1b2434",
+  "#fafbfc": "#1b2434",
+  "#f1f5f9": "#202a3c",
+  "#eef1f5": "#202a3c",
+  "#e6eaf0": "#253044",
+  "#e2e8f0": "#2f3c52",
+  "#cbd5e1": "#45536b",
+  "#94a3b8": "#7e8da4",
+  "#64748b": "#93a2b8",
+  "#475569": "#aebaca",
+  "#334155": "#bac6d5",
+  "#0f172a": "#f1f5f9",
+  // Avisos y selección: fondo, borde y texto
+  "#f0f9ff": "#13293c",
+  "#fffbeb": "#2a2314",
+  "#fde68a": "#5f4a17",
+  "#fecaca": "#63302f",
+  "#a7f3d0": "#1f5142",
+  "#92400e": "#dcaa72",
+  // Rojos, naranjas y ámbar
+  "#dc2626": "#f87171",
+  "#b91c1c": "#f87171",
+  "#ef4444": "#f87171",
+  "#ea580c": "#fb923c",
+  "#d97706": "#fbbf24",
+  "#b45309": "#fbbf24",
+  "#ca8a04": "#facc15",
+  "#a16207": "#d9ab3f",
+  "#8f6f45": "#c8a878",
+  // Verdes
+  "#059669": "#34d399",
+  "#047857": "#34d399",
+  "#16a34a": "#4ade80",
+  "#15803d": "#4ade80",
+  "#107c41": "#4ade80",
+  "#65a30d": "#a3e635",
+  "#4d7c0f": "#a8cf5a",
+  "#166534": "#7cc79a",
+  "#0f766e": "#2dd4bf",
+  // Azules y celestes; los tres últimos son la escala de "días desde el último riego"
+  "#2563eb": "#60a5fa",
+  "#0284c7": "#38bdf8",
+  "#0369a1": "#38bdf8",
+  "#0891b2": "#22d3ee",
+  "#0e7490": "#22d3ee",
+  "#0ea5e9": "#0f8ccb",
+  "#7dd3fc": "#12608a",
+  "#e0f2fe": "#17415a",
+  // Violetas y rosas
+  "#7c3aed": "#a78bfa",
+  "#7e22ce": "#c084fc",
+  "#4338ca": "#a5b4fc",
+  "#4f46e5": "#818cf8",
+  "#6366f1": "#818cf8",
+  "#be185d": "#f472b6",
+} as const satisfies Record<string, string>;
