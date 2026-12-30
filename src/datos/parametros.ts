@@ -8,7 +8,8 @@ import { EFICIENCIA_DEFECTO } from "./riego";
 import { supabase } from "./supabase";
 
 export type Valor = number | string;
-export type Base = "fuente" | "propio" | "sin_fuente";
+/** Qué respalda el valor: coincide o difiere con una fuente leída, fuente sin leer, medido, criterio propio o nada. */
+export type Base = "coincide" | "difiere" | "sin_leer" | "medido" | "criterio" | "sin_respaldo";
 export type Parametro = {
   key: string;
   area: string;
@@ -21,7 +22,11 @@ export type Parametro = {
   changed: boolean;
   basis: Base;
   source: string | null;
-  source_detail: string | null;
+  source_2: string | null;
+  /** De dónde salió el valor y qué dice la fuente. */
+  why: string | null;
+  /** Decisión de sensor-central que lo fijó. */
+  decision: string | null;
   fixed: boolean;
 };
 export type FuenteReferencia = {
@@ -76,30 +81,44 @@ export function diferenciaDe(p: Parametro): string | null {
   return copia != null && copia !== p.value ? `La web usa ${textoValor(copia, p.unit)}` : null;
 }
 
-export type Filtro = "todos" | "sin_fuente" | "por_leer" | "distintos";
-const porCodigo = (c: Catalogo) => new Map(c.sources.map((s) => [s.code, s]));
-const faltaLeer = (p: Parametro, fuentes: Map<string, FuenteReferencia>) => p.source != null && fuentes.get(p.source)?.read_on == null;
+export const TEXTO_BASE: Record<Base, string> = {
+  coincide: "Coincide con la fuente",
+  difiere: "La fuente da otro valor",
+  sin_leer: "Falta leer la fuente",
+  medido: "Medido por el proyecto",
+  criterio: "Criterio del proyecto",
+  sin_respaldo: "Sin respaldo",
+};
+/** Los que piden una decisión: buscarles fuente, ensayarlos o cambiarlos. */
+export const A_REVISAR: Base[] = ["difiere", "sin_leer", "sin_respaldo"];
+
+export type Filtro = "todos" | "fuente" | "propios" | "revisar" | "distintos";
 
 export function filtrar(c: Catalogo, filtro: Filtro): Parametro[] {
-  const fuentes = porCodigo(c);
-  return c.parameters.filter((p) =>
-    filtro === "sin_fuente" ? p.basis === "sin_fuente" : filtro === "por_leer" ? faltaLeer(p, fuentes) : filtro === "distintos" ? diferenciaDe(p) != null : true,
-  );
+  return c.parameters.filter((p) => {
+    if (filtro === "fuente") return p.basis === "coincide";
+    if (filtro === "propios") return p.basis === "medido" || p.basis === "criterio";
+    if (filtro === "revisar") return A_REVISAR.includes(p.basis);
+    return filtro === "distintos" ? diferenciaDe(p) != null : true;
+  });
 }
 
-export type Grupo = { clave: string; base: Base; fuente: FuenteReferencia | null; detalle: string | null; parametros: Parametro[] };
+export type Grupo = { clave: string; base: Base; fuentes: FuenteReferencia[]; motivo: string | null; decision: string | null; parametros: Parametro[] };
 
-/** Junta los que comparten referencia, en el orden en que aparecen; los que no tienen, al final. */
-export function agruparPorFuente(parametros: Parametro[], fuentes: FuenteReferencia[]): Grupo[] {
+/** Junta los que comparten respaldo y motivo, en el orden en que aparecen. */
+export function agrupar(parametros: Parametro[], fuentes: FuenteReferencia[]): Grupo[] {
   const m = new Map(fuentes.map((s) => [s.code, s]));
   const grupos = new Map<string, Grupo>();
   for (const p of parametros) {
-    const clave = `${p.basis}|${p.source ?? ""}|${p.source_detail ?? ""}`;
+    const clave = [p.basis, p.source, p.source_2, p.why, p.decision].join("|");
     const g = grupos.get(clave);
     if (g) g.parametros.push(p);
-    else grupos.set(clave, { clave, base: p.basis, fuente: p.source ? (m.get(p.source) ?? null) : null, detalle: p.source_detail, parametros: [p] });
+    else {
+      const suyas = [p.source, p.source_2].flatMap((c) => (c && m.get(c)) || []);
+      grupos.set(clave, { clave, base: p.basis, fuentes: suyas, motivo: p.why, decision: p.decision, parametros: [p] });
+    }
   }
-  return [...grupos.values()].sort((a, b) => Number(a.base === "sin_fuente") - Number(b.base === "sin_fuente"));
+  return [...grupos.values()];
 }
 
 export async function leerParametros(): Promise<{ catalogo: Catalogo | null; error: string | null }> {

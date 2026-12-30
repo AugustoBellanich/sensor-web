@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { agruparPorFuente, AREAS, COPIAS_WEB, diferenciaDe, filtrar, textoValor, type Catalogo, type Parametro } from "@/datos/parametros";
+import { agrupar, AREAS, COPIAS_WEB, diferenciaDe, filtrar, textoValor, type Catalogo, type Parametro } from "@/datos/parametros";
 
 const p = (x: Partial<Parametro>): Parametro => ({
-  key: "x", area: "aire", label: "X", unit: null, value: 1, reference_value: 1, changed: false, basis: "propio", source: null, source_detail: "D-1", fixed: false, ...x,
+  key: "x", area: "aire", label: "X", unit: null, value: 1, reference_value: 1, changed: false, basis: "criterio", source: null, source_2: null, why: "Motivo", decision: "D-1", fixed: false, ...x,
 });
 const fuente = (code: string, read_on: string | null) => ({ code, title: "T", authors: "A", year: 2000, url: "https://x", kind: "articulo", read_on, note: null });
 
@@ -31,24 +31,29 @@ describe("parámetros y fuentes", () => {
     });
   });
 
-  it("filtra y agrupa por referencia, con lo que no tiene al final", () => {
+  it("filtra por respaldo y agrupa por fuente y motivo", () => {
     const c: Catalogo = {
       parameters: [
-        p({ key: "a", basis: "sin_fuente", source_detail: null }),
-        p({ key: "b", basis: "fuente", source: "leida", source_detail: null }),
-        p({ key: "c", basis: "fuente", source: "falta", source_detail: null }),
-        p({ key: "d", basis: "fuente", source: "leida", source_detail: null }),
-        p({ key: "e", changed: true }),
+        p({ key: "a", basis: "sin_respaldo", why: "Sin ensayo" }),
+        p({ key: "b", basis: "coincide", source: "uno", source_2: "dos", why: null }),
+        p({ key: "c", basis: "difiere", source: "uno" }),
+        p({ key: "d", basis: "coincide", source: "uno", source_2: "dos", why: null }),
+        p({ key: "e", basis: "medido", changed: true }),
+        p({ key: "f", basis: "sin_leer", source: "falta" }),
+        p({ key: "g" }),
       ],
-      sources: [fuente("leida", "2026-12-30"), fuente("falta", null)],
+      sources: [fuente("uno", "2026-12-30"), fuente("dos", "2026-12-30"), fuente("falta", null)],
       crops_without_p: [],
     };
     const claves = (f: Parameters<typeof filtrar>[1]) => filtrar(c, f).map((x) => x.key);
-    expect(claves("todos")).toHaveLength(5);
-    expect(claves("sin_fuente")).toEqual(["a"]);
-    expect(claves("por_leer")).toEqual(["c"]);
+    expect(claves("todos")).toHaveLength(7);
+    expect(claves("fuente")).toEqual(["b", "d"]);
+    expect(claves("propios")).toEqual(["e", "g"]);
+    expect(claves("revisar")).toEqual(["a", "c", "f"]);
     expect(claves("distintos")).toEqual(["e"]);
-    expect(agruparPorFuente(c.parameters, c.sources).map((g) => g.parametros.map((x) => x.key))).toEqual([["b", "d"], ["c"], ["e"], ["a"]]);
+    const grupos = agrupar(c.parameters, c.sources);
+    expect(grupos.map((g) => g.parametros.map((x) => x.key))).toEqual([["a"], ["b", "d"], ["c"], ["e"], ["f"], ["g"]]);
+    expect(grupos[1].fuentes.map((f) => f.code)).toEqual(["uno", "dos"]);
   });
 
   it("cada área se muestra una sola vez", () => {

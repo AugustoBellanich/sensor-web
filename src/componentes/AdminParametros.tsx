@@ -5,7 +5,7 @@ import { useCallback, useState } from "react";
 
 import { BotonVer } from "@/componentes/Plegado";
 import { Aviso, Cargando, Estado, Segmento, Tarjeta } from "@/componentes/ui";
-import { agruparPorFuente, AREAS, diferenciaDe, filtrar, leerParametros, textoValor, type Catalogo, type Filtro, type Grupo, type Parametro } from "@/datos/parametros";
+import { A_REVISAR, agrupar, AREAS, diferenciaDe, filtrar, leerParametros, TEXTO_BASE, textoValor, type Catalogo, type Filtro, type Grupo, type Parametro } from "@/datos/parametros";
 import { useConsulta } from "@/datos/useConsulta";
 
 const fecha = (t: string) => t.slice(0, 10).split("-").map(Number).reverse().join("/");
@@ -29,14 +29,15 @@ function Lista({ catalogo }: { catalogo: Catalogo }) {
   const distintos = cuantos("distintos");
   const opciones: { valor: Filtro; texto: string }[] = [
     { valor: "todos", texto: `Todos (${cuantos("todos")})` },
-    { valor: "sin_fuente", texto: `Sin referencia (${cuantos("sin_fuente")})` },
-    { valor: "por_leer", texto: `Por comprobar (${cuantos("por_leer")})` },
+    { valor: "fuente", texto: `Con fuente (${cuantos("fuente")})` },
+    { valor: "propios", texto: `Propios (${cuantos("propios")})` },
+    { valor: "revisar", texto: `A revisar (${cuantos("revisar")})` },
     ...(distintos || filtro === "distintos" ? [{ valor: "distintos" as const, texto: `Distintos (${distintos})` }] : []),
   ];
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <p className="text-[13px] text-texto-2">Valores que usan los cálculos, y de dónde sale cada uno. Solo lectura.</p>
+        <p className="text-[13px] text-texto-2">Valores que usan los cálculos, de dónde salió cada uno y qué dice la fuente. Solo lectura.</p>
         <div className="max-w-full overflow-x-auto">
           <Segmento opciones={opciones} valor={filtro} alCambiar={setFiltro} etiqueta="Qué parámetros ver" />
         </div>
@@ -52,7 +53,7 @@ function Lista({ catalogo }: { catalogo: Catalogo }) {
                   titulo={a.titulo}
                   explica={a.explica}
                   plegada={!!a.plegada && filtro === "todos"}
-                  grupos={agruparPorFuente(suyos, catalogo.sources)}
+                  grupos={agrupar(suyos, catalogo.sources)}
                   total={suyos.length}
                   sinP={a.area === "cultivos" && filtro === "todos" ? catalogo.crops_without_p : []}
                 />
@@ -112,29 +113,23 @@ function Fila({ p }: { p: Parametro }) {
 }
 
 function Referencia({ g }: { g: Grupo }) {
-  const { fuente, detalle, base } = g;
-  if (base === "sin_fuente") {
-    return (
-      <div className="border-t border-separador pt-1.5">
-        <Estado tipo="aviso">Sin referencia</Estado>
-      </div>
-    );
-  }
+  const { base, fuentes, motivo, decision } = g;
+  const texto = TEXTO_BASE[base];
   return (
-    <div className="border-t border-separador pt-1.5 text-xs text-texto-3">
-      {base === "propio" ? <span>{`Definido por el proyecto. ${detalle}${fuente ? "" : "."}`}</span> : <span>Fuente:</span>}{" "}
-      {fuente ? (
-        <>
-          <a href={fuente.url} target="_blank" rel="noreferrer">
-            {fuente.authors}
-            {fuente.year ? `, ${fuente.year}` : ""}. {fuente.title}
+    <div className="flex flex-col gap-1 border-t border-separador pt-1.5 text-xs text-texto-3">
+      {A_REVISAR.includes(base) ? <Estado tipo="aviso">{texto}</Estado> : <span className="font-semibold text-texto-2">{texto}</span>}
+      {motivo || decision ? <p>{[motivo ? `${motivo}.` : "", decision ? `(${decision})` : ""].filter(Boolean).join(" ")}</p> : null}
+      {fuentes.map((f) => (
+        <p key={f.code}>
+          <a href={f.url} target="_blank" rel="noreferrer">
+            {f.authors}
+            {f.year ? `, ${f.year}` : ""}. {f.title}
             <ExternalLink size={11} className="ml-1 inline align-baseline" aria-hidden />
           </a>
-          .{base === "fuente" && detalle ? ` ${detalle}.` : ""}{" "}
-          {fuente.read_on ? `Comprobada el ${fecha(fuente.read_on)}.` : <span className="text-aviso">Falta comprobarla en el documento.</span>}
-          {fuente.note ? ` ${fuente.note}` : ""}
-        </>
-      ) : null}
+          . {f.read_on ? `Leída el ${fecha(f.read_on)}.` : "Sin leer."}
+          {f.note ? ` ${f.note}` : ""}
+        </p>
+      ))}
     </div>
   );
 }
