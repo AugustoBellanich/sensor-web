@@ -18,9 +18,11 @@ const ancho = (t: string) => t.length * LETRA * 0.57;
 const lotes = (n: number) => (n === 1 ? "1 lote" : `${n} lotes`);
 
 const colorGrupo = (g: string, oscuro: boolean) => hexTono(g === SIN_CULTIVO ? "#e2e8f0" : (GRUPOS_CULTIVO[g] ?? GRUPOS_CULTIVO.Otros).color, oscuro);
+/** El relleno del grupo: en oscuro, apagado hacia el fondo; el tono pleno en una superficie grande encandila. */
+const rellenoGrupo = (g: string, oscuro: boolean) => (oscuro ? aclarar(colorGrupo(g, true), 0.35, hexTono("#ffffff", true)) : colorGrupo(g, false));
 /** Cada cultivo, un tono más cerca del fondo de la tarjeta que el anterior dentro de su grupo. */
 const colorCultivo = (g: GrupoDelAnillo, i: number, oscuro: boolean) =>
-  g.entero ? colorGrupo(g.nombre, oscuro) : aclarar(colorGrupo(g.nombre, oscuro), oscuro ? Math.min(0.6 + i * 0.12, 0.84) : Math.min(0.5 + i * 0.14, 0.82), hexTono("#ffffff", oscuro));
+  g.entero ? rellenoGrupo(g.nombre, oscuro) : aclarar(colorGrupo(g.nombre, oscuro), oscuro ? Math.min(0.6 + i * 0.12, 0.84) : Math.min(0.5 + i * 0.14, 0.82), hexTono("#ffffff", oscuro));
 
 function Rotulo({ texto, sobre, r0, r1, desde, hasta }: { texto: string; sobre: string; r0: number; r1: number; desde: number; hasta: number }) {
   const l = lugarRotulo(r0, r1, desde, hasta, ancho(texto), LETRA);
@@ -70,7 +72,7 @@ export function AnilloCultivos({ cultivos, elegido: fijo, alElegir }: {
             className="mx-auto w-full max-w-[312px] shrink-0 sm:mx-0"
           >
             {grupos.map((g) => {
-              const color = colorGrupo(g.nombre, oscuro);
+              const color = rellenoGrupo(g.nombre, oscuro);
               const Icono = (GRUPOS_CULTIVO[g.nombre] ?? GRUPOS_CULTIVO.Otros).icono;
               const icono = !g.entero ? lugarRotulo(R[0], R[1], g.desde, g.hasta, 16, 16) : null;
               return (
