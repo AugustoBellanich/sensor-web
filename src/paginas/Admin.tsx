@@ -1,12 +1,14 @@
 // Administración (admin y staff), lo mismo que la app: usuarios, salud de las redes, todos los
-// equipos, alta de equipos (uno o varios, con dueño opcional), pedidos de alta desde la app, versiones de firmware (solo web, D-92), productos del cuaderno (D-146), umbrales del clima bajo cubierta (D-150) y pedidos de baja (solo admin). La base vuelve a controlar cada permiso;
+// equipos, alta de equipos (uno o varios, con dueño opcional), pedidos de alta desde la app, versiones de firmware (solo web, D-92), productos del cuaderno (D-146), umbrales del clima bajo cubierta (D-150), modelo de pronóstico (D-201) y pedidos de baja (solo admin). La base vuelve a controlar cada permiso;
 // acá solo se esconde lo que el rol no puede hacer. En la web, listas en tabla y el detalle al costado.
 import { AdminProductos } from "@/componentes/AdminProductos";
+import { AdminPronostico } from "@/componentes/AdminPronostico";
 import { AdminUmbrales } from "@/componentes/AdminUmbrales";
 import {
   Activity,
   Check,
   ChevronRight,
+  CloudSun,
   Copy,
   Cpu,
   FileCode,
@@ -108,6 +110,7 @@ const SECCIONES: {
   { ruta: "firmware", texto: "Firmware", icono: FileCode },
   { ruta: "productos", texto: "Productos del cuaderno", icono: FlaskConical },
   { ruta: "umbrales", texto: "Clima bajo cubierta", icono: Thermometer },
+  { ruta: "pronostico", texto: "Modelo de pronóstico", icono: CloudSun },
   { ruta: "bajas", texto: "Pedidos de baja", icono: UserX, soloAdmin: true },
 ];
 
@@ -132,21 +135,21 @@ export function Admin() {
           <>
             <nav
               aria-label="Administración"
-              className="relative flex gap-1 overflow-x-auto border-b border-linea whitespace-nowrap"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))]"
             >
               {visibles.map(({ ruta, texto, icono: Icono }) => (
                 <NavLink
                   key={ruta}
                   to={`/admin/${ruta}`}
                   className={({ isActive }) =>
-                    `-mb-px flex h-10 items-center gap-2 border-b-2 px-3 text-[13.5px] no-underline transition-colors ${
+                    `flex min-h-12 items-center gap-2.5 rounded-xl border bg-tarjeta px-3.5 py-2 text-[13.5px] leading-tight no-underline transition-colors ${
                       isActive
-                        ? "border-acento-oscuro font-medium text-tinta"
-                        : "border-transparent text-texto-2 hover:text-tinta"
+                        ? "border-acento-oscuro font-medium text-tinta ring-1 ring-acento-oscuro"
+                        : "border-linea text-texto-2 hover:border-texto-3 hover:text-tinta"
                     }`
                   }
                 >
-                  <Icono size={15} strokeWidth={1.9} aria-hidden />
+                  <Icono size={17} strokeWidth={1.9} className="shrink-0" aria-hidden />
                   {texto}
                 </NavLink>
               ))}
@@ -159,6 +162,7 @@ export function Admin() {
             {seccion === "firmware" ? <AdminFirmware /> : null}
             {seccion === "productos" ? <AdminProductos /> : null}
             {seccion === "umbrales" ? <AdminUmbrales /> : null}
+            {seccion === "pronostico" ? <AdminPronostico /> : null}
             {seccion === "bajas" ? <Bajas /> : null}
           </>
         )}
