@@ -44,7 +44,7 @@ export function ClimaCubierta({ sitio, desde, hasta }: { sitio: string; desde: n
             <div className="mb-2">
               <Aviso
                 tipo="aviso"
-                mensaje={`Riesgo alto de condensación: ${h(r.rachaMaxima)} seguidas con humedad de ${u.hr_alta} % o más. Favorece enfermedades por hongos; conviene ventilar.`}
+                mensaje={`Riesgo alto de condensación: ${h(r.rachaMaxima)} seguidas con humedad de ${u.hr_alta} % o más. Puede favorecer enfermedades por hongos; podría convenir ventilar.`}
               />
             </div>
           ) : null}
