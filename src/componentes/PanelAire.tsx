@@ -1,12 +1,11 @@
-// Panel del aire de un sitio (D-196): DPV de hoy contra lo habitual a cada hora, Delta T para pulverizar, hoja mojada
-// probable y el DPV del período por día y hora. Las cuentas están en datos/aire.ts, con su versión (regla 9).
+// Panel del aire de un sitio (D-196): DPV de hoy contra lo habitual a cada hora, Delta T para pulverizar y el DPV
+// del período por día y hora. Las cuentas están en datos/aire.ts, con su versión (regla 9).
 import { Gauge } from "lucide-react";
 import { useCallback, useMemo, useState, type PointerEvent } from "react";
 import { Link } from "react-router";
 
 import { ConAyuda } from "@/componentes/Ayuda";
 import { Mochila } from "@/componentes/IconoMochila";
-import { ConIcono } from "@/componentes/Indice";
 import { Tarjeta } from "@/componentes/ui";
 import { num } from "@/datos/agro";
 import {
@@ -18,7 +17,6 @@ import {
   diaYHora,
   estadoDeltaT,
   habitual,
-  hojaMojada,
   horasDelDia,
   MIN_DIAS_HABITUAL,
   type FilaCuadro,
@@ -27,7 +25,7 @@ import {
   type PuntoAire,
 } from "@/datos/aire";
 import { hoyArgentina, marcasEje } from "@/datos/grafico";
-import { serieSitio, type LecturaAire } from "@/datos/series";
+import { aireHorario, type LecturaAire } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -42,8 +40,8 @@ export function useAireReciente(sitio: string, ultima: string) {
   return useConsulta(
     useCallback(async () => {
       const inicio = Date.parse(`${dia}T00:00:00-03:00`);
-      const r = await serieSitio(sitio, inicio - DIAS_HABITUAL * 86400e3, inicio + 86400e3, 3600);
-      const puntos: PuntoAire[] = r.c01.map((p) => ({ t: p.t, air_temp: p.air_temp, humidity: p.humidity }));
+      const r = await aireHorario(sitio, inicio - DIAS_HABITUAL * 86400e3, inicio + 86400e3);
+      const puntos: PuntoAire[] = r.puntos.map((p) => ({ t: p.t, air_temp: p.air_temp, humidity: p.humidity }));
       return { puntos, error: r.error };
     }, [sitio, dia]),
     `aire:${sitio}:${dia}`,
@@ -258,26 +256,6 @@ export function TarjetasAire({ a, campo, aire }: { a: LecturaAire; campo: string
   );
 }
 
-/** Línea de "Ahora": horas de hoja mojada probable en las 24 h anteriores a la última lectura. */
-export function HojaMojada({ ultima, aire }: { ultima: string; aire: ReturnType<typeof useAireReciente> }) {
-  const puntos = aire.datos?.puntos;
-  const m = useMemo(() => (puntos ? hojaMojada(puntos, Date.parse(ultima)) : null), [puntos, ultima]);
-  if (!m || !m.conDatos || aire.fallo) return null;
-  return (
-    <div className="mt-3.5 flex items-start justify-between gap-3 border-t border-separador pt-3 text-[13px]">
-      <span className="font-medium text-tinta">
-        <ConAyuda que="hoja mojada" texto={AYUDA.hojaMojada}>
-          <ConIcono que="rocio">Hoja mojada probable</ConIcono>
-        </ConAyuda>
-      </span>
-      <span className="text-right text-tinta">
-        {m.horas} h en 24 h
-        {m.conDatos < 20 ? <span className="block text-xs text-texto-3">con {m.conDatos} h de datos</span> : null}
-      </span>
-    </div>
-  );
-}
-
 // ---------------------------------------------------------------- el período, por día y hora
 
 /** Escala fija de 0 a 5 kPa: el mismo color es el mismo DPV en cualquier sitio y período. */
@@ -295,10 +273,10 @@ export function CuadroAire({ serie, intervalo, desde, hasta }: { serie: PuntoAir
   const elegida = senalada && filas.includes(senalada.fila) ? senalada : null;
   const alto = filas.length <= 10 ? 24 : 15;
   const n = 24 / pasoH;
-  /** Las horas de antes o después del período no se dibujan: no son un hueco en los datos. */
+  /** Las horas de antes o después del período, y la que está en curso, no se dibujan: no son un hueco en los datos. */
   const fueraDelPeriodo = (dia: string, i: number) => {
     const t = Date.parse(`${dia}T00:00:00-03:00`) + i * pasoH * 3600e3;
-    return t > hasta || t + pasoH * 3600e3 <= desde;
+    return t + pasoH * 3600e3 > hasta || t < desde;
   };
   const hora = (i: number) => (pasoH === 1 ? `${i} h` : `${i * pasoH} a ${(i + 1) * pasoH} h`);
   const vacias = filas.some((f) => f.celdas.some((v, i) => v == null && !fueraDelPeriodo(f.dia, i)));

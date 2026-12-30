@@ -1,12 +1,12 @@
-// Panel del aire (D-196): DPV contra lo habitual del sitio, Delta T medido para pulverizar, horas de hoja mojada
-// probable y DPV por día y hora. Todo sale de los promedios por hora de site_series, sin guardar nada: con la misma
+// Panel del aire (D-196, D-197): DPV contra lo habitual del sitio, Delta T medido para pulverizar, horas de hoja
+// mojada probable y DPV por día y hora. Todo sale de los promedios por hora de site_series, sin guardar nada: con la misma
 // versión y las mismas lecturas da lo mismo.
 //
 // Regla 9 (D-168): si cambia una cuenta, un corte o la ventana, sube VERSION_AIRE y se anota en
 // sensor-central/docs/calidad/informes/2026-12-30-panel-del-aire.md, que dice cómo reproducir cada versión.
 import { fechaHoraArg } from "./grafico";
 
-export const VERSION_AIRE = 1;
+export const VERSION_AIRE = 2;
 
 const HORA = 3600e3;
 const DIA = 24 * HORA;
@@ -123,18 +123,31 @@ export function estadoDeltaT(v: number): EstadoDeltaT {
   return { nivel: "bien", texto: "Temperatura y humedad adecuadas" };
 }
 
-/** Horas con el aire cerca del rocío en las 24 h anteriores a `hasta`, y con cuántas horas de datos se contó. */
-export function hojaMojada(puntos: PuntoAire[], hasta: number): { horas: number; conDatos: number } {
+// ---------------------------------------------------------------- hoja mojada
+
+/**
+ * Hoja mojada probable en las horas dadas: cuántas están a menos de CERCA_DEL_ROCIO del punto de rocío, la racha más larga
+ * de horas seguidas (una hora seca o sin datos la corta) y con cuántas horas de datos se contó.
+ */
+export function hojaMojada(puntos: PuntoAire[]): { horas: number; seguidas: number; conDatos: number } {
   let horas = 0;
+  let seguidas = 0;
   let conDatos = 0;
-  for (const p of puntos) {
-    const t = Date.parse(p.t);
-    const r = puntoRocio(p.air_temp, p.humidity);
-    if (r == null || t > hasta || t <= hasta - DIA) continue;
+  let racha = 0;
+  let anterior = 0;
+  const orden = puntos.map((p) => ({ ...p, ms: Date.parse(p.t) })).sort((a, b) => a.ms - b.ms);
+  for (const p of orden) {
+    const rocio = puntoRocio(p.air_temp, p.humidity);
+    if (rocio == null) continue;
     conDatos++;
-    if (p.air_temp! - r < CERCA_DEL_ROCIO) horas++;
+    if (p.air_temp! - rocio < CERCA_DEL_ROCIO) {
+      horas++;
+      racha = racha && p.ms - anterior === HORA ? racha + 1 : 1;
+      anterior = p.ms;
+      seguidas = Math.max(seguidas, racha);
+    } else racha = 0;
   }
-  return { horas, conDatos };
+  return { horas, seguidas, conDatos };
 }
 
 // ---------------------------------------------------------------- por día y hora

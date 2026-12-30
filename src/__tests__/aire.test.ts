@@ -82,15 +82,20 @@ describe("un día", () => {
   it("cortes de Delta T: 2 y 8 entran", () => {
     expect([1.9, 2, 8, 8.1].map((v) => estadoDeltaT(v).nivel)).toEqual(["humedo", "bien", "bien", "seco"]);
   });
-  it("hoja mojada: solo las 24 h, y dice con cuántas horas de datos", () => {
-    const x = [
-      p("2026-12-29", 12, 20, 95),
-      p("2026-12-29", 13, 20, 95),
-      p("2026-12-30", 5, 20, 95),
-      p("2026-12-30", 6, 20, 60),
-      p("2026-12-30", 7, null, null),
-    ];
-    expect(hojaMojada(x, Date.parse(a("2026-12-30", 12, 30)))).toEqual({ horas: 2, conDatos: 3 });
+});
+
+describe("hoja mojada", () => {
+  const h = (dia: string, desde: number, n: number, t: number, hr: number) => Array.from({ length: n }, (_, i) => p(dia, desde + i, t, hr));
+  it("cuenta las horas y la racha más larga, también al pasar la medianoche", () => {
+    const x = [...h("2026-12-28", 18, 4, 20, 60), ...h("2026-12-28", 22, 5, 18, 95), ...h("2026-12-29", 3, 3, 20, 60), p("2026-12-29", 6, 16, 95)];
+    expect(hojaMojada(x)).toEqual({ horas: 6, seguidas: 5, conDatos: 13 });
+  });
+  it("una hora sin datos corta la racha, esté vacía o falte", () => {
+    const x = [...h("2026-12-30", 2, 3, 15, 95), p("2026-12-30", 5, null, null), ...h("2026-12-30", 6, 2, 15, 95), p("2026-12-30", 9, 15, 95)];
+    expect(hojaMojada(x)).toEqual({ horas: 6, seguidas: 3, conDatos: 6 });
+  });
+  it("sin datos, cero horas con datos", () => {
+    expect(hojaMojada([])).toEqual({ horas: 0, seguidas: 0, conDatos: 0 });
   });
 });
 

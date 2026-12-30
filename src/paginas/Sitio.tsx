@@ -36,7 +36,6 @@ import { Barra, Contenido } from "@/componentes/Marco";
 import { Medidor } from "@/componentes/Medidor";
 import {
   CuadroAire,
-  HojaMojada,
   TarjetasAire,
   useAireReciente,
 } from "@/componentes/PanelAire";
@@ -92,6 +91,8 @@ import {
   infoSitio,
   serieCarcasa,
   serieSenal,
+  aireHorario,
+  MAX_DIAS_HORARIA,
   serieSitio,
   type InfoSitio,
   type PuntoCarcasa,
@@ -100,6 +101,7 @@ import {
   type PuntoSerie,
 } from "@/datos/series";
 import { aguaSitio, type AguaSitio } from "@/datos/sitios";
+import { hojaMojada } from "@/datos/aire";
 import { AYUDA } from "@/datos/textos";
 import {
   mediana,
@@ -378,6 +380,9 @@ export function Sitio() {
                   className={`flex flex-col gap-3.5 transition-opacity ${s.cambiando ? "pointer-events-none opacity-45" : ""}`}
                 >
                   <Periodo
+                    sitio={id}
+                    desde={r.desde}
+                    hasta={r.hasta}
                     dias={s.datos.dias}
                     suelo={conSuelo}
                     agua={s.datos.falla.agua ? null : s.datos.agua}
@@ -960,7 +965,6 @@ function ClimaAhora({
             unidad="%"
           />
         </div>
-        <HojaMojada ultima={a.t} aire={aire} />
       </Tarjeta>
       <TarjetasAire a={a} campo={info.establishment_id} aire={aire} />
       {hoy ? (
@@ -1114,16 +1118,58 @@ function Aire({
 
 // ------------------------------------------------------------------ durante el período
 
+/**
+ * Hoja mojada probable del período, por días enteros como los demás índices de la franja. Se pide aparte, por
+ * hora: la serie del gráfico puede tener promedios más largos.
+ */
+function useHojaMojada(
+  sitio: string,
+  desde: number,
+  hasta: number,
+  activo: boolean,
+): { valor: string; nota?: string } {
+  const inicio = Date.parse(`${diaArg(desde)}T00:00:00-03:00`);
+  const largo = hasta - inicio > MAX_DIAS_HORARIA * 86400e3;
+  const c = useConsulta(
+    useCallback(async () => {
+      if (!activo || largo) return { m: null, error: null };
+      const x = await aireHorario(sitio, inicio, hasta);
+      return { m: x.error ? null : hojaMojada(x.puntos), error: x.error };
+    }, [sitio, inicio, hasta, activo, largo]),
+  );
+  if (largo) return { valor: "—", nota: `hasta ${MAX_DIAS_HORARIA} días` };
+  const m = c.datos?.m;
+  if (!m) return { valor: c.cargando ? "…" : "—" };
+  if (!m.conDatos) return { valor: "—" };
+  const total = Math.round((hasta - inicio) / 3600e3);
+  return {
+    valor: `${m.horas} h`,
+    nota:
+      m.conDatos < total * 0.9
+        ? `con ${m.conDatos} de ${total} h de datos`
+        : m.horas
+          ? `hasta ${m.seguidas} h seguidas`
+          : "estimada",
+  };
+}
+
 function Periodo({
+  sitio,
+  desde,
+  hasta,
   dias,
   suelo,
   agua,
 }: {
+  sitio: string;
+  desde: number;
+  hasta: number;
   dias: Dia[];
   suelo: boolean;
   /** null: no se pudo leer (no es "cero riegos"). */
   agua: AguaSitio[] | null;
 }) {
+  const mojada = useHojaMojada(sitio, desde, hasta, !suelo);
   const celdas: {
     que: ClaveIndice;
     titulo: string;
@@ -1186,16 +1232,32 @@ function Periodo({
       ayuda: AYUDA.horasHelada,
     });
     celdas.push({
+      que: "horasCalor",
+      titulo: "Horas de calor",
+      valor: rc.calor == null ? "—" : horas(rc.calor),
+      nota: "≥ 30 °C",
+      ayuda: AYUDA.horasCalor,
+    });
+    celdas.push({
       que: "gradosDia",
       titulo: "Grados-día",
       valor: num(rc.gdd, 0),
       nota: "base 10 °C",
       ayuda: AYUDA.gradosDia,
     });
+    celdas.push({
+      que: "rocio",
+      titulo: "Hoja mojada",
+      ayuda: AYUDA.hojaMojada,
+      ...mojada,
+    });
   }
   return (
     <section className="flex flex-wrap items-stretch gap-y-2.5 rounded-xl border border-linea bg-white px-1 py-3.5">
-      <h2 className="self-center px-3.5 text-[13px] font-semibold text-tinta">
+      {/* En el aire son seis índices: el título va arriba para que entren en una línea. */}
+      <h2
+        className={`px-3 text-[13px] font-semibold text-tinta ${suelo ? "self-center" : "w-full"}`}
+      >
         {suelo ? (
           "Durante el período"
         ) : (
@@ -1207,7 +1269,7 @@ function Periodo({
       {celdas.map((k) => (
         <div
           key={k.titulo}
-          className="flex min-w-[120px] flex-[1_1_120px] flex-col border-l border-separador px-4"
+          className="flex min-w-[120px] flex-[1_1_120px] flex-col border-l border-separador px-3"
         >
           <span className="text-xs text-texto-3">
             {k.ayuda ? (

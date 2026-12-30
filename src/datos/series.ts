@@ -204,6 +204,21 @@ export async function mojadosSitio(
   return { mojados: (data ?? []) as Mojado[], error: null };
 }
 
+/** Hasta cuántos días se pide la serie por hora: 10 pedidos a la vez. */
+export const MAX_DIAS_HORARIA = 200;
+
+/**
+ * Promedios de aire por hora. La API devuelve hasta 1.000 filas por pedido: se parte en tramos de 20 días, que entran
+ * aunque el sitio tenga también un equipo de suelo.
+ */
+export async function aireHorario(id: string, desde: number, hasta: number): Promise<{ puntos: PuntoSerie[]; error: string | null }> {
+  const TRAMO = 20 * 86400e3;
+  const pedidos = [];
+  for (let t = desde; t < hasta; t += TRAMO) pedidos.push(serieSitio(id, t, Math.min(t + TRAMO, hasta), 3600));
+  const r = await Promise.all(pedidos);
+  return { puntos: r.flatMap((x) => x.c01), error: r.find((x) => x.error)?.error ?? null };
+}
+
 // ---------------------------------------------------------------- CSV
 
 const PAGINA = 1000; // tope de filas por consulta de la API
