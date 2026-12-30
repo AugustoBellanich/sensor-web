@@ -192,6 +192,21 @@ export async function actividadesLote(lote: string): Promise<{ actividades: Acti
   };
 }
 
+/** Códigos de los cultivos que el lote del sitio tiene en `dia`. Vacío si el sitio no está en un lote. */
+export async function cultivosDelSitio(sitio: string, dia: string): Promise<{ codigos: string[]; error: string | null }> {
+  const s = await supabase.from("sites").select("plot_id").eq("id", sitio).maybeSingle();
+  if (s.error) return { codigos: [], error: mensajeBase(s.error.message) };
+  const lote = (s.data as { plot_id: string | null } | null)?.plot_id;
+  if (!lote) return { codigos: [], error: null };
+  const r = await actividadesLote(lote);
+  return {
+    codigos: r.actividades.flatMap((x) =>
+      x.crop_code && (x.start_date || "0000-01-01") <= dia && dia <= (x.end_date || "9999-12-31") ? [x.crop_code] : [],
+    ),
+    error: r.error,
+  };
+}
+
 // ---------------------------------------------------------------- resumen por campaña
 
 export type LoteDelResumen = {

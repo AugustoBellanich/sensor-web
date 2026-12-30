@@ -5,7 +5,8 @@
 export const AYUDA = {
   dpv: "Déficit de presión de vapor: demanda de transpiración que el aire ejerce sobre la planta. Bajo: hojas húmedas y riesgo de enfermedades; alto: la planta cierra estomas.",
   deltaT: "Temperatura del aire menos la de bulbo húmedo: indica cuánto dura la gota. Entre 2 y 8 °C es adecuado; más alto se evapora antes de llegar, y más bajo la gota fina queda en el aire y deriva.",
-  hojaMojada: "Horas con el aire a menos de 2 °C del punto de rocío, cuando es probable que se mojen las hojas. Es una estimación: no hay sensor de hoja mojada, y no cuenta lluvia ni riego.",
+  hojaMojada: "Muchos hongos y bacterias necesitan varias horas seguidas de hoja mojada. Se estima con las horas en que el aire está a menos de 2 °C del punto de rocío: no hay sensor de hoja mojada.",
+  sarnaPecan: "Horas con humedad de 90 % o más y 21,1 °C o más en los últimos 14 días. Umbrales: 10 h en variedades muy susceptibles (Western, Wichita), 20 h en las de susceptibilidad media (Stuart, Kiowa) y 30 h en las poco susceptibles (Kanza, Lakota).",
   rocio: "Temperatura a la que el aire se satura y el agua se condensa. A menos de 2 °C de distancia, es probable que las hojas se mojen (rocío o escarcha).",
   carcasa: "Temperatura dentro de la caja, medida por el reloj (±3 °C); no es un dato del aire. Arriba de 45 °C se daña la batería.",
   resumenClima: "Medido a la altura del sensor: a nivel del suelo la helada puede ser más fuerte. Los cortes de más de 3 h no suman horas.",

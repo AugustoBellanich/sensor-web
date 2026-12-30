@@ -9,8 +9,12 @@ import {
   habitual,
   hojaMojada,
   horasDelDia,
+  horasSarna,
+  masLargos,
   percentil,
   puntoRocio,
+  temporadaSarna,
+  textoSarna,
   type PuntoAire,
 } from "@/datos/aire";
 
@@ -82,15 +86,44 @@ describe("un día", () => {
   it("cortes de Delta T: 2 y 8 entran", () => {
     expect([1.9, 2, 8, 8.1].map((v) => estadoDeltaT(v).nivel)).toEqual(["humedo", "bien", "bien", "seco"]);
   });
-  it("hoja mojada: solo las 24 h, y dice con cuántas horas de datos", () => {
-    const x = [
-      p("2026-12-29", 12, 20, 95),
-      p("2026-12-29", 13, 20, 95),
-      p("2026-12-30", 5, 20, 95),
-      p("2026-12-30", 6, 20, 60),
-      p("2026-12-30", 7, null, null),
-    ];
-    expect(hojaMojada(x, Date.parse(a("2026-12-30", 12, 30)))).toEqual({ horas: 2, conDatos: 3 });
+});
+
+describe("enfermedades", () => {
+  const h = (dia: string, desde: number, n: number, t: number, hr: number) => Array.from({ length: n }, (_, i) => p(dia, desde + i, t, hr));
+  it("junta las horas seguidas, también al pasar la medianoche", () => {
+    const x = [...h("2026-12-28", 18, 4, 20, 60), ...h("2026-12-28", 22, 5, 18, 95), ...h("2026-12-29", 3, 3, 20, 60), ...h("2026-12-29", 6, 1, 16, 95), p("2026-12-29", 7, 25, 50)];
+    const m = hojaMojada(x, Date.parse(a("2026-12-30", 12)));
+    expect(m.horas).toBe(6);
+    expect(m.conDatos).toBe(14);
+    expect(m.periodos.map((q) => [q.horas, q.temp, q.enCurso])).toEqual([[5, 18, false], [1, 16, false]]);
+    expect(m.periodos[0].inicio).toBe(Date.parse(a("2026-12-28", 22)));
+    expect(m.porDia).toHaveLength(30);
+    expect(m.porDia.slice(-3)).toEqual([{ dia: "2026-12-28", horas: 2 }, { dia: "2026-12-29", horas: 4 }, { dia: "2026-12-30", horas: null }]);
+  });
+  it("una hora sin datos corta el período, y el que llega al final está en curso", () => {
+    const x = [...h("2026-12-30", 2, 3, 15, 95), p("2026-12-30", 5, null, null), ...h("2026-12-30", 6, 2, 15, 95)];
+    const m = hojaMojada(x, Date.parse(a("2026-12-30", 7, 20)));
+    expect(m.periodos.map((q) => [q.horas, q.enCurso])).toEqual([[3, false], [2, true]]);
+  });
+  it("los más largos, del más nuevo al más viejo", () => {
+    const q = (inicio: number, horas: number) => ({ inicio, horas, temp: 18, enCurso: false });
+    expect(masLargos([q(1, 7), q(2, 9), q(3, 1), q(4, 5)], 3).map((x) => x.inicio)).toEqual([4, 2, 1]);
+  });
+  it("solo cuenta los últimos 30 días", () => {
+    const x = [p("2026-11-30", 11, 15, 95), p("2026-11-30", 13, 15, 95)];
+    expect(hojaMojada(x, Date.parse(a("2026-12-30", 12))).horas).toBe(1);
+  });
+  it("sarna del pecán: los cortes entran, y son 14 días", () => {
+    const hasta = Date.parse(a("2026-12-30", 12));
+    const x = [p("2026-12-30", 1, (70 - 32) / 1.8, 90), p("2026-12-30", 2, 21, 95), p("2026-12-30", 3, 25, 89.9), p("2026-12-16", 13, 22, 95), p("2026-12-16", 12, 22, 95)];
+    expect(horasSarna(x, hasta)).toEqual({ horas: 2, conDatos: 4 });
+  });
+  it("umbrales y temporada", () => {
+    expect([9, 10, 20, 30].map((n) => textoSarna(n, 336).match(/\((\d+) h\)/)![1])).toEqual(["10", "10", "20", "30"]);
+    expect(textoSarna(9, 336)).toContain("Debajo");
+    expect(textoSarna(9, 300)).toContain("Faltan datos");
+    expect(textoSarna(12, 60)).toContain("(10 h)");
+    expect(["2026-08-31", "2026-09-01", "2027-02-28", "2027-03-01"].map(temporadaSarna)).toEqual([false, true, true, false]);
   });
 });
 

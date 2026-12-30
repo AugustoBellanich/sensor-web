@@ -1,12 +1,12 @@
-// Panel del aire (D-196): DPV contra lo habitual del sitio, Delta T medido para pulverizar, horas de hoja mojada
-// probable y DPV por día y hora. Todo sale de los promedios por hora de site_series, sin guardar nada: con la misma
+// Panel del aire (D-196, D-197): DPV contra lo habitual del sitio, Delta T medido para pulverizar, períodos de hoja
+// mojada probable, horas de sarna del pecán y DPV por día y hora. Todo sale de los promedios por hora de site_series, sin guardar nada: con la misma
 // versión y las mismas lecturas da lo mismo.
 //
 // Regla 9 (D-168): si cambia una cuenta, un corte o la ventana, sube VERSION_AIRE y se anota en
 // sensor-central/docs/calidad/informes/2026-12-30-panel-del-aire.md, que dice cómo reproducir cada versión.
 import { fechaHoraArg } from "./grafico";
 
-export const VERSION_AIRE = 1;
+export const VERSION_AIRE = 2;
 
 const HORA = 3600e3;
 const DIA = 24 * HORA;
@@ -123,18 +123,96 @@ export function estadoDeltaT(v: number): EstadoDeltaT {
   return { nivel: "bien", texto: "Temperatura y humedad adecuadas" };
 }
 
-/** Horas con el aire cerca del rocío en las 24 h anteriores a `hasta`, y con cuántas horas de datos se contó. */
-export function hojaMojada(puntos: PuntoAire[], hasta: number): { horas: number; conDatos: number } {
+// ---------------------------------------------------------------- enfermedades
+
+/** Horas seguidas de hoja mojada probable. `inicio` en ms; `enCurso` si llega hasta la última hora con datos. */
+export type PeriodoMojado = { inicio: number; horas: number; temp: number; enCurso: boolean };
+
+/** Los `n` períodos más largos, del más nuevo al más viejo. */
+export function masLargos(periodos: PeriodoMojado[], n: number): PeriodoMojado[] {
+  return [...periodos].sort((a, b) => b.horas - a.horas || b.inicio - a.inicio).slice(0, n).sort((a, b) => b.inicio - a.inicio);
+}
+
+export type HojaMojada = {
+  horas: number;
+  /** Horas con datos en la ventana, para decir con cuánto se contó. */
+  conDatos: number;
+  /** Del más viejo al más nuevo. */
+  periodos: PeriodoMojado[];
+  /** Horas mojadas de cada día de la ventana, del más viejo al más nuevo; null si el día no tiene datos. */
+  porDia: { dia: string; horas: number | null }[];
+};
+
+/**
+ * Hoja mojada probable en los DIAS_HABITUAL días anteriores a `hasta`: horas con el aire a menos de CERCA_DEL_ROCIO del
+ * punto de rocío. Una hora seca o sin datos corta el período.
+ */
+export function hojaMojada(puntos: PuntoAire[], hasta: number): HojaMojada {
+  const desde = hasta - DIAS_HABITUAL * DIA;
+  const dias = new Map<string, number>();
+  const periodos: PeriodoMojado[] = [];
+  let conDatos = 0;
+  let ultima = 0;
+  const orden = puntos
+    .map((p) => ({ ...p, ms: Date.parse(p.t), rocio: puntoRocio(p.air_temp, p.humidity) }))
+    .filter((p) => p.rocio != null && p.ms > desde && p.ms <= hasta)
+    .sort((a, b) => a.ms - b.ms);
+  for (const p of orden) {
+    conDatos++;
+    ultima = p.ms;
+    const { dia } = diaYHora(p.ms);
+    const mojada = p.air_temp! - p.rocio! < CERCA_DEL_ROCIO;
+    dias.set(dia, (dias.get(dia) ?? 0) + (mojada ? 1 : 0));
+    if (!mojada) continue;
+    const u = periodos[periodos.length - 1];
+    if (u && u.inicio + u.horas * HORA === p.ms) {
+      u.temp = (u.temp * u.horas + p.air_temp!) / (u.horas + 1);
+      u.horas++;
+    } else periodos.push({ inicio: p.ms, horas: 1, temp: p.air_temp!, enCurso: false });
+  }
+  const u = periodos[periodos.length - 1];
+  if (u) u.enCurso = u.inicio + (u.horas - 1) * HORA === ultima;
+  const fin = Date.parse(diaYHora(hasta).dia);
+  const porDia = Array.from({ length: DIAS_HABITUAL }, (_, i) => {
+    const dia = new Date(fin - (DIAS_HABITUAL - 1 - i) * DIA).toISOString().slice(0, 10);
+    return { dia, horas: dias.get(dia) ?? null };
+  });
+  return { horas: periodos.reduce((a, p) => a + p.horas, 0), conDatos, periodos, porDia };
+}
+
+/**
+ * Horas de sarna del pecán (Venturia effusa), criterio del Pecan Scab Advisor de Oklahoma Mesonet (Lee, 2023): horas con
+ * humedad de 90 % o más y 70 °F (21,1 °C) o más en los últimos 14 días. Umbrales por susceptibilidad de la variedad. Sin
+ * validar en la Argentina; no descuenta tratamientos ni cuenta la lluvia.
+ */
+export const SARNA_PECAN = { humedad: 90, temp: (70 - 32) / 1.8, dias: 14, umbrales: [10, 20, 30] } as const;
+
+export function horasSarna(puntos: PuntoAire[], hasta: number): { horas: number; conDatos: number } {
   let horas = 0;
   let conDatos = 0;
   for (const p of puntos) {
     const t = Date.parse(p.t);
-    const r = puntoRocio(p.air_temp, p.humidity);
-    if (r == null || t > hasta || t <= hasta - DIA) continue;
+    if (!valida(p.air_temp, p.humidity) || t > hasta || t <= hasta - SARNA_PECAN.dias * DIA) continue;
     conDatos++;
-    if (p.air_temp! - r < CERCA_DEL_ROCIO) horas++;
+    if (p.humidity! >= SARNA_PECAN.humedad && p.air_temp! >= SARNA_PECAN.temp) horas++;
   }
   return { horas, conDatos };
+}
+
+/** De septiembre a febrero: la temporada del modelo (1/3 al 31/8) pasada al hemisferio sur. */
+export function temporadaSarna(dia: string): boolean {
+  const mes = Number(dia.slice(5, 7));
+  return mes >= 9 || mes <= 2;
+}
+
+/** Con menos del 90 % de las horas, estar debajo del umbral no dice nada; llegar a él, sí. */
+export function textoSarna(horas: number, conDatos: number): string {
+  const [a, b, c] = SARNA_PECAN.umbrales;
+  if (horas >= c) return `Llega al umbral de todas las variedades (${c} h)`;
+  if (horas >= b) return `Llega al umbral de las variedades de susceptibilidad media (${b} h)`;
+  if (horas >= a) return `Llega al umbral de las variedades muy susceptibles (${a} h)`;
+  if (conDatos < SARNA_PECAN.dias * 24 * 0.9) return "Faltan datos para comparar con los umbrales";
+  return `Debajo del umbral de las variedades muy susceptibles (${a} h)`;
 }
 
 // ---------------------------------------------------------------- por día y hora

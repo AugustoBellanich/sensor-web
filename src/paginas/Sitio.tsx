@@ -36,10 +36,10 @@ import { Barra, Contenido } from "@/componentes/Marco";
 import { Medidor } from "@/componentes/Medidor";
 import {
   CuadroAire,
-  HojaMojada,
   TarjetasAire,
   useAireReciente,
 } from "@/componentes/PanelAire";
+import { RiesgoEnfermedades } from "@/componentes/RiesgoEnfermedades";
 import { Receptor } from "@/componentes/Receptor";
 import { SelectorPeriodo } from "@/componentes/SelectorPeriodo";
 import {
@@ -960,9 +960,9 @@ function ClimaAhora({
             unidad="%"
           />
         </div>
-        <HojaMojada ultima={a.t} aire={aire} />
       </Tarjeta>
       <TarjetasAire a={a} campo={info.establishment_id} aire={aire} />
+      <RiesgoEnfermedades sitio={info.id} ultima={a.t} aire={aire} />
       {hoy ? (
         <Tarjeta titulo="Hoy">
           <div className="grid grid-cols-2 gap-3">
