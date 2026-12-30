@@ -33,9 +33,9 @@ import {
   type Lote,
   type Variedad,
 } from "@/datos/campos";
-import { armarEventoCuaderno, cuadernoLote, enviarEventoCuaderno, hoyArg, textoEstadoFenologico, type EventoCuaderno, type EventoCuadernoParaBase } from "@/datos/cuaderno";
+import { armarEventoCuaderno, cuadernoLote, enviarEventoCuaderno, hoyArg, type EventoCuaderno, type EventoCuadernoParaBase } from "@/datos/cuaderno";
 import type { EstadoFenologico } from "@/datos/estadoCampo";
-import { avisoInicio, errorEstado, estadosDelGrupo, listaFenologia, ultimoEstado } from "@/datos/fenologia";
+import { avisoInicio, errorEstado, estadosDelGrupo, listaFenologia, nombreEstado, ultimoEstado } from "@/datos/fenologia";
 import { actividadesLote, actividadSuperpuesta, type ActividadConFechas, type ActividadDelLote } from "@/datos/lotes";
 import { leerNumero } from "@/datos/riego";
 import { useConsulta } from "@/datos/useConsulta";
@@ -185,7 +185,7 @@ function Formulario({
   const cultivo = cultivos.find((x) => x.code === codigo);
   const perenne = !!cultivo?.perennial || (!cultivo && !!otro);
   const opcionesEstado = estadosDelGrupo(estados, cultivo?.group_name);
-  const anotado = inicial ? ultimoEstado(eventos, inicial.start_date) : null;
+  const anotado = inicial ? ultimoEstado(eventos, inicial.start_date, inicial.end_date) : null;
   const sinFecha = !anotado && inicial?.phenological_stage ? inicial.phenological_stage : null;
   const hileras = leerNumero(entreHileras);
   const plantas = leerNumero(entrePlantas);
@@ -462,7 +462,7 @@ function Formulario({
           </div>
           <p className="mt-2 text-[13px] text-texto-2">
             {anotado
-              ? `Último anotado: ${estados.find((x) => x.code === anotado.codigo && x.group_name === opcionesEstado[0]?.group_name)?.label ?? textoEstadoFenologico(anotado.codigo)}, visto el ${dmy(anotado.fecha)}. `
+              ? `Último anotado: ${nombreEstado(anotado, opcionesEstado)}, visto el ${dmy(anotado.fecha)}. `
               : sinFecha
                 ? `La ficha dice “${sinFecha}”, sin fecha. Elegí el estado y qué día lo viste. `
                 : ""}

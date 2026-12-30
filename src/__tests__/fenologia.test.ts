@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { EstadoFenologico } from "@/datos/estadoCampo";
-import { avisoInicio, errorEstado, estadosDelGrupo, ultimoEstado } from "@/datos/fenologia";
+import { avisoInicio, errorEstado, estadosDelGrupo, nombreEstado, ultimoEstado } from "@/datos/fenologia";
 
 const e = (group_name: string, code: string, sort: number): EstadoFenologico => ({ group_name, code, label: code, bbch: null, sort });
 const LISTA = [e("Olivo", "envero", 2), e("Olivo", "floracion", 1), e("General", "maduracion", 1)];
@@ -18,10 +18,19 @@ describe("estado fenológico en la ficha del cultivo", () => {
       kind: "observacion" as const, occurred_on, created_at: `${occurred_on}T10:00:00Z`, voided_at: null, data: (codigo ? { phenology_code: codigo } : { pest: "pulgón" }) as Record<string, string>, ...extra,
     });
     const eventos = [x("2026-10-05", "floracion"), x("2026-11-02", "cuaje"), x("2026-12-01", "envero", { voided_at: "2026-12-02" }), x("2026-12-10", null)];
-    expect(ultimoEstado(eventos, "2022-01-01")).toEqual({ codigo: "cuaje", fecha: "2026-11-02" });
+    expect(ultimoEstado(eventos, "2022-01-01")).toEqual({ codigo: "cuaje", texto: null, fecha: "2026-11-02" });
+    expect(ultimoEstado(eventos, "2022-01-01", "2026-10-31")?.codigo).toBe("floracion");
     expect(ultimoEstado(eventos, "2026-11-20")).toBeNull();
     // El mismo día vale el cargado después.
     expect(ultimoEstado([x("2026-11-02", "b", { created_at: "2026-11-02T12:00:00Z" }), x("2026-11-02", "a")], null)?.codigo).toBe("b");
+  });
+
+  it("lo escrito a mano en el cuaderno también vale, con su fecha", () => {
+    const u = ultimoEstado([{ kind: "observacion", occurred_on: "2026-11-02", created_at: "2026-11-02T10:00:00Z", voided_at: null, data: { phenology: "50 % de flores" } }], null)!;
+    expect(u).toEqual({ codigo: null, texto: "50 % de flores", fecha: "2026-11-02" });
+    expect(nombreEstado(u, LISTA)).toBe("50 % de flores");
+    expect(nombreEstado({ codigo: "envero", texto: null, fecha: "" }, [{ ...LISTA[0]!, label: "Envero" }])).toBe("Envero");
+    expect(nombreEstado({ codigo: "inicio_floracion", texto: null, fecha: "" }, LISTA)).toBe("Inicio floracion");
   });
 
   it("la fecha tiene que caer dentro del cultivo", () => {
