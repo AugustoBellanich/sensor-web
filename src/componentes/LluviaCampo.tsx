@@ -1,6 +1,6 @@
 // Tarjeta "Lluvia del campo" (D-193): el total de la campaña con su período a la vista, los últimos 30 días y las
 // barras por mes; la lista, plegada, para corregir o anular una lluvia una sola vez para todos los lotes.
-import { Ban, Pencil } from "lucide-react";
+import { Ban, CloudRain, Pencil } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
@@ -33,6 +33,7 @@ export function LluviaCampo({ campo, mesCampana, puedeEditar, alCambiar }: { cam
   return (
     <Tarjeta
       titulo="Lluvia del campo"
+      icono={CloudRain}
       guia="lluvia"
       derecha={
         puedeEditar ? (

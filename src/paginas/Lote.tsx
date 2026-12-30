@@ -3,7 +3,20 @@
 // lluvias, se cambia el sistema de riego y se anula un evento mal cargado; redibujar y editar el
 // cultivo, en sus pantallas. La historia del lote (de dónde viene, dividir, terminar) va a un costado;
 // un lote terminado se muestra con LoteTerminado.
-import { Ban, CloudRain, Download, Droplets, FileText, NotebookPen, Pencil, Spline } from "lucide-react";
+import {
+  Ban,
+  CloudRain,
+  Download,
+  Droplets,
+  FileText,
+  MapPin,
+  NotebookPen,
+  Pencil,
+  Spline,
+  Sprout,
+  TreeDeciduous,
+  Warehouse,
+} from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -255,7 +268,7 @@ export function Lote() {
             ) : null}
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
-                <Tarjeta titulo={`Sitios del lote (${sitios.length})`} guia="sitios">
+                <Tarjeta titulo={`Sitios del lote (${sitios.length})`} icono={MapPin} guia="sitios">
                   {sitios.length ? (
                     sitios.map((x) => (
                       <FilaSitio
@@ -273,6 +286,7 @@ export function Lote() {
                 {sitios.length ? <SueloLote lote={id} /> : null}
                 <Tarjeta
                   titulo="Riegos y lluvias"
+                  icono={CloudRain}
                   guia="eventos"
                   derecha={
                     <Segmento
@@ -331,6 +345,7 @@ export function Lote() {
               <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
                 <Tarjeta
                   titulo="Forma"
+                  icono={Spline}
                   derecha={
                     k?.can_edit ? (
                       <Link
@@ -387,6 +402,7 @@ export function Lote() {
                 </Tarjeta>
                 <Tarjeta
                   titulo={a ? NOMBRE_ACTIVIDAD[a.activity_type] : "Cultivo"}
+                  icono={Sprout}
                   guia="cultivo"
                   derecha={
                     k?.can_edit ? (
@@ -452,6 +468,7 @@ export function Lote() {
                 </Tarjeta>
                 <Tarjeta
                   titulo="Riego del lote"
+                  icono={Droplets}
                   guia="riego"
                   derecha={
                     k?.can_edit ? (
@@ -498,7 +515,8 @@ export function Lote() {
                   )}
                 </Tarjeta>
                 <Tarjeta
-                  titulo="Cubierta"
+                  titulo="Cubierta del cultivo"
+                  icono={Warehouse}
                   derecha={
                     k?.can_edit ? (
                       <Link
@@ -521,11 +539,14 @@ export function Lote() {
                       </FilaDato>
                     </>
                   ) : (
-                    <p className="text-[13px] text-texto-2">A cielo abierto.</p>
+                    <p className="text-[13px] text-texto-2">
+                      A cielo abierto, sin invernadero, túnel ni malla.
+                    </p>
                   )}
                 </Tarjeta>
                 <Tarjeta
-                  titulo="Copa"
+                  titulo="Dimensiones de la copa"
+                  icono={TreeDeciduous}
                   derecha={
                     <Link
                       to={`/campo/${campo}/lote/${id}/copa`}
@@ -536,22 +557,21 @@ export function Lote() {
                   }
                 >
                   {c.datos?.copa ? (
-                    <p className="text-[13px] text-texto-2">
-                      {c.datos.copa.fc != null ? (
-                        <span className="font-medium text-tinta">
-                          {Math.round(c.datos.copa.fc * 100)} % de cobertura
-                        </span>
-                      ) : (
-                        "Sin cobertura calculada"
-                      )}
-                      {c.datos.copa.height_m != null
-                        ? `, ${coma(c.datos.copa.height_m)} m de alto`
-                        : ""}
-                      , medida el {fecha(c.datos.copa.measured_on)}.
-                    </p>
+                    <>
+                      {c.datos.copa.height_m != null ? (
+                        <FilaDato etiqueta="Altura">{coma(c.datos.copa.height_m)} m</FilaDato>
+                      ) : null}
+                      {c.datos.copa.width_across_m != null ? (
+                        <FilaDato etiqueta="Ancho de copa">{coma(c.datos.copa.width_across_m)} m</FilaDato>
+                      ) : null}
+                      <FilaDato etiqueta="Cobertura de copa">
+                        {c.datos.copa.fc != null ? `${Math.round(c.datos.copa.fc * 100)} %` : "Sin calcular"}
+                      </FilaDato>
+                      <FilaDato etiqueta="Medición">{fecha(c.datos.copa.measured_on)}</FilaDato>
+                    </>
                   ) : (
                     <p className="text-[13px] text-texto-2">
-                      Sin medición de copa.
+                      Sin altura, ancho ni cobertura de copa cargados.
                     </p>
                   )}
                 </Tarjeta>

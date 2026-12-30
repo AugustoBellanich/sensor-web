@@ -1,5 +1,6 @@
 // Suelo de un lote (D-106): el perfil de cada sitio, uno al lado del otro, sin promediar. Sirve para
 // ver si los sitios se parecen y caracterizan el lote, o si el lote tiene suelos distintos.
+import { Layers } from "lucide-react";
 import { useCallback } from "react";
 import { Link } from "react-router";
 
@@ -25,7 +26,7 @@ export function SueloLote({ lote }: { lote: string }) {
   if (c.error || !sitios.length) return null;
   const conPerfil = sitios.filter((s) => s.description);
   return (
-    <Tarjeta titulo="Suelo">
+    <Tarjeta titulo="Suelo" icono={Layers}>
       {conPerfil.length ? (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {sitios.map((s) => (

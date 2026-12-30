@@ -1,7 +1,7 @@
 // Cuaderno del lote en su ficha (D-143): los eventos del más nuevo al más viejo, con filtro por tipo.
 // Cada uno en una línea; lo anulado queda tachado con el motivo. Quien edita el campo carga, corrige
 // y anula desde acá.
-import { Ban, Pencil, Plus } from "lucide-react";
+import { Ban, NotebookPen, Pencil, Plus } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router";
 
@@ -38,6 +38,7 @@ export function CuadernoLote({ campo, lote, puedeEditar }: { campo: string; lote
   return (
     <Tarjeta
       titulo="Cuaderno"
+      icono={NotebookPen}
       guia="cuaderno"
       derecha={
         puedeEditar ? (

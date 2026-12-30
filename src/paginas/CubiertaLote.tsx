@@ -40,7 +40,7 @@ export function CubiertaLote() {
           { texto: "Inicio", a: "/" },
           { texto: k?.name ?? "Campo", a: `/campo/${campoId}` },
           { texto: lote?.name ?? "Lote", a: `/campo/${campoId}/lote/${loteId}` },
-          { texto: "Cubierta" },
+          { texto: "Cubierta del cultivo" },
         ]}
       />
       <Contenido ancho={1080}>
@@ -98,7 +98,7 @@ function Formulario({
   return (
     <>
       <Titulo
-        titulo={`Cubierta · ${lote.name}`}
+        titulo={`Cubierta del cultivo · ${lote.name}`}
         datos={
           <span>
             {vigente

@@ -1,7 +1,7 @@
 // Un lote que dejó de existir (D-145): cuándo terminó, de dónde venía y en qué siguió, su última
 // forma, sus riegos y lluvias hasta el fin, y las acciones para corregir un error de carga
 // (reabrir, o deshacer la división o la unión). Sus datos siguen en las campañas en que existió.
-import { CloudRain, Droplets, FileText, Flag, RotateCcw, Spline, Undo2 } from "lucide-react";
+import { CloudRain, Droplets, FileText, Flag, History, RotateCcw, Spline, Undo2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 
@@ -73,7 +73,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
       />
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
-          <Tarjeta titulo="Historia">
+          <Tarjeta titulo="Historia" icono={History}>
             <div className="flex flex-col gap-1.5 text-[13px] text-texto-2">
               {lote.origin.length ? (
                 <p>
@@ -117,7 +117,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
               </div>
             ) : null}
           </Tarjeta>
-          <Tarjeta titulo="Riegos y lluvias (dos años antes del fin)">
+          <Tarjeta titulo="Riegos y lluvias (dos años antes del fin)" icono={CloudRain}>
             {agua.cargando ? <Cargando /> : null}
             <Aviso mensaje={agua.error} />
             {!agua.cargando && !agua.error && !eventos.length ? (
@@ -143,7 +143,7 @@ export function LoteTerminado({ campo, lote, alCambiar }: { campo: DetalleCampo;
           <CuadernoLote campo={campo.id} lote={lote.id} puedeEditar={false} />
         </div>
         <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
-          <Tarjeta titulo="Última forma">
+          <Tarjeta titulo="Última forma" icono={Spline}>
             {lote.boundary ? (
               <MapaCampo alto={260} etiqueta={`Última forma de ${lote.name}`} poligonos={[{ id: lote.id, puntos: anillo(lote.boundary), destacado: true }]} puntos={[]} />
             ) : (

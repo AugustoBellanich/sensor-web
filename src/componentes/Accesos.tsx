@@ -1,6 +1,6 @@
 // Quién tiene acceso a un equipo o a un campo, y compartir: elegir la persona (sugerencias),
 // cambiar el permiso en la misma fila, quitar, e invitar un correo que todavía no tiene cuenta.
-import { Clock, Send, UserRound } from "lucide-react";
+import { Clock, Send, UserRound, Users } from "lucide-react";
 import { useCallback, useState, type FormEvent, type ReactNode } from "react";
 
 import { SelectorPersona } from "@/componentes/SelectorPersona";
@@ -78,7 +78,7 @@ export function Accesos({ titulo, tipo, id, miId, miembros, gestiona, compartir,
   }
 
   return (
-    <Tarjeta titulo={titulo}>
+    <Tarjeta titulo={titulo} icono={Users}>
       {miembros.map((m) => {
         const editable = gestiona && m.role !== "owner" && m.user_id !== miId;
         return (

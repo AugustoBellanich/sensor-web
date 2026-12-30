@@ -297,6 +297,7 @@ export type MedicionCopa = {
   measured_on: string;
   fc: number | null;
   height_m: number | null;
+  width_across_m: number | null;
   notes: string | null;
 };
 
