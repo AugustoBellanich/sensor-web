@@ -25,7 +25,7 @@ import {
   type PuntoAire,
 } from "@/datos/aire";
 import { hoyArgentina, marcasEje } from "@/datos/grafico";
-import { serieSitio, type LecturaAire } from "@/datos/series";
+import { aireHorario, type LecturaAire } from "@/datos/series";
 import { AYUDA } from "@/datos/textos";
 import { useConsulta } from "@/datos/useConsulta";
 
@@ -40,8 +40,8 @@ export function useAireReciente(sitio: string, ultima: string) {
   return useConsulta(
     useCallback(async () => {
       const inicio = Date.parse(`${dia}T00:00:00-03:00`);
-      const r = await serieSitio(sitio, inicio - DIAS_HABITUAL * 86400e3, inicio + 86400e3, 3600);
-      const puntos: PuntoAire[] = r.c01.map((p) => ({ t: p.t, air_temp: p.air_temp, humidity: p.humidity }));
+      const r = await aireHorario(sitio, inicio - DIAS_HABITUAL * 86400e3, inicio + 86400e3);
+      const puntos: PuntoAire[] = r.puntos.map((p) => ({ t: p.t, air_temp: p.air_temp, humidity: p.humidity }));
       return { puntos, error: r.error };
     }, [sitio, dia]),
     `aire:${sitio}:${dia}`,
