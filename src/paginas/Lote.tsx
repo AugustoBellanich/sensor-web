@@ -287,7 +287,7 @@ export function Lote() {
                 {k && a ? (
                   <SeguimientoCultivo campo={k} lote={l} estado={estadoLote} />
                 ) : null}
-                {sitios.length ? <SueloLote lote={id} /> : null}
+                {sitios.length ? <SueloLote lote={id} sitios={sitios} puedeEditar={!!k?.can_edit} /> : null}
                 <Tarjeta
                   titulo="Riegos y lluvias"
                   icono={CloudRain}
