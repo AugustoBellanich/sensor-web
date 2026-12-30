@@ -5,15 +5,17 @@ import type { SitioCampo } from "@/datos/campos";
 import {
   acumular,
   aguaDelCultivo,
+  anclar,
   etapaDeBbch,
   etapaPorDias,
-  faltantes,
   inicioGrados,
   invierno,
   PARAMETROS,
+  porteDe,
   seguimiento,
   sensorDeAire,
   suma,
+  tramos,
   ultimoInicio,
 } from "@/datos/cultivo";
 
@@ -65,15 +67,20 @@ describe("seguimiento", () => {
     }
   });
 
-  it("el estado cargado manda sobre la fecha, salvo que sea viejo", () => {
+  it("el estado cargado manda sobre la fecha, y el viejo sigue ubicando el ciclo mientras dure", () => {
     expect(seguimiento(act("girasol", "2026-12-19"), false, "Extensivos", estado("6"), HOY)).toMatchObject({ etapa: "media", origen: "estado" });
-    expect(seguimiento(act("girasol", "2026-12-19"), false, "Extensivos", estado("6", true), HOY)).toMatchObject({ etapa: "inicial", origen: "siembra" });
+    const viejo = (on: string, bbch: string) => ({ on, label: "x", bbch, viejo: true });
+    // 4 hojas el 1/12 con siembra del 20/11: venía adelantado y hoy, 29 días después, sigue en crecimiento.
+    expect(seguimiento(act("girasol", "2026-11-20"), false, "Extensivos", viejo("2026-12-01", "14"), HOY)).toMatchObject({ etapa: "desarrollo", origen: "estado", ciclo: { inicio: "2026-11-06" } });
+    // Anterior a la siembra (otro cultivo) o de un ciclo que ya terminó: no cuenta.
+    expect(seguimiento(act("girasol", "2026-12-19"), false, "Extensivos", viejo("2026-11-01", "6"), HOY)).toMatchObject({ etapa: "inicial", origen: "siembra" });
+    expect(seguimiento(act("almendro"), true, "Frutos secos", viejo("2026-03-20", "89"), HOY)).toMatchObject({ etapa: "media", origen: "calendario" });
   });
 
   it("perenne de hoja caduca: calendario en verano, reposo en invierno; la fecha de carga no cuenta", () => {
     expect(seguimiento(act("almendro", "2026-12-19"), true, "Frutos secos", null, HOY)).toMatchObject({ etapa: "media", origen: "calendario" });
-    expect(seguimiento(act("almendro"), true, "Frutos secos", null, "2026-07-10")).toEqual({ tipo: "reposo", origen: "calendario" });
-    expect(seguimiento(act("almendro"), true, "Frutos secos", estado("00"), "2026-08-20")).toEqual({ tipo: "reposo", origen: "estado" });
+    expect(seguimiento(act("almendro"), true, "Frutos secos", null, "2026-07-10")).toMatchObject({ tipo: "reposo", ciclo: { origen: "calendario", inicio: "2025-09-01" } });
+    expect(seguimiento(act("almendro"), true, "Frutos secos", estado("00"), "2026-08-20")).toMatchObject({ tipo: "reposo" });
     expect(seguimiento(act("pistacho"), true, "Frutos secos", null, HOY)).toEqual({ tipo: "falta", que: "estado" });
   });
 
@@ -83,6 +90,25 @@ describe("seguimiento", () => {
     if (s.tipo === "activo") expect(s.kc("2026-07-10")).toBe(0.5);
     const c = seguimiento(act("naranjo"), true, "Cítricos", estado("6"), HOY);
     expect(c).toMatchObject({ origen: "calendario" });
+  });
+
+  it("lo observado corre el ciclo lo mínimo y desde ahí sigue solo", () => {
+    const d = [20, 40, 50, 30] as const;
+    expect(tramos(d)[2]).toEqual({ etapa: "media", desde: 60, hasta: 110 });
+    // Adelantado: a los 10 días ya está en desarrollo; atrasado: a los 80 sigue en desarrollo; en fecha: no se toca.
+    expect(anclar("2026-12-01", "2026-12-11", "desarrollo", d)).toBe("2026-11-21");
+    expect(anclar("2026-10-01", "2026-12-20", "desarrollo", d)).toBe("2026-10-22");
+    expect(anclar("2026-11-01", "2026-12-01", "desarrollo", d)).toBe("2026-11-01");
+    expect(anclar(null, "2026-12-20", "inicial", d)).toBe("2026-12-10");
+    // Brotación vista en agosto: es el ciclo que empieza, no el del año anterior.
+    const s = seguimiento(act("almendro"), true, "Frutos secos", { on: "2026-08-20", label: "Brotación", bbch: "07", viejo: false }, "2026-08-25");
+    expect(s).toMatchObject({ tipo: "activo", etapa: "inicial", origen: "estado", ciclo: { inicio: "2026-08-20" } });
+    // Sin fecha de siembra, con lo observado alcanza.
+    expect(seguimiento(act("girasol"), false, "Extensivos", estado("6"), HOY)).toMatchObject({ tipo: "activo", etapa: "media", origen: "estado" });
+  });
+
+  it("el porte decide cómo se dibuja", () => {
+    expect([porteDe("girasol", false), porteDe("almendro", true), porteDe("olivo", true), porteDe("naranjo", true)]).toEqual(["anual", "caduco", "perenne", "perenne"]);
   });
 
   it("con cubierta viva entre hileras usa su Kc", () => {
@@ -159,14 +185,5 @@ describe("grados-día y frío", () => {
     expect(invierno(HOY)).toEqual({ desde: "2026-05-01", hasta: "2026-08-31", anio: "2026", enCurso: false });
     expect(invierno("2027-03-01").anio).toBe("2026");
     expect(invierno("2027-06-10")).toEqual({ desde: "2027-05-01", hasta: "2027-06-09", anio: "2027", enCurso: true });
-  });
-});
-
-describe("lo que falta cargar", () => {
-  it("pide solo lo que falta", () => {
-    expect(faltantes({ codigo: "girasol", perenne: false, siembra: null, variedad: null, estado: null, sistema: false }).map((x) => x.que)).toEqual([
-      "Fecha de siembra", "Estado fenológico en el cuaderno", "Variedad", "Sistema de riego",
-    ]);
-    expect(faltantes({ codigo: "olivo", perenne: true, siembra: null, variedad: "Arauco", estado: estado("71"), sistema: true })).toEqual([]);
   });
 });

@@ -44,7 +44,7 @@ export const GUIAS = {
   ],
   lote: [
     { ancla: "sitios", titulo: "Sitios del lote", texto: "Abrí un sitio para ver sus gráficos y descargar sus lecturas." },
-    { ancla: "seguimiento", titulo: "Seguimiento del cultivo", texto: "Etapa, consumo de agua estimado y grados-día. Se completa a medida que cargás siembra, estado y variedad." },
+    { ancla: "seguimiento", titulo: "Ciclo del cultivo", texto: "En qué etapa está, cuánta agua consume esta semana y el calor acumulado. Mejora si anotás la siembra o el estado fenológico." },
     { ancla: "cultivo", titulo: "Cultivo", texto: "Cultivo, variedad y marco de plantación. El marco se usa para pasar el riego por goteo a mm." },
     { ancla: "riego", titulo: "Riego del lote", texto: "Con el sistema cargado, las horas de riego se pasan a mm." },
     { ancla: "eventos", titulo: "Riegos y lluvias", texto: AYUDA.eventos },

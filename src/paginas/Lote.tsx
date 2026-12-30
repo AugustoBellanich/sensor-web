@@ -285,7 +285,7 @@ export function Lote() {
                   )}
                 </Tarjeta>
                 {k && a ? (
-                  <SeguimientoCultivo campo={k} lote={l} estado={estadoLote} sistema={!!s} eventos={agua.datos ? eventos : null} />
+                  <SeguimientoCultivo campo={k} lote={l} estado={estadoLote} />
                 ) : null}
                 {sitios.length ? <SueloLote lote={id} /> : null}
                 <Tarjeta

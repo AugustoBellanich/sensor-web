@@ -15,12 +15,13 @@ export const VERSION_CULTIVO = 1;
 
 export type Etapa = "reposo" | "inicial" | "desarrollo" | "media" | "final";
 
-export const NOMBRE_ETAPA: Record<Etapa, string> = {
-  reposo: "Reposo",
-  inicial: "Inicial",
-  desarrollo: "Desarrollo",
-  media: "Media",
-  final: "Final",
+/** Cómo se ve el cultivo a lo largo del ciclo: anual, de hoja caduca o de hoja perenne. */
+export type Porte = "anual" | "caduco" | "perenne";
+
+/** Nombre de cada etapa en palabras del lote. Los de hoja perenne no tienen etapas marcadas. */
+export const NOMBRE_ETAPA: Record<Exclude<Porte, "perenne">, Record<Etapa, string>> = {
+  anual: { reposo: "Sin cultivo", inicial: "Implantación", desarrollo: "Crecimiento", media: "Plena cobertura", final: "Madurez" },
+  caduco: { reposo: "Reposo", inicial: "Brotación", desarrollo: "Crecimiento", media: "Plena hoja", final: "Fin de ciclo" },
 };
 
 type Kc = readonly [ini: number, med: number, fin: number];
@@ -152,53 +153,101 @@ function kcDeEtapa(e: Etapa, [ini, med, fin]: Kc): number | null {
   return { reposo: null, inicial: ini, desarrollo: (ini + med) / 2, media: med, final: (med + fin) / 2 }[e];
 }
 
+/** Primer día (desde el inicio del ciclo) y primer día de la siguiente, de cada etapa. */
+export function tramos(dias: Duracion): { etapa: Exclude<Etapa, "reposo">; desde: number; hasta: number }[] {
+  let d = 0;
+  return (["inicial", "desarrollo", "media", "final"] as const).map((etapa, i) => ({ etapa, desde: d, hasta: (d += dias[i]!) }));
+}
+
+/**
+ * Inicio del ciclo corrido lo mínimo para que el día de la observación caiga en la etapa observada: si el lote viene
+ * adelantado o atrasado, se corre todo el ciclo. Sin fecha de referencia, la observación va en el medio de su etapa.
+ */
+export function anclar(inicio: string | null, observado: string, etapa: Etapa, dias: Duracion): string | null {
+  const t = tramos(dias).find((x) => x.etapa === etapa);
+  if (!t) return inicio;
+  if (!inicio) return sumarDias(observado, -Math.floor((t.desde + t.hasta) / 2));
+  const d = diasEntre(inicio, observado);
+  return sumarDias(observado, -Math.min(Math.max(d, t.desde), t.hasta - 1));
+}
+
+/** En los perennes, una brotación de agosto es del ciclo que empieza y no del anterior: vale el año que menos se corre. */
+function cicloObservado(ref: string | null, perenne: boolean, observado: string, etapa: Etapa, dias: Duracion): string | null {
+  const anio = (f: string, n: number) => `${Number(f.slice(0, 4)) + n}${f.slice(4)}`;
+  const refs = ref && perenne ? [-1, 0, 1].map((n) => anio(ref, n)) : [ref];
+  return refs
+    .map((r) => ({ r, inicio: anclar(r, observado, etapa, dias) }))
+    .sort((x, y) => corrida(x) - corrida(y))[0]!.inicio;
+}
+const corrida = (x: { r: string | null; inicio: string | null }): number => (x.r && x.inicio ? Math.abs(diasEntre(x.r, x.inicio)) : 0);
+
 export type EstadoCargado = { on: string; label: string | null; bbch: string | null; viejo: boolean } | null;
+
+/** De dónde sale la etapa: el estado cargado, la fecha de siembra o el calendario de referencia. */
+export type Origen = "estado" | "siembra" | "calendario";
+
+/** El ciclo para dibujarlo: cuándo empezó, cuánto dura cada etapa y el Kc de cada día. */
+export type Ciclo = { inicio: string; origen: Origen; dias: Duracion; kcDia: (dia: number) => number };
 
 export type Seguimiento =
   | { tipo: "sin_parametros" }
   | { tipo: "falta"; que: "siembra" | "estado" }
   | { tipo: "sin_sembrar"; siembra: string }
-  | { tipo: "terminado"; siembra: string }
-  | { tipo: "reposo"; origen: "estado" | "calendario" }
+  | { tipo: "terminado"; ciclo: Ciclo }
+  | { tipo: "reposo"; ciclo: Ciclo | null }
   | {
       tipo: "activo";
       etapa: Etapa;
-      /** De dónde sale la etapa: el estado cargado, la fecha de siembra o el calendario de referencia. */
-      origen: "estado" | "siembra" | "calendario";
+      origen: Origen;
+      ciclo: Ciclo | null;
       /** Kc de una fecha: hoy o un día del pronóstico. null si ese día el cultivo ya terminó. */
       kc: (fecha: string) => number | null;
     };
 
 type DeActividad = Pick<Actividad, "crop_code" | "start_date" | "inter_row_cover">;
 
+export const porteDe = (codigo: string | null, perenne: boolean): Porte =>
+  !perenne ? "anual" : codigo && PARAMETROS[codigo] && !PARAMETROS[codigo].caduco ? "perenne" : "caduco";
+
 export function seguimiento(a: DeActividad, perenne: boolean, grupo: string | null, estado: EstadoCargado, hoy: string): Seguimiento {
   const p = a.crop_code ? PARAMETROS[a.crop_code] : undefined;
   if (!p) return { tipo: "sin_parametros" };
   const kc = a.inter_row_cover === "cubierta_vegetal" && p.kcCubierta ? p.kcCubierta : p.kc;
   // En los de hoja perenne el Kc casi no cambia: el estado se muestra, pero manda el calendario.
-  const usaEstado = !(perenne && !p.caduco);
-  const etapa = usaEstado && estado && !estado.viejo ? etapaDeBbch(estado.bbch, grupo) : null;
-  if (etapa === "reposo") return { tipo: "reposo", origen: "estado" };
-  if (etapa) {
-    const fijo = kcDeEtapa(etapa, kc);
-    return { tipo: "activo", etapa, origen: "estado", kc: () => fijo };
+  const anotado = estado && !(perenne && !p.caduco) ? etapaDeBbch(estado.bbch, grupo) : null;
+  const visto = estado?.viejo ? null : anotado;
+
+  if (!perenne && a.start_date && a.start_date > hoy) return { tipo: "sin_sembrar", siembra: a.start_date };
+  if (!p.dias) {
+    // Sin duraciones, la etapa sale solo de lo observado.
+    if (!visto) return !perenne && !a.start_date ? { tipo: "falta", que: "siembra" } : { tipo: "falta", que: "estado" };
+    if (visto === "reposo") return { tipo: "reposo", ciclo: null };
+    const fijo = kcDeEtapa(visto, kc);
+    return { tipo: "activo", etapa: visto, origen: "estado", ciclo: null, kc: () => fijo };
   }
-  if (!perenne) {
-    if (!a.start_date) return { tipo: "falta", que: "siembra" };
-    const siembra = a.start_date;
-    if (siembra > hoy) return { tipo: "sin_sembrar", siembra };
-    if (!p.dias) return { tipo: "falta", que: "estado" };
-    const dias = p.dias;
-    const x = etapaPorDias(diasEntre(siembra, hoy), kc, dias);
-    if (!x) return { tipo: "terminado", siembra };
-    return { tipo: "activo", etapa: x.etapa, origen: "siembra", kc: (f) => etapaPorDias(diasEntre(siembra, f), kc, dias)?.kc ?? null };
-  }
-  if (!p.dias || !p.inicio) return { tipo: "falta", que: "estado" };
-  const { dias, inicio } = p;
-  const en = (f: string) => etapaPorDias(diasEntre(ultimoInicio(inicio, f), f), kc, dias);
-  const x = en(hoy);
-  if (!x && p.caduco) return { tipo: "reposo", origen: "calendario" };
-  return { tipo: "activo", etapa: x?.etapa ?? "final", origen: "calendario", kc: (f) => en(f)?.kc ?? p.kcFuera ?? null };
+
+  const { dias } = p;
+  const ref = perenne ? (p.inicio ? ultimoInicio(p.inicio, hoy) : null) : a.start_date;
+  const observado = anotado && anotado !== "reposo" ? cicloObservado(ref, perenne, estado!.on, anotado, dias) : null;
+  // Una observación de hace más de tres semanas ya no dice la etapa de hoy, pero sigue ubicando el ciclo mientras dure.
+  const vale =
+    observado != null &&
+    (visto != null || (observado <= hoy && diasEntre(observado, hoy) < tramos(dias)[3]!.hasta && (perenne || !a.start_date || estado!.on >= a.start_date)));
+  const inicio = vale ? observado : ref;
+  if (!inicio) return { tipo: "falta", que: perenne ? "estado" : "siembra" };
+  const origen: Origen = vale || visto ? "estado" : perenne ? "calendario" : "siembra";
+  const ciclo: Ciclo = { inicio, origen, dias, kcDia: (d) => etapaPorDias(d, kc, dias)?.kc ?? p.kcFuera ?? 0 };
+  if (visto === "reposo") return { tipo: "reposo", ciclo };
+  const x = etapaPorDias(diasEntre(inicio, hoy), kc, dias);
+  if (!x && !perenne) return { tipo: "terminado", ciclo };
+  if (!x && p.caduco) return { tipo: "reposo", ciclo };
+  return {
+    tipo: "activo",
+    etapa: x?.etapa ?? "final",
+    origen,
+    ciclo,
+    kc: (f) => etapaPorDias(diasEntre(inicio, f), kc, dias)?.kc ?? p.kcFuera ?? null,
+  };
 }
 
 // ---------------------------------------------------------------- agua
@@ -298,26 +347,4 @@ export function invierno(hoy: string): { desde: string; hasta: string; anio: str
   const desde = inicioTemporadaFrio(hoy);
   const fin = `${desde.slice(0, 4)}-08-31`;
   return { desde, hasta: hoy <= fin ? sumarDias(hoy, -1) : fin, anio: desde.slice(0, 4), enCurso: hoy <= fin };
-}
-
-// ---------------------------------------------------------------- lo que falta cargar
-
-export type Faltante = { que: string; para: string; donde: "cultivo" | "cuaderno" | "riego" };
-
-/** Datos del lote que completarían el panel, del que más cambia al que menos. */
-export function faltantes(x: {
-  codigo: string | null;
-  perenne: boolean;
-  siembra: string | null;
-  variedad: string | null;
-  estado: EstadoCargado;
-  sistema: boolean;
-}): Faltante[] {
-  const p = x.codigo ? PARAMETROS[x.codigo] : undefined;
-  const f: Faltante[] = [];
-  if (!x.perenne && !x.siembra) f.push({ que: "Fecha de siembra", para: "etapa, consumo y grados-día", donde: "cultivo" });
-  if (!x.estado || x.estado.viejo) f.push({ que: "Estado fenológico en el cuaderno", para: "ajustar la etapa a lo que se ve", donde: "cuaderno" });
-  if (!x.variedad) f.push({ que: "Variedad", para: p?.frio ? "comparar con el frío que pide" : "comparar ciclos entre lotes", donde: "cultivo" });
-  if (!x.sistema) f.push({ que: "Sistema de riego", para: "pasar las horas de riego a mm", donde: "riego" });
-  return f;
 }
