@@ -1,6 +1,7 @@
 // Cómo se arma el pronóstico (Administración → Modelo de pronóstico, solo admin y staff): fuentes y modelos, reglas con
 // su versión, últimas bajadas y la comparación de cada noche contra los C01 (forecast_verification). Solo lee: el
 // consenso, las frases y los avisos los calcula la base. Todavía no se ajusta al lote (D-166, etapa 3).
+import { estadoEquipos, type EstadoEquipo } from "./equipos";
 import { mensajeBase } from "./errores";
 import { fechaHoraArg } from "./grafico";
 import { supabase } from "./supabase";
@@ -141,6 +142,53 @@ export function compararSitios(pares: Par[]): ComparacionSitio[] {
   });
 }
 
+export type CampoBase = { id: string; name: string; lat: number | null; archived_at: string | null };
+export type SitioBase = { id: string; name: string; establishment_id: string | null; lat: number | null };
+type Equipo = Pick<EstadoEquipo, "id" | "type" | "site_id" | "site_name" | "establishment_id" | "last_reading_at">;
+export type CampoComparado = {
+  id: string;
+  nombre: string;
+  sitios: (ComparacionSitio & { nombre: string })[];
+  /** Por qué falta una comparación o dejó de sumarse: sin ubicación, sin C01, un C01 que no manda. */
+  notas: string[];
+};
+
+/** Un C01 que no manda hace más de esto ya no suma horas para comparar. */
+const SIN_MANDAR_MS = 24 * 3600e3;
+
+/** "15/12", en hora argentina. */
+const diaMes = (t: string) => {
+  const f = fechaHoraArg(t);
+  return `${Number(f.slice(8, 10))}/${Number(f.slice(5, 7))}`;
+};
+
+/**
+ * Las comparaciones agrupadas por campo, con el motivo de lo que falta. Van todos los campos vigentes, y uno archivado
+ * solo si todavía tiene horas comparadas. Primero los que tienen comparación.
+ */
+export function agruparPorCampo(campos: CampoBase[], sitios: SitioBase[], equipos: Equipo[], comparados: ComparacionSitio[], ahora: number): CampoComparado[] {
+  const sitio = new Map(sitios.map((s) => [s.id, s]));
+  const r = campos.flatMap((c): CampoComparado[] => {
+    const suyos = comparados
+      .filter((x) => sitio.get(x.sitio)?.establishment_id === c.id)
+      .map((x) => ({ ...x, nombre: sitio.get(x.sitio)!.name }))
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    if (c.archived_at && !suyos.length) return [];
+    const c01 = equipos.filter((e) => e.type === "C01" && e.establishment_id === c.id);
+    const notas: string[] = [];
+    if (c.lat == null && !sitios.some((s) => s.establishment_id === c.id && s.lat != null)) notas.push("Sin ubicación: no tiene pronóstico.");
+    if (!c01.length) notas.push(suyos.length ? "Ya no tiene un C01: no se suman días." : "Sin C01: no hay con qué comparar.");
+    for (const e of c01) {
+      const t = e.last_reading_at;
+      if (!t) notas.push(`${e.id} todavía no mandó datos.`);
+      else if (ahora - Date.parse(t) > SIN_MANDAR_MS) notas.push(`${e.id} no manda desde el ${diaMes(t)}.`);
+      else if (!suyos.some((x) => x.sitio === e.site_id)) notas.push(`${e.id} manda datos: se compara cada noche.`);
+    }
+    return [{ id: c.id, nombre: c.name, sitios: suyos, notas }];
+  });
+  return r.sort((a, b) => Number(!a.sitios.length) - Number(!b.sitios.length) || a.nombre.localeCompare(b.nombre, "es"));
+}
+
 /** Días de comparación que se leen y mínimo para ajustar (docs/propuestas/pronostico-del-campo.md, sección 4). */
 export const DIAS_COMPARACION = 14;
 export const MIN_DIAS_AJUSTE = 10;
@@ -170,12 +218,12 @@ export type ModeloPronostico = {
   fuentes: Fuente[];
   versiones: VersionReglas[];
   bajadas: Bajada[];
-  sitios: (ComparacionSitio & { nombre: string })[];
+  campos: CampoComparado[];
   error: string | null;
 };
 
 export async function leerModelo(): Promise<ModeloPronostico> {
-  const [f, r, b] = await Promise.all([
+  const [f, r, b, c, s, e] = await Promise.all([
     supabase.from("forecast_sources").select("code, name, models, attribution_url, license, role"),
     supabase.from("forecast_rules").select("version, rules, valid_from, reason").order("version", { ascending: false }),
     supabase
@@ -183,22 +231,22 @@ export async function leerModelo(): Promise<ModeloPronostico> {
       .select("started_at, source, ok, is_fallback, points, runs_saved, error")
       .order("started_at", { ascending: false })
       .limit(6),
+    supabase.from("establishments").select("id, name, lat, archived_at"),
+    supabase.from("sites").select("id, name, establishment_id, lat"),
+    estadoEquipos(),
   ]);
   const orden = { principal: 0, respaldo: 1, inactiva: 2 };
   const fuentes = ((f.data ?? []) as Fuente[]).sort((a, c) => orden[a.role] - orden[c.role]);
   const principal = fuentes.find((x) => x.role === "principal");
   const v = principal ? await leerPares(principal.code) : { pares: [], error: null };
-  const comparados = compararSitios(v.pares);
-  const n = comparados.length
-    ? await supabase.from("sites").select("id, name").in("id", comparados.map((x) => x.sitio))
-    : { data: [], error: null };
-  const nombres = new Map(((n.data ?? []) as { id: string; name: string }[]).map((x) => [x.id, x.name]));
-  const falla = f.error ?? r.error ?? b.error ?? n.error;
+  const falla = f.error ?? r.error ?? b.error ?? c.error ?? s.error;
+  const errorCampos = c.error ?? s.error ?? e.error;
   return {
     fuentes,
     versiones: (r.data ?? []) as VersionReglas[],
     bajadas: (b.data ?? []) as Bajada[],
-    sitios: comparados.map((x) => ({ ...x, nombre: nombres.get(x.sitio) ?? "Sitio sin nombre" })).sort((a, c) => a.nombre.localeCompare(c.nombre, "es")),
-    error: falla ? mensajeBase(falla.message) : v.error,
+    // Si falta una de las partes, los motivos saldrían mal ("Sin C01"): no se muestra ninguno.
+    campos: errorCampos ? [] : agruparPorCampo((c.data ?? []) as CampoBase[], (s.data ?? []) as SitioBase[], e.equipos, compararSitios(v.pares), Date.now()),
+    error: falla ? mensajeBase(falla.message) : (e.error ?? v.error),
   };
 }

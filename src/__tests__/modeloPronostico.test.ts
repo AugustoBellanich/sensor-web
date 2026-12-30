@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { compararSitios, diferencia, GRUPOS_REGLAS, nombreModelo, reglasSinNombre, valorRegla, type Par } from "@/datos/modeloPronostico";
+import { agruparPorCampo, compararSitios, diferencia, GRUPOS_REGLAS, nombreModelo, reglasSinNombre, valorRegla, type Par } from "@/datos/modeloPronostico";
 
 const par = (x: Partial<Par>): Par => ({ site_id: "s1", variable: "temp_c", valid_at: "2026-12-29T15:00:00Z", lead_day: 1, forecast: 28, observed: 30, ...x });
 /** Las claves de la versión 2 de forecast_rules. */
@@ -33,6 +33,45 @@ describe("modelo de pronóstico", () => {
     expect(r[0].porHora[23]?.media).toBe(0);
     expect(r[0].porHora[0]).toBeNull();
     expect(r[0].resumen.map((x) => [x.variable, x.plazo, x.dif.n])).toEqual([["temp_c", 1, 3], ["temp_c", 2, 1], ["rh_pct", 1, 1]]);
+  });
+
+  it("agrupa por campo y dice por qué falta la comparación", () => {
+    const ahora = Date.parse("2026-12-30T20:00:00Z");
+    const campo = (id: string, name: string, x = {}) => ({ id, name, lat: -28, archived_at: null, ...x });
+    const sitio = (id: string, establishment_id: string) => ({ id, name: `Sitio ${id}`, establishment_id, lat: null });
+    const c01 = (id: string, establishment_id: string, site_id: string, last_reading_at: string | null, type = "C01") => ({ id, type, site_id, site_name: null, establishment_id, last_reading_at });
+    const r = agruparPorCampo(
+      [
+        campo("m", "Campo Milkaut"),
+        campo("e", "EEA"),
+        campo("n", "Nuevo", { lat: null }),
+        campo("p", "Por empezar"),
+        campo("v", "Viejo", { archived_at: "2026-12-01T00:00:00Z" }),
+      ],
+      [sitio("s1", "e"), sitio("s2", "e"), sitio("s3", "m"), sitio("s4", "p")],
+      [
+        c01("C01-A", "e", "s1", "2026-12-30T19:50:00Z"),
+        c01("C01-B", "e", "s2", null),
+        c01("C01-249376", "m", "s3", "2026-12-15T17:03:47Z"),
+        c01("B01-X", "n", "s9", "2026-12-30T19:50:00Z", "B01"),
+        c01("C01-P", "p", "s4", "2026-12-30T19:50:00Z"),
+      ],
+      compararSitios([par({ site_id: "s1" })]),
+      ahora,
+    );
+    expect(r.map((c) => [c.nombre, c.sitios.map((s) => s.nombre), c.notas])).toEqual([
+      ["EEA", ["Sitio s1"], ["C01-B todavía no mandó datos."]],
+      ["Campo Milkaut", [], ["C01-249376 no manda desde el 15/12."]],
+      ["Nuevo", [], ["Sin ubicación: no tiene pronóstico.", "Sin C01: no hay con qué comparar."]],
+      ["Por empezar", [], ["C01-P manda datos: se compara cada noche."]],
+    ]);
+  });
+
+  it("un campo archivado queda solo si tiene horas comparadas", () => {
+    const viejo = [{ id: "v", name: "Viejo", lat: -28, archived_at: "2026-12-29T00:00:00Z" }];
+    const sitios = [{ id: "s1", name: "Clima", establishment_id: "v", lat: null }];
+    expect(agruparPorCampo(viejo, sitios, [], [], 0)).toEqual([]);
+    expect(agruparPorCampo(viejo, sitios, [], compararSitios([par({})]), 0)[0].notas).toEqual(["Ya no tiene un C01: no se suman días."]);
   });
 
   it("reglas: valor, rango, lista y versión sin esa clave", () => {
