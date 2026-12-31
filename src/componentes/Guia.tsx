@@ -29,8 +29,8 @@ type Abierta = { guia: ClaveGuia; pasos: Paso[]; sola: boolean };
 type Guias = {
   /** Cada pantalla avisa cuál es su guía y si ya cargó. */
   declarar: (guia: ClaveGuia | null, lista: boolean) => void;
-  /** Abre la guía de la pantalla; si no tiene, la de inicio. */
-  abrir: () => void;
+  /** Abre la guía de la pantalla. null: no tiene, o todavía no cargó lo que se señala. */
+  abrir: (() => void) | null;
   /** Olvida lo visto: cada guía se vuelve a abrir sola. */
   reiniciar: () => void;
 };
@@ -83,7 +83,6 @@ export function ProveedorDeGuias({ children }: PropsWithChildren) {
   const mostrar = useCallback((guia: ClaveGuia, sola: boolean) => {
     const pasos = pasosVisibles(GUIAS[guia], (a) => buscar(a) !== null);
     if (pasos.length) setAbierta({ guia, pasos, sola });
-    return pasos.length > 0;
   }, []);
 
   const declarar = useCallback((guia: ClaveGuia | null, lista: boolean) => {
@@ -101,10 +100,7 @@ export function ProveedorDeGuias({ children }: PropsWithChildren) {
   const valor = useMemo<Guias>(
     () => ({
       declarar,
-      abrir: () => {
-        // Sin guía, o sin nada que señalar todavía: la de inicio.
-        if (!pantalla.guia || !pantalla.lista || !mostrar(pantalla.guia, false)) mostrar("resumen", false);
-      },
+      abrir: pantalla.guia && pantalla.lista ? () => mostrar(pantalla.guia!, false) : null,
       reiniciar: () => usuario && guardar(usuario, ESTADO_INICIAL),
     }),
     [declarar, mostrar, pantalla, usuario],
@@ -124,9 +120,10 @@ export function ProveedorDeGuias({ children }: PropsWithChildren) {
   );
 }
 
-/** Botón discreto de la barra noche. */
+/** Botón discreto de la barra noche. Solo en las pantallas con guía. */
 export function BotonGuia() {
   const { abrir } = useGuias();
+  if (!abrir) return null;
   return (
     <button
       type="button"
