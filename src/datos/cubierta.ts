@@ -1,4 +1,5 @@
 // Copiado de sensor-app/src/datos/cubierta.ts (misma lógica en app y web, D-83; cambiar en los dos).
+// Diferencia: la app todavía tiene umbralesCubierta y guardarUmbral, sin uso; los umbrales se editan en parametros.ts (D-203).
 // Lote bajo cubierta (D-148, D-149, D-150, D-153): la cubierta de un lote con su historial, qué
 // implica cada tipo, los sitios que hoy están bajo cubierta y el clima de interior por día con los
 // umbrales de bibliografía. La base decide todo (set_plot_cover, add_water_event, site_cover_daily):
@@ -114,17 +115,6 @@ export async function sitiosBajoCubierta(): Promise<{ sitios: Map<string, TipoCu
 
 export type ClaveUmbral = "hr_alta" | "racha_hr_alta" | "temp_alta" | "dpv_bajo" | "dpv_alto";
 
-export type Umbral = {
-  key: ClaveUmbral;
-  value: number;
-  unit: string;
-  description: string;
-  source: string | null;
-  updated_at: string;
-  /** null = nadie lo cambió todavía: vale el de bibliografía. */
-  updated_by: string | null;
-};
-
 export type Umbrales = Record<ClaveUmbral, number>;
 
 /** Valores de D-150, por si la tabla no se puede leer. */
@@ -183,18 +173,4 @@ export function resumenCubierta(dias: DiaCubierta[]): ResumenCubierta {
 export async function climaCubierta(sitio: string, desde: string, hasta: string): Promise<{ dias: DiaCubierta[]; error: string | null }> {
   const { data, error } = await supabase.rpc("site_cover_daily", { p_site_id: sitio, p_from: desde, p_to: hasta });
   return { dias: (data ?? []) as DiaCubierta[], error: error ? mensajeBase(error.message) : null };
-}
-
-export async function umbralesCubierta(): Promise<{ umbrales: Umbral[]; error: string | null }> {
-  const { data, error } = await supabase
-    .from("cover_climate_thresholds")
-    .select("key, value, unit, description, source, updated_at, updated_by")
-    .order("key");
-  return { umbrales: (data ?? []) as Umbral[], error: error ? mensajeBase(error.message) : null };
-}
-
-/** Solo admin y staff. */
-export async function guardarUmbral(clave: ClaveUmbral, valor: number): Promise<{ ok: true } | { ok: false; mensaje: string }> {
-  const { error } = await supabase.rpc("set_cover_threshold", { p_key: clave, p_value: valor });
-  return error ? { ok: false, mensaje: mensajeBase(error.message) } : { ok: true };
 }
