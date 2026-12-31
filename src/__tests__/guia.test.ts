@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { alCerrarla, ESTADO_INICIAL, leerEstado, pasosVisibles, recuadro, seAbreSola, ubicarTarjeta } from "@/datos/guia";
+import { alCerrarla, ESTADO_INICIAL, leerEstado, pasosVisibles, recuadro, seAbreSola, ubicarTarjeta, type Paso } from "@/datos/guia";
 import { GUIAS } from "@/datos/guias";
 
 describe("qué guías se abren solas", () => {
@@ -36,6 +36,16 @@ describe("pasos", () => {
         expect(p.titulo.endsWith("."), p.titulo).toBe(false);
         expect(p.texto.length, p.texto).toBeLessThanOrEqual(135);
       }
+  });
+  it("hasta 6 pasos por guía", () => {
+    for (const [clave, g] of Object.entries(GUIAS)) expect(g.length, clave).toBeLessThanOrEqual(6);
+  });
+  it("lo que señala cada paso está marcado en una pantalla, y no quedan marcas sin paso", () => {
+    const fuentes = import.meta.glob<string>("../{paginas,componentes}/**/*.tsx", { query: "?raw", import: "default", eager: true });
+    const marcas = new Set(Object.values(fuentes).flatMap((t) => [...t.matchAll(/(?:^|\s)(?:data-)?guia="([\w-]+)"/g)].map((m) => m[1])));
+    const anclas = new Set(Object.values(GUIAS).flatMap((g) => (g as readonly Paso[]).flatMap((p) => p.ancla ?? [])));
+    marcas.delete("ancla"); // el ejemplo del comentario de Guia.tsx
+    expect([...marcas].sort()).toEqual([...anclas].sort());
   });
 });
 

@@ -62,7 +62,7 @@ export function PronosticoCampo({ campo }: { campo: string }) {
   if (c.datos?.ausente) return null; // la base todavía no lo tiene (bloque 3 sin aplicar)
   if (c.error && !p) {
     return (
-      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun} guia="pronostico">
+      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun}>
         <p className="text-[13px] text-texto-2">
           No se pudo traer el pronóstico: {c.error}
         </p>
@@ -71,14 +71,14 @@ export function PronosticoCampo({ campo }: { campo: string }) {
   }
   if (!p) {
     return (
-      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun} guia="pronostico">
+      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun}>
         <p className="text-[13px] text-texto-3">Cargando…</p>
       </Tarjeta>
     );
   }
   if (!p.available) {
     return (
-      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun} guia="pronostico">
+      <Tarjeta titulo="Pronóstico de la zona" icono={CloudSun}>
         <p className="text-[13px] text-texto-2">{p.reason}.</p>
       </Tarjeta>
     );
@@ -98,7 +98,6 @@ export function TarjetaPronostico({
     <Tarjeta
       titulo="Pronóstico de la zona"
       icono={CloudSun}
-      guia="pronostico"
     >
       <div className="flex flex-col">
         {avisos.arriba.map(({ clave, texto, aviso: a }) => {

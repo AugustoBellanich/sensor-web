@@ -17,6 +17,7 @@ import { Accesos } from "@/componentes/Accesos";
 import { ConAyuda } from "@/componentes/Ayuda";
 import { FraseEstado } from "@/componentes/EstadoEquipo";
 import { FamiliaYCodigo, IconoFam } from "@/componentes/familia";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { PasarA } from "@/componentes/PasarA";
 import {
@@ -85,6 +86,7 @@ export function Equipo() {
   const puedeEditar =
     esAdmin || e?.my_role === "owner" || e?.my_role === "editor";
   const puedeCompartir = esAdmin || e?.my_role === "owner";
+  useGuia("equipo", !!e);
 
   return (
     <>
@@ -149,7 +151,7 @@ export function Equipo() {
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
                 {s && e.activity !== "retired" ? (
-                  <Tarjeta titulo="Estado">
+                  <Tarjeta titulo="Estado" guia="estado-equipo">
                     <div className="mb-2 flex flex-col gap-1.5">
                       {s.causes.length ? (
                         s.causes.map((k) => (
@@ -369,6 +371,7 @@ function AccesosEquipo({ id, miId }: { id: string; miId: string }) {
       {c.cargando ? <Cargando /> : null}
       <Accesos
         titulo="Quién tiene acceso"
+        guia="accesos-equipo"
         tipo="equipo"
         id={id}
         miId={miId}
