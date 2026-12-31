@@ -73,7 +73,6 @@ export function ResumenDeCampo({ campo, ficha, favorito, alternarFavorito }: Pro
       {alternarFavorito ? (
         <button
           type="button"
-          data-guia="favorito"
           aria-pressed={favorito}
           aria-label={`Favorito: ${campo.nombre}`}
           title={favorito ? "Quitar de favoritos" : "Marcar como favorito"}

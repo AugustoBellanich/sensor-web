@@ -222,6 +222,7 @@ export function Sitio() {
           <Link
             to={`/sitio/${info.id}/gestion`}
             title="Cambiar el sitio o su equipo"
+            data-guia="gestion"
             className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Settings2 size={15} strokeWidth={1.9} aria-hidden />
@@ -241,6 +242,7 @@ export function Sitio() {
           <Link
             to={`/alertas/nueva?sitio=${info.id}&campo=${info.establishment_id}`}
             title="Armar una alerta para este sitio"
+            data-guia="avisarme"
             className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-linea bg-tarjeta px-3 text-[13px] font-medium text-texto-2 no-underline hover:bg-fondo hover:text-tinta"
           >
             <Bell size={15} strokeWidth={1.9} aria-hidden />

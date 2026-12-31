@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 
 import { useAlertasSinVer } from "@/componentes/AlertasSinVer";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Procesando } from "@/componentes/Procesando";
 import {
@@ -128,6 +129,7 @@ export function Alertas() {
   const c = useConsulta(cargarAlertas);
   const { ejecutar, procesando } = useAccion();
   const d = c.datos;
+  useGuia("alertas", !!d);
   const reglas = d?.reglas ?? [];
   const eventos = useMemo(() => d?.eventos ?? [], [d]);
   const activas = reglas.filter((r) => r.active).length;
@@ -167,6 +169,7 @@ export function Alertas() {
       <Barra migas={[{ texto: "Alertas" }]}>
         <Link
           to="/alertas/nueva"
+          data-guia="nueva-alerta"
           className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
         >
           <Plus size={15} strokeWidth={2} aria-hidden />
@@ -184,7 +187,7 @@ export function Alertas() {
         {c.cargando && !d ? <Cargando texto="Leyendo las alertas…" /> : null}
         {d ? (
           <>
-            <Tarjeta titulo="Mis alertas">
+            <Tarjeta titulo="Mis alertas" guia="mis-alertas">
               {reglas.length ? (
                 <ul>
                   {reglas.map((r) => (
@@ -219,6 +222,7 @@ export function Alertas() {
             </Tarjeta>
             <Tarjeta
               titulo="Registro"
+              guia="registro"
               derecha={
                 eventos.length ? (
                   <Boton

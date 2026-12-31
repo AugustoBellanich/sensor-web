@@ -11,6 +11,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 
 import { ConAyuda } from "@/componentes/Ayuda";
 import { CurvaCalibracion } from "@/componentes/CurvaCalibracion";
+import { useGuia } from "@/componentes/Guia";
 import { Barra, Contenido } from "@/componentes/Marco";
 import { Procesando } from "@/componentes/Procesando";
 import {
@@ -101,6 +102,7 @@ export function Calibracion() {
   const elegido: "1" | "2" | "3" = eq === "2" || eq === "3" ? eq : "1";
   const setElegido = (v: "1" | "2" | "3") => setQ({ e: v }, { replace: true });
   const accion = useAccion();
+  useGuia("calibracion", !!ficha);
   const e = ficha?.electrodes.find((x) => String(x.index) === elegido) ?? null;
   const sonda =
     c.datos?.suelo?.electrodes.find((x) => String(x.index) === elegido) ?? null;
@@ -148,18 +150,20 @@ export function Calibracion() {
                 </>
               }
               acciones={
-                <Segmento
-                  etiqueta="Sonda"
-                  opciones={ficha.electrodes.map((x) => ({
-                    valor: String(x.index) as "1" | "2" | "3",
-                    texto:
-                      x.depth != null
-                        ? `${coma(x.depth, 0)} cm`
-                        : `S${x.index}`,
-                  }))}
-                  valor={elegido}
-                  alCambiar={setElegido}
-                />
+                <div data-guia="sonda">
+                  <Segmento
+                    etiqueta="Sonda"
+                    opciones={ficha.electrodes.map((x) => ({
+                      valor: String(x.index) as "1" | "2" | "3",
+                      texto:
+                        x.depth != null
+                          ? `${coma(x.depth, 0)} cm`
+                          : `S${x.index}`,
+                    }))}
+                    valor={elegido}
+                    alCambiar={setElegido}
+                  />
+                </div>
               }
             />
             {e ? (
@@ -207,6 +211,7 @@ function Electrodo({
       <div className="flex flex-wrap items-start gap-4">
         <div className="flex min-w-0 flex-[3_1_560px] flex-col gap-4">
           <Tarjeta
+            guia="curva"
             titulo={
               <span className="inline-flex items-center gap-1.5">
                 <Spline
@@ -234,7 +239,7 @@ function Electrodo({
                   : estado.detalle}
               </p>
               {puedeEditar ? (
-                <Link to={aPunto} className={ENLACE_PRINCIPAL}>
+                <Link to={aPunto} data-guia="punto" className={ENLACE_PRINCIPAL}>
                   <Plus size={15} strokeWidth={1.9} aria-hidden />
                   Agregar un punto de calibración
                 </Link>
@@ -300,6 +305,7 @@ function Electrodo({
         <div className="flex min-w-0 flex-[2_1_330px] flex-col gap-4">
           <Sonda e={e} sonda={sonda} sitio={sitio} puedeEditar={puedeEditar} alCambiar={alCambiar} ejecutar={ejecutar} />
           <Tarjeta
+            guia="niveles"
             titulo={
               <ConAyuda que="PMP, CC y SAT" texto={AYUDA.zonasSuelo}>
                 Niveles del suelo

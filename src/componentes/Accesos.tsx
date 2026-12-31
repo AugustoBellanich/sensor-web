@@ -25,11 +25,13 @@ type Props = {
   quitar: (usuario: string) => Promise<Resultado>;
   alCambiar: () => void;
   explicacion: string;
+  /** Ancla de la guía de la pantalla (datos/guias.ts). */
+  guia?: string;
   /** Mostrar el correo de cada persona a quien no gestiona (en un campo se oculta). */
   correosVisibles?: boolean;
 };
 
-export function Accesos({ titulo, tipo, id, miId, miembros, gestiona, compartir, quitar, alCambiar, explicacion, correosVisibles = true }: Props) {
+export function Accesos({ titulo, tipo, id, miId, miembros, gestiona, compartir, quitar, alCambiar, explicacion, correosVisibles = true, guia }: Props) {
   const [correo, setCorreo] = useState("");
   const [rol, setRol] = useState<"viewer" | "editor">("viewer");
   const [enviando, setEnviando] = useState(false);
@@ -78,7 +80,7 @@ export function Accesos({ titulo, tipo, id, miId, miembros, gestiona, compartir,
   }
 
   return (
-    <Tarjeta titulo={titulo} icono={Users}>
+    <Tarjeta titulo={titulo} icono={Users} guia={guia}>
       {miembros.map((m) => {
         const editable = gestiona && m.role !== "owner" && m.user_id !== miId;
         return (

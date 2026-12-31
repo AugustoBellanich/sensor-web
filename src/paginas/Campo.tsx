@@ -304,7 +304,6 @@ export function Campo() {
             </Link>
             <Link
               to={`/campo/${k.id}/agua?tipo=riego`}
-              data-guia="cargar-riego"
               className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-boton bg-boton px-3 text-[13px] font-medium text-white no-underline hover:bg-boton-2"
             >
               <Droplets size={15} strokeWidth={1.9} aria-hidden />
@@ -356,7 +355,7 @@ export function Campo() {
                 {estado?.plots.length ? (
                   <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <SelectorCapa capa={capa} alCambiar={setCapa} />
-                    <span data-guia="tabla">
+                    <span>
                       <Segmento
                         etiqueta="Ver los lotes en"
                         opciones={[
@@ -453,7 +452,7 @@ export function Campo() {
                   <LluviaCampo campo={k.id} mesCampana={k.season_start_month} puedeEditar={k.can_edit} alCambiar={c.actualizar} />
                 ) : null}
                 <AlertasCampo campo={k} />
-                <Tarjeta titulo="Red del campo" icono={RadioTower} guia="red">
+                <Tarjeta titulo="Red del campo" icono={RadioTower}>
                   <p className="text-[13px] text-texto-2">
                     <span className="font-medium text-tinta">
                       {fraseResumen(resumen(salud))}.

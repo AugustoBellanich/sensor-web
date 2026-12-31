@@ -238,7 +238,7 @@ export function Lote() {
               }
               acciones={
                 <>
-                  <Boton variante="texto" icono={FileText} onClick={() => navegar(`/campo/${campo}/lote/${id}/informe`)}>
+                  <Boton variante="texto" icono={FileText} data-guia="informe" onClick={() => navegar(`/campo/${campo}/lote/${id}/informe`)}>
                     Informe
                   </Boton>
                   {k && poligono ? (
@@ -272,7 +272,7 @@ export function Lote() {
             <div className="flex flex-wrap items-start gap-4">
               <div className="flex min-w-0 flex-[3_1_520px] flex-col gap-4">
                 {estadoLote ? <HoyLote estado={estadoLote} datos={dato.datos} puedeEditar={!!k?.can_edit} /> : null}
-                <Tarjeta titulo={`Sitios del lote (${sitios.length})`} icono={MapPin} guia="sitios">
+                <Tarjeta titulo={`Sitios del lote (${sitios.length})`} icono={MapPin}>
                   {sitios.length ? (
                     sitios.map((x) => (
                       <FilaSitio
@@ -473,7 +473,6 @@ export function Lote() {
                 <Tarjeta
                   titulo="Riego del lote"
                   icono={Droplets}
-                  guia="riego"
                   derecha={
                     k?.can_edit ? (
                       <Link
